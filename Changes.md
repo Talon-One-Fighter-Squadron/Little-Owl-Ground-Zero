@@ -1,28 +1,64 @@
-# Ground Zero Infantry + Little Owl 1.1.0.5
+# Ground Zero Infantry + Little Owl v1.1.0.5
 
-**Highly experimental single-player beta. Please report reproducible issues with the map, loadout, orders and a saved mission when possible.**
+**First public release · Single-player · Windows x64**
 
-- Choose Ground Zero troops in Manage Cargo for supported transports. On the Little Owl, use Cabin → 8 INF · Ground Zero. The editor shows delivery orders beside the loadout after you add passengers.
-- Removed the separate Infantry selector and the stock Infantry Squad choices in the single-player loadout and mission editor.
-- Shortened in-flight infantry labels so the headcount, role and launcher indicator fit under the cargo icon. The cargo picker keeps its full names.
-- Individual soldiers and groups have an Orders panel with click-to-place movement, defense, point attack, unit attack and capture. Named targets can spawn after the attackers.
-- Right-drag pans the INF map. A short right-click still cancels. The LZ marker clears on arrival or release.
-- AUTO waits 30 seconds after boarding, then looks for a safe landing around 600 m from the nearest viable enemy capture point. LAND stays manual. Passenger orders take priority at drop-off.
-- Eligible teams approach the pickup site during the flight. AUTO calls nearby teams with space aboard. LAND calls only selected teams and still waits for BOARD.
-- Ibis and Tarantula passengers approach around the hull and merge into a narrower line. AUTO retries an expired or interrupted reservation once after the aircraft settles.
-- Use INF → HELI to order map pickups, ground boarding, onward drops, and armed helicopter escort.
-- Defenders settle into their posts. On nearby Defend orders, Tarantula troops clear the ramp to the sides to avoid a long run away from the post. Scouts occasionally raise binoculars while the team watches its surroundings.
-- Click the deployment button, then place the destination directly on the map. Set a separate marker for the troops. Flat roof assignments retain their height and stay on the selected roof during site checks.
-- The AI Little Owl starts braking later on approach and slows down for touchdown. Player flight controls are unchanged.
-- An attached gun or ECM pod on the delivery aircraft no longer makes its own landing area appear occupied.
-- Distant closed cabins keep their seated pose until the camera approaches or passengers need to move. Little Owl bench gunners remain active.
-- Friendly AMMO trucks resupply passengers in stopped transports and landed aircraft. The truck only spends stock on the rounds it supplies.
-- Cargo presets show the aircraft, team size, role and launcher option in expanded lists. The stock picker keeps one troop entry and stays selected after removal.
-- Place individual soldiers, weapon crews and formations of 4, 8, 16 or 32 in the Mission Editor. Choose faction, presets and individual roles. Set Move, Defend and Attack orders and use infantry as Destroy targets.
-- Assign AI transports a landing, rappel or airdrop. Choose what the team should do afterward. Helicopter sites are checked in the editor.
-- Use Ground Zero troops in the Little Owl. Recover survivors from several teams with the same aircraft or ground vehicle. Split teams can accept separate orders and regroup.
-- PALA troops wear a dark version of the original uniform with muted red accents.
-- Cabin seats follow the moving floor. Revised equipment placement keeps launchers inside enclosed vehicles, and staggered exits give passengers more space on the ramp.
-- Mixed cargo loads use revised clearance checks. Returning passengers can step clear of the Little Owl’s skids and the Tarantula’s opening ramp.
+These notes cover changes since [v1.1.0.4-beta.1](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.1.0.4-beta.1). The [installation instructions](README.md#install) and [player guide](Guide.md) cover the combined package.
 
-Older installations should be backed up outside the plugins directory. See the [installation steps](README.md#install) and [mission and pickup guide](Guide.md).
+## Fly an extraction yourself
+
+- The AH-16N Little Owl now carries Ground Zero infantry in place of its separate squad. The staffed **8 INF · Ground Zero** load starts with two Javelin and two Stinger operators. Only exposed Owl gunners with the right launcher can fire Stingers in flight. Passengers inside the Ibis, Tarantula and Mercator keep launchers stowed.
+- Added **Cabin → Empty troop benches** to start with eight seats and no passengers. The load has its own saved selection and starts without passenger mass or capture strength. Plain **Empty** removes the benches. The rescue basket remains a separate option.
+- With no riders, land, stop, select **SQUAD** on the Owl or the empty cargo station on the Ibis or Tarantula, then tap **Fire**. This calls eligible friendly teams within 100 m, including soldiers placed in the editor or deployed by another vehicle. Holding that same press cannot immediately unload a new arrival.
+- Added **INF → HELI → MY HELI** with **AUTO PICKUP** and **BOARD SELECTED**. Check the counts for riders aboard, open seats and pending boarding. **AI** switches to orders for AI pilots. **MINE** returns to your helicopter. The prompt to select an AI helicopter appears only on the AI page.
+- Added **Toggle Infantry Menu** under **Controls → Edit Bindings**. It starts unbound. From flight it opens the map and infantry panel together. When the map is already open it toggles only the panel.
+
+## Build a mission
+
+- Place individual riflemen, automatic riflemen, marksmen, grenadiers, Javelin and Stinger operators, two-person heavy machine gun or 20 mm crews, or formations of **4, 8, 16 or 32**.
+- Choose BDF or PALA. Opposing teams can engage each other. PALA troops wear the same uniform style with charcoal fabric and subdued red accents.
+- Choose Mixed, Rifle, Assault, Anti-armor, Air defense or Fire support, then change individual roles within a team. Weapon crews occupy two slots.
+- Added **Hold position**, **Move**, **Defend area**, **Attack point**, **Attack unit** and **Capture** for soldiers and groups. Click the terrain, a named enemy or a capture zone. Capture orders wait for ownership before continuing. Holding preserves the route and allows a defensive response.
+- Saved orders retain their positions and targets after reopening a mission. Attack orders can refer to a named unit that spawns later. Supported ground vehicles use their waypoint orders.
+- Added named soldiers and groups as **Destroy** objective targets. A group counts when its last surviving member dies. Boarding a transport leaves the objective active.
+- Set an aircraft delivery position by clicking in the world. Give passengers a separate order and destination for after they get out. Helicopters can land or rappel. The Ibis, Tarantula and C-75 can airdrop. The C-75 can also deliver at an airfield.
+
+## Load troops and cargo
+
+- Moved supported transport passenger settings into the loadout or cargo controls. Open **Cargo Bay → Manage Cargo → Ground Zero Infantry** on the Ibis, Tarantula and Mercator. Use **Cabin** on the Owl and **Manage Cargo** for supported ground transports and landing craft.
+- Removed the redundant Infantry selector and stock squad choices from single-player loadouts and the editor. The main cargo picker shows one configurable Ground Zero entry. Expanded lists identify the aircraft, headcount, role and launcher option.
+- Changing or removing a squad preserves compatible freight. Conflicting equipment requires confirmation before replacement. The picker keeps a valid selection after removal. Deck space and weight are checked separately.
+- Shortened the in-flight labels to keep the role and launcher indicator inside the cargo box. **16 INF AIR+** means 16 troops with the Air cover preset and launchers. **MIX** means Mixed and **GND** means Ground heavy.
+- Ordinary AI traffic and vehicles leaving depots continue to spawn without extra infantry. Player loadouts and explicit mission assignments decide who starts aboard.
+
+## Command AI helicopters
+
+- Use **INF → HELI** to select a friendly pilot. Choose **AUTO** and mark a pickup site, or choose **LAND** and use **BOARD** to decide who gets in. **DROP** can queue the onward destination while pickup is underway. **RELEASE** ends the assignment when the ramp is clear.
+- **AUTO** calls eligible nearby teams during the approach. **LAND** calls only teams selected when the site is set. They wait outside the landing area until boarding. The aircraft keeps existing passengers, unloads equipment or vehicle cargo on the ground and fills free seats. Automatic pickup can retry one interrupted reservation.
+- After automatic boarding finishes, the pilot gives you **30 seconds** to issue another order. Without one, the pilot looks for a clear landing about **600 m** from a reachable enemy objective, with alternatives at 550 and 650 m. A queued drop takes priority. Manual **LAND** waits for instructions.
+- Troops follow their assigned order after delivery. Without one they advance toward a reachable enemy objective or defend locally if no objective is available.
+- **ESCORT** assigns a suitably armed helicopter to a friendly team or ground vehicle. The pilot follows the unit and can engage known threats nearby, subject to safety and fuel.
+- Right-drag pans the INF map while keeping the camera still and preserving the pending order. A short right-click cancels. A small **LZ** marker clears on arrival or release.
+
+## Preserve survivors and equipment
+
+- Friendly survivors from several teams can share a vehicle or aircraft. They retain their team identity, equipment, health, remaining rounds and recovered launchers. Orders to one team stay with that team.
+- Automatic pickup favors whole teams before filling spare seats. When space runs out, eligible riders can split into **A** and **B** elements. Crews stay together. The part left behind can receive independent orders. Bring the parts close together and let both hold or settle at the same Move point to regroup.
+- Revised passenger reservations, interrupted boarding and reboarding to avoid duplicate seats and leftover passenger mass. Teams can board again and deploy from another carrier.
+- Friendly **AMMO** trucks can resupply riders in stopped ground transports and landed aircraft. Launcher rounds take priority over small arms. Stock and funds are charged for the ammunition actually supplied. Moving away interrupts service.
+
+## Landing, movement and visual fixes
+
+- Landing checks preserve roof height and look for space on the selected roof. Ground sites can use nearby alternatives. Checks account for rotor space and obstacles without counting the aircraft’s own attached guns or ECM pods. A blocked set of saved sites leaves riders aboard.
+- Adjusted AI Little Owl braking and final approach. Improved skid support detection during boarding so a brief weight shift is less likely to interrupt the entire pickup. Player flight controls are unchanged.
+- Revised C-75 airfield rollout, ramp timing and passenger clearance. Improved spacing around the Tarantula ramp and Little Owl skids. Ibis and Tarantula passengers approach around the hull and form a narrower boarding line.
+- Cabin seats follow the moving floor. Adjusted seating, feet, carried equipment and mixed freight spacing to reduce overlap, boots protruding through the Ibis floor, launcher tips through vehicle roofs and panels sticking through vehicle sides.
+- Defenders settle at their posts with less circling and repeated turning. Scouts sometimes raise binoculars. Troops assigned to defend near a Tarantula exit clear the sides of the ramp before taking positions.
+
+## Performance and compatibility
+
+- The editor checks landing sites when you assign them and saves alternatives. Live map orders check the requested site when clicked. A short traffic check can redirect the pilot if the approach becomes blocked.
+- Distant occupants of closed cabins reuse their seated pose until needed. The Owl’s exposed gunners remain active. Player pickup searches run on command. Pickup controls are created when a pilot opens the helicopter page. Passenger resupply checks run at intervals while stopped.
+- Keep a backup when loading older missions. Reassign stock troop slots in the main bay and set both rooftop positions again if necessary. Disable standalone Little Owl before loading the combined release.
+- Blocked routes, crowded cover and difficult terrain can still delay movement or prevent a delivery. Large battles remain demanding. Multiplayer is unsupported.
+
+[Download v1.1.0.5](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.1.0.5) · [Full source comparison](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/compare/v1.1.0.4-beta.1...v1.1.0.5) · [Report an issue](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml)

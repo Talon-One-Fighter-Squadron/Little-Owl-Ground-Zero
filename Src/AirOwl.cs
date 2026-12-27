@@ -16,7 +16,7 @@ namespace AH16N {
         void JoinFlight(){
             if(squad){Muster();return;}
             if(!air.networked||!air.IsServer||GameManager.gameState!=GameState.SinglePlayer||
-                Time.time<retryKit||active||roster==null||riders==null||team.ammo!=8)return;
+                Time.time<retryKit||active||roster==null||riders==null||team.ammo!=(emptyKit?0:8))return;
             retryKit=Time.time+.5f;
             var preview=riders;
             riders=new Rider[8];
@@ -36,7 +36,11 @@ namespace AH16N {
             if(!AirCargo.Ready)return false;
             Deck d=squad=team.gameObject.AddComponent<Deck>();
             d.enabled=false;d.owl=this;d.plane=air;d.live=true;
-            d.seats=new Person[8];d.aboard=8;d.floor=hp.part;d.station=hp;
+            d.seats=new Person[8];d.aboard=emptyKit?0:8;d.floor=hp.part;d.station=hp;
+            if(d.aboard==0){
+                for(int i=0;i<8;i++)roster[i].rounds=0;
+                return true;
+            }
             bool pala=Rider.IsPala(air);
             foreach(int i in sections){
                 var kit=i==0||i==3?TubeRole.Javelin:i==2||i==5?TubeRole.Stinger:TubeRole.None;
@@ -51,6 +55,8 @@ namespace AH16N {
         }
         void Muster(){
             if(enlisted||!squad||!air.IsServer||!air.NetworkHQ||!air.networked)return;
+            // Pickup-only benches have no roster to create or register.
+            if(squad.aboard==0){enlisted=true;return;}
             var ordered=new Person[8];
             for(int n=0;n<8;n++)ordered[n]=roster[sections[n]].member;
             Flight.SetupFlight();

@@ -190,6 +190,7 @@ namespace AH16N.Airborne {
                 compact?mags+" ROUNDS\n"+at+" AT   "+aa+" AA":mags+" ROUNDS    "+at+" AT    "+aa+" AA";
             if(liftMenu)liftMenu.GetComponentInChildren<TMP_Text>().text=airPage?"BACK":"HELI";
             if(airPage){RefreshLift();return;}
+            if(myHeli||myAuto&&myAuto.gameObject.activeSelf)MyControls(false);
             bool riding=Riding();
             for(int k=1;k<orders.Length;k++){
                 var b=orders[k];var caption=b.GetComponentInChildren<TMP_Text>();

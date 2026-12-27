@@ -1,6 +1,6 @@
 # Build Ground Zero Infantry + Little Owl
 
-For a normal install, [download the beta ZIP](README.md#install). This tree builds one BepInEx plugin. The AH-16N airframe loads through Blueprinter. All infantry gameplay runs in the same plugin as the aircraft.
+For a normal install, [download the install ZIP](README.md#install). This tree builds one BepInEx plugin. The AH-16N airframe loads through Blueprinter. All infantry gameplay runs in the same plugin as the aircraft.
 
 ## Build the plugin on Windows
 

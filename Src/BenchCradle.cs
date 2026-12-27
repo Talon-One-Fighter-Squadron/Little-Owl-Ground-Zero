@@ -18,7 +18,7 @@ namespace AH16N {
             if(slot!=2&&slot!=3)return;
             var hp=Station(a,slot);
             var cabin=Station(a,6);
-            if(hp==null||cabin==null||!cabin.mount.WeaponMount||cabin.mount.WeaponMount.jsonKey!=Transport.Id)return;
+            if(hp==null||cabin==null||!Transport.HasBenches(cabin.mount.WeaponMount))return;
             string side=slot==2?"L":"R";
             if(!hp.mount.WeaponMount||hp.mount.WeaponMount.jsonKey!="LB_GAU19_"+side)return;
             var root=hp.GetSpawnedPrefab();

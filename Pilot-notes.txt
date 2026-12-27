@@ -1,5 +1,5 @@
 AH-16N LITTLE OWL
-Pilot notes for Nuclear Option 0.35.4
+Ground Zero + Little Owl v1.1.0.5 for Nuclear Option 0.35.4
 
 Aircraft controls for Ground Zero Infantry + Little Owl
 See Guide.md for team orders, transport and extraction.
@@ -74,31 +74,40 @@ nearest accessible side. The cabin must be clear of troops. No need
 to fire the hoist. Wait for the rescue confirmation before lifting off.
 
 SQUAD EXTRACTION
-In single-player, use INF, select the friendly troops, choose PICKUP
-and click the landed Owl. Check the headcount before taking off.
-Other Ground Zero teams can share spare seats. The two rear seats
-can provide airborne missile defense if Stinger operators occupy them.
-An empty launcher or a rifleman cannot fire a missile.
+Choose Cabin > Empty troop benches for eight free seats. Plain Empty
+removes the benches. The Rescue basket is a separate loadout.
 
-If you deploy on foot at a base, you can stay parked nearby.
-When your side captures the base, survivors within pickup range
-return automatically. Wait for ABOARD before you lift off.
+Land level and stop. Keep the sides clear. With nobody aboard,
+select SQUAD, check safety and tap Fire to call eligible friendly
+teams within 100 m. A fresh empty aircraft waits for this command.
+The team can come from another transport or the mission editor.
 
-For a separate pickup after flying away, follow these steps.
-Return in the same Transport aircraft after deploying the team.
-Lift clear of the ground above 1.8 m for at least 0.8 seconds to arm
-pickup. Land within 24 m of the survivors. Keep the helicopter still
-and level and leave space on both sides. Boarding starts automatically.
-Wait for ABOARD and check the head count. The survivors keep their
-remaining health and missiles when deployed again.
+For a specific pickup, open INF on the map and select friendly teams
+on foot. Shift-click to add teams. Choose HELI > MY HELI and press
+BOARD SELECTED. If you see the AI panel, press MINE. AUTO PICKUP fills
+spare seats and keeps current passengers. The compact buttons read
+BOARD and AUTO. Wait for Secured before taking off. With passengers
+aboard, Fire can start a deployment.
+
+The original team can also return automatically after a capture or
+when you come back for survivors. For a return flight, lift above
+1.8 m for at least 0.8 seconds, then land close to the original team.
+Automatic recovery needs the surviving team within 24 m, holding
+without a priority order, with space for them all. For other teams
+or to fill a few free seats, use the controls above.
+
+Teams sharing the Owl retain their own orders, health and remaining
+ammunition. A and B mark parts of the same team. Bring them together
+and let them hold or settle at the same Move point to regroup.
+
+To bind a shortcut, go to Controls > Edit Bindings and assign
+Toggle Infantry Menu. It starts unbound.
 
 SQUAD RESUPPLY
-Bring the surviving gunners aboard and park within the service radius
-of a friendly munitions truck. Hold still for about two seconds. The
-SQUAD message shows how many rounds were added. A partial refill is
-possible if the truck is low on stock or your allocation is limited.
-Gunners with empty launchers get first priority. Each carries up to
-two rounds. Troops still on the ground do not receive ammunition.
+Park near a friendly AMMO truck and keep passengers aboard while
+it supplies them. Launcher rounds take priority over small arms.
+The truck needs stock and the player needs funds. It only charges
+for ammunition transferred. Moving away interrupts service.
 
 Flight controls and skid sound
 
@@ -243,7 +252,8 @@ Check terrain and clearance alongside the aircraft before dropping.
 
 Transport
 
-Select Transport or choose 8 INF · Ground Zero in Cabin. Six soldiers
+For a staffed flight, select Transport or 8 INF · Ground Zero in
+Cabin. Six soldiers
 sit outside and two ride in the cabin, including one in the
 observer's position. The benches take the place of the outboard
 stores. You can fit a GAU-19 under Left inboard, Right inboard or
@@ -289,12 +299,10 @@ even while teammates are still coming down. Gunners prioritize enemies
 firing at the squad and spread their shots across available targets.
 They hold fire if a teammate blocks the launch or backblast area.
 
-Two soldiers carry two AT-145 rounds each. They can engage ground
-vehicles and OTB-31 landing craft from 300 to 1,200 m. The missile
-leaves the tube before its main motor lights, then climbs and dives
-onto the target. The arc is lower at short range. After firing, the
-gunner lowers the launcher and waits at least eight seconds before
-selecting another target. Only the launchers fire. Rifles are visual.
+The staffed Owl includes two Javelin operators. Ground Zero troops
+also use their rifles, grenades and crew-served weapons on foot.
+They can advance, defend a position or focus fire on a spotted
+enemy. Use INF on the map to select the team and issue orders.
 
 Once the team has formed up, each survivor contributes to capture.
 Loss of the aircraft after deployment does not remove the ground team.

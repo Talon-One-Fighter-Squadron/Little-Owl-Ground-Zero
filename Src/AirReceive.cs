@@ -96,7 +96,7 @@ namespace AH16N.Airborne {
             if(!MayBoard(group,a,out var bay,out var d))return false;
             return LoadChosen(group,a,bay,d);
         }
-        static bool LoadChosen(Team group,Aircraft a,UnitCargo bay,Deck d){
+        static bool LoadChosen(Team group,Aircraft a,UnitCargo bay,Deck d,bool announce=true){
             if(!d){
                 if(fittingEmpty||updateCargo==null)return false;
                 var cabin=Cabin.Find(a);
@@ -122,7 +122,7 @@ namespace AH16N.Airborne {
                 slotOf(bay)?.AccountAmmo();
             }
             bool accepted=group.Send(Instruction.Recall,d,default);
-            if(accepted)d.Notify("Pickup · "+d.reserved+" inbound");
+            if(accepted&&announce)d.Notify("Pickup · "+d.reserved+" inbound");
             return accepted;
         }
     }

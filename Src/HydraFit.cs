@@ -12,7 +12,7 @@ namespace AH16N {
         static WeaponMount Cabin(Loadout l)=>l!=null&&l.mounts.Count>6?l.mounts[6].WeaponMount:null;
         static bool FitsCabin(WeaponMount cabin,int slot,WeaponMount store){
             if(slot==6)return store==cabin;
-            return cabin&&cabin.jsonKey==Transport.Id&&store&&
+            return Transport.HasBenches(cabin)&&store&&
                 (slot==2&&store.jsonKey=="LB_GAU19_L"||slot==3&&store.jsonKey=="LB_GAU19_R");
         }
         static bool AllowedWithPod(int slot,WeaponMount m) {

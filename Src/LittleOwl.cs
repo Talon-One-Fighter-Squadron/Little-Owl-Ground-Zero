@@ -68,6 +68,7 @@ namespace AH16N {
             Patch(typeof(BulletSim),"AddBullet",nameof(GuardUnderFire),true);
             Patch(typeof(Explosion),"SimulateForce",nameof(BlastMotion),true);
             Patch(typeof(DamageEffects),"BlastFrag",nameof(FragMotion),true);
+            Patch(typeof(MountedTroops),"AttachToHardpoint",nameof(EmptyPassengers));
             Patch(typeof(MountedTroops),"AttachToHardpoint",nameof(SquadBalance),true);
             Patch(typeof(Weapon),"GetFullAmmo",nameof(TeamSeats),true);
             Patch(typeof(LandingGear),"LandingGear_OnSetGear",nameof(FixedSkids));

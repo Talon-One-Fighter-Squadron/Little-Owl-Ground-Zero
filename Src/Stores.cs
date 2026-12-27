@@ -32,7 +32,7 @@ namespace AH16N {
                 case "LB_GAU19_L":case "LB_GAU19_R":case "LB_GAU19Info":return "GAU-19";
                 case "UnitCargo":return "CARGO";
                 case "AH16N_Rescue":case "AH16N_HoistInfo":return "HOIST";
-                case "AH16N_Squad":case "AH16N_TeamInfo":return "SQUAD";
+                case Transport.EmptyId:case "AH16N_Squad":case "AH16N_TeamInfo":return "SQUAD";
                 default:return "STORES";
             }
         }

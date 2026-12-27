@@ -11,7 +11,7 @@ namespace AH16N {
             if(__instance is MountedTroops&&__instance.info&&__instance.info.name=="AH16N_TeamInfo")__result=8;
         }
         static void SquadBalance(Aircraft __0,Hardpoint __1,WeaponMount __2,ref float ___mass){
-            if(!IsBird(__0)||!__2||__2.jsonKey!=Transport.Id)return;
+            if(!IsBird(__0)||!Transport.HasBenches(__2))return;
             // The station has already added the empty kit before AttachToHardpoint.
             // MountedTroops debits it again. Keep its OnDestroy inverse exact.
             __1.ModifyMass(-__2.emptyMass);___mass-=__2.emptyMass;
@@ -20,7 +20,7 @@ namespace AH16N {
             if(hp==null||hp.HardpointIndex!=6||!hp.part||!(hp.part.parentUnit is Aircraft air)||!IsBird(air))return;
             var t=air.GetComponent<Transport>();
             var go=hp.GetSpawnedPrefab();
-            if(go&&hp.mount.WeaponMount&&hp.mount.WeaponMount.jsonKey==Transport.Id){
+            if(go&&Transport.HasBenches(hp.mount.WeaponMount)){
                 if(!t)t=air.gameObject.AddComponent<Transport>();
                 t.Board(air,hp,go.GetComponent<MountedTroops>());
             }else if(t)t.Unfit();
@@ -111,11 +111,12 @@ namespace AH16N {
             riders=new Rider[8];
             BenchCradle.Fit(a,2);BenchCradle.Fit(a,3);
             BeginRoster();
-            if(!FieldKit())for(int i=0;i<8;i++){
+            if(!FieldKit()&&!emptyKit)for(int i=0;i<8;i++){
                 var person=riders[i]=new Rider(prefab,team.transform,true,Rider.IsPala(a));
                 person.Sit(i,transform,Time.time);
             }
-            LittleOwl.Log.LogInfo("Infantry Squad aboard. Ibis appearance "+riders[0].Uniform+", two lines "+(lines[0]&&lines[1]));
+            if(emptyKit)LittleOwl.Log.LogInfo("Owl troop benches fitted · 0 aboard");
+            else LittleOwl.Log.LogInfo("Infantry Squad aboard. Ibis appearance "+riders[0].Uniform+", two lines "+(lines[0]&&lines[1]));
             enabled=true;
             WatchPassengers();
         }

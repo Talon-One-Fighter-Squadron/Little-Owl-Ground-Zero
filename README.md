@@ -1,33 +1,30 @@
-> [!WARNING]
-> **HIGHLY EXPERIMENTAL BETA — TESTERS NEEDED**
->
-> Please try it in single-player and [report any issues you find](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml). Tell us which vehicle, map and order you used, what happened and how to reproduce it. Back up your missions and your existing Little Owl installation first.
-
 # Ground Zero Infantry + Little Owl
 
-Fly the **AH-16N Little Owl** and command infantry in **Nuclear Option**. Ground Zero extends Little Owl in a single mod. Build a squad, drop alongside a vehicle, take an objective and call for extraction.
+**First public release · v1.1.0.5 · Nuclear Option 0.35.4 · Windows x64 · Single-player only**
 
-**[Download Beta 7 for Windows x64](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.1.0.5/Little-Owl-Ground-Zero-v1.1.0.5-beta.7.zip)** · [Release notes and checksums](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.1.0.5) · [Install or upgrade](#install)
+[**Download the install ZIP**](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.1.0.5/Little-Owl-Ground-Zero-v1.1.0.5.zip) · [Install or upgrade](#install) · [Player guide](Guide.md) · [Patch notes since the first beta](Changes.md) · [Report a bug](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml)
 
-![Ground Zero Infantry with the AH-16N Little Owl](Docs/Ground-Zero.jpg)
+Ground Zero brings infantry to Nuclear Option and includes the **AH-16N Little Owl**. Fly a squad in, direct the assault from the map, then land to pick up the survivors. You can also build both sides of a mission in the editor and let AI pilots handle the transport.
 
-## What’s new in Beta 7
+![Ground Zero infantry and the AH-16N Little Owl](Docs/Ground-Zero.jpg)
 
-- **Build a mission.** Place individual BDF or PALA troops, weapon crews, or groups of 4, 8, 16 or 32. Pick their roles and click a destination, target or capture point. Use a named unit or group for a Destroy objective.
-- **Plan an insertion.** Set a landing, rappel or airdrop in the editor. Assign the troops a separate order for after the drop. A rooftop landing needs a clear, flat area on the selected roof.
-- **Call for extraction.** Open **INF → HELI** on the map and select a friendly AI helicopter. **AUTO** calls nearby teams and waits 30 seconds after boarding for your next order. With no override, it looks for a safe drop about 600 m from a reachable enemy objective. For manual pickup, select teams, choose **LAND**, mark the site and press **BOARD** once the aircraft settles.
-- **Keep the squad together.** Survivors can share a ride, split when seats are limited and regroup later. A friendly AMMO truck can resupply troops aboard a parked vehicle or landed aircraft.
+> [!IMPORTANT]
+> **Install the combined package once.** Disable standalone Little Owl before installing. Both packages use the same aircraft and plugin ID. Back up your missions and your old plugin folder first.
 
-[Player guide](Guide.md) · [Mission editor](Guide.md#set-up-infantry-in-the-mission-editor) · [Helicopter controls](Guide.md#call-an-ai-helicopter) · [All changes](Changes.md) · [Build from source](BUILD.md)
+## What you can do
+
+- **Build a mission.** Place a single soldier, a two-person weapon crew or a formation of 4, 8, 16 or 32. Set the faction and individual roles. Pick a point to defend, an enemy to attack or a base to capture. A named soldier or formation can be a Destroy objective.
+- **Plan an insertion.** Land on clear ground or a suitable rooftop, rappel from a helicopter, parachute from a transport or bring troops ashore with a landing craft. Give the passengers their own orders for after the drop.
+- **Fight alongside vehicles.** Load a C-75 Mercator with infantry and compatible vehicles. An armed vehicle can support the advance after unloading. Select teams and vehicles together on the INF map to direct movement and fire.
+- **Recover survivors.** Fly the extraction yourself or call an AI helicopter. Teams can share seats, split when space is tight and regroup later. They keep their health, equipment and ammunition. Stop near a friendly AMMO truck to replenish passengers.
 
 ## Install
 
-Tested with **Nuclear Option 0.35.4** on Windows x64. This beta is for **single-player only**. The combined package includes Little Owl. Keep just one copy of the helicopter and its plugin installed.
-
-1. In Steam, open **Nuclear Option → Manage → Browse local files**. Keep this folder open. It contains `NuclearOption.exe`.
-2. Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) if needed. Launch the game once, then close it. Put [Blueprinter 2.2.1](https://github.com/nikkorap/NOBlueprinter-Releases/releases/tag/2.2.1) in `BepInEx/plugins`.
-3. **Upgrading from standalone Little Owl or an earlier Ground Zero beta?** Close the game and move the old `Little Owl` folder outside `BepInEx`. Check for duplicate copies of `LittleOwl.dll`, `Ground_Zero_Infantry_Little_Owl.dll` and the AH-16N blueprint. If you used a mod manager, disable the separate Little Owl package there too.
-4. Extract **Little-Owl-Ground-Zero-v1.1.0.5-beta.7.zip** into the game folder. Merge the `BepInEx` folders. Keep both files together.
+1. Close Nuclear Option. In Steam, choose **Nuclear Option → Manage → Browse local files**. This opens the folder containing `NuclearOption.exe`.
+2. Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) if needed. Start the game once, then close it. Put [Blueprinter 2.2.1](https://github.com/nikkorap/NOBlueprinter-Releases/releases/tag/2.2.1) in `BepInEx/plugins`. These are the versions used for testing.
+3. **Upgrading from the beta or standalone Little Owl?** Move the old `Little Owl` folder outside `BepInEx`. Check all plugin subfolders for older copies of `LittleOwl.dll`, `Ground_Zero_Infantry_Little_Owl.dll` and the AH-16N blueprint. Disable the separate Little Owl package in your mod manager if you use one.
+4. Extract **[Little-Owl-Ground-Zero-v1.1.0.5.zip](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.1.0.5/Little-Owl-Ground-Zero-v1.1.0.5.zip)** into the game folder. Merge the `BepInEx` folders. The two files should sit together as shown below.
+5. Start a single-player mission. Check for **AH-16N Little Owl** in the aircraft list and **Empty troop benches** under **Cabin**. The BepInEx log should show one copy of **AH-16N Little Owl • Flight deck 1.1.0.5**.
 
 ```text
 BepInEx/
@@ -37,27 +34,35 @@ BepInEx/
         └── Ground_Zero_Infantry_Little_Owl.dll
 ```
 
-5. Start a single-player mission. Look for the **AH-16N Little Owl** and check **Custom Cargo → Manage Cargo → Ground Zero Infantry** in the UH-90 Ibis. The BepInEx log should show **AH-16N Little Owl • Flight deck 1.1.0.5**. The aircraft blueprint keeps its existing filename.
+The aircraft blueprint keeps its existing filename. The plugin carries the release version. [Verify the ZIP with SHA-256](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.1.0.5/SHA256SUMS.txt).
 
-The game should load a single copy of the plugin. If the Owl still deploys the old squad, close the game and check for older copies of Little Owl in every subfolder of `BepInEx/plugins`. Keep your backups outside the plugin directory.
+## First flight
 
-## Try a mission
+| I want to… | Start here |
+| --- | --- |
+| Fly out with a squad | Little Owl → **Cabin → 8 INF · Ground Zero**. Select **SQUAD** and press **Fire** when the dismount or rope cue is ready. |
+| Start with eight free seats | Choose **Empty troop benches**. The plain **Empty** option removes the benches. |
+| Pick up nearby friendlies | Land, stop and level the aircraft. With empty benches, select **SQUAD** and tap **Fire** to call eligible teams within 100 m. |
+| Choose riders myself | Select infantry on the map, open **INF → HELI → MY HELI** and press **BOARD SELECTED**. Use **MINE** if you are viewing AI orders. Wait for boarding to finish before lifting off. |
+| Send an AI pilot | Open **INF → HELI**, switch to **AI** if needed, then click a friendly helicopter. Use **AUTO** for pickup, **LAND** for manual boarding, **DROP** for delivery or **ESCORT** for armed support. |
+| Use a larger aircraft | In the Ibis, Tarantula or Mercator, open the main **Cargo Bay → Manage Cargo → Ground Zero Infantry**. Select a headcount and equipment. |
+| Bind a shortcut | In **Controls → Edit Bindings**, assign **Toggle Infantry Menu**. It starts unbound. |
 
-- **Build your own squad.** Place a soldier or a whole platoon, choose the faction, assign roles and give the troops orders. Test a friendly pickup against a PALA defensive position.
-- **Send a transport.** Assign an AI landing, rappel or airdrop. Choose a separate destination for the troops after delivery.
-- **First drop.** Take a four-person team in the Ibis. Land on level ground, deploy, then use **INF** on the map to give the squad a destination.
-- **Combined assault.** Pack troops with compatible cargo in a C-75 Mercator or add teams to a landing craft in the Mission Editor. Watch the ramp, team spacing and vehicle support after unloading.
-- **Recovery.** Send a suitable friendly vehicle to pick up a team. Try a second order en route. For a helicopter extraction, make sure the survivors fit.
+[Player helicopter controls](Guide.md#pick-up-troops-in-your-helicopter) · [AI airlift and escort](Guide.md#call-an-ai-helicopter) · [Mission Editor](Guide.md#set-up-infantry-in-the-mission-editor) · [Little Owl pilot notes](Pilot-notes.txt)
 
-See the [player guide](Guide.md) for cargo limits, fast ropes, parachutes, target selection, pickup orders and Mission Editor controls.
+## Existing missions and known limits
 
-## Known limits
+Open a copy of an older mission before saving. Reassign troops from old stock infantry slots in the main cargo bay. For older rooftop missions, reselect both the aircraft landing point and the troops’ destination on the roof.
 
-Crowded cover, obstructed exits, steep ground and long vehicle routes can still delay a team. AI pilots may miss a delivery. A captured site can change hands if every team leaves. Large battles can reduce frame rates, particularly at close range.
+Crowded cover, blocked exits, steep ground and long routes can delay troops or prevent an AI delivery. Large battles can reduce frame rates, particularly at close range. Multiplayer is unsupported in this release.
 
-To roll back, close the game, move the new folder out of `BepInEx` and restore your previous Little Owl folder. Load a mission saved before you added beta squad assignments.
+To roll back, close the game, move the new plugin folder outside `BepInEx` and restore your previous folder and mission copies.
 
-**AI disclosure.** AI tools assisted with code, art, voice lines, build preparation and testing. See the [credits](CREDITS.md) for tools and references.
+## Source and support
 
-[Report a problem](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml)
+[Release and checksums](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.1.0.5) · [Build from source](BUILD.md) · [Credits](CREDITS.md) · [Issue tracker](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues)
+
+When reporting a problem, include the map, vehicle, loadout, orders and steps to reproduce it. A short clip or a saved mission can help.
+
+**AI disclosure.** AI tools assisted with code, art, voice lines, builds and testing.
 

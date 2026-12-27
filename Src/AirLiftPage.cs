@@ -15,8 +15,9 @@ namespace AH16N.Airborne {
         AirEscort shownEscort;
         static readonly string[] liftKeys={"","AUTO","LAND","DROP","BOARD","ESCORT","RELEASE","PILOT"};
         void AirSwitch(float x,float y,float w){
+            myAuto=myBoard=null;myHeli=null;
             liftMenu=Command("HELI",x,y,w,()=>{
-                airPage=!airPage;flyer=null;
+                airPage=!airPage;flyer=null;pilotOnly=false;
                 shownFlight=null;shownEscort=null;Cancel();
             });
             if(airPage)liftMenu.GetComponentInChildren<TMP_Text>().text="BACK";
@@ -33,7 +34,7 @@ namespace AH16N.Airborne {
                     if(i is UnitMapIcon m&&m&&m.unit is Aircraft&&m.iconImage&&
                        ((P)m.iconImage.transform.position-pixel).sqrMagnitude<=radius*radius&&Selectable(m))matches.Add(m);
                 }
-                if(matches.Count==0){Show("Select a friendly AI helicopter",true);return true;}
+                if(matches.Count==0){if(myHeli)return false;Show("Select a friendly AI helicopter",true);return true;}
                 if(matches.Count==1){Accept();return true;}
                 matches.Sort((a,b)=>(((P)a.iconImage.transform.position-pixel).sqrMagnitude).CompareTo(((P)b.iconImage.transform.position-pixel).sqrMagnitude));
                 Decide(true);Cycle(0);return true;
@@ -52,7 +53,7 @@ namespace AH16N.Airborne {
         }
         void LiftAction(int k){
             if(!Visible)return;
-            if(k==7){flyer=null;Cancel();return;}
+            if(k==7){pilotOnly=!flyer&&!pilotOnly;flyer=null;Cancel();return;}
             if(!AirCargo.FriendlyPilot(flyer,side)){flyer=null;Cancel();return;}
             if(k>=1&&k<=3){
                 airPick=airPick==k?0:k;noticeUntil=0;Refresh();return;
@@ -82,6 +83,9 @@ namespace AH16N.Airborne {
             if(flyer&&!AirCargo.FriendlyPilot(flyer,side)){flyer=null;airPick=0;Decide(false);}
             shownFlight=flyer?flyer.GetComponent<SortiePilot>():null;
             shownEscort=flyer?flyer.GetComponent<AirEscort>():null;
+            var own=AirCargo.MyLift(side);
+            if(!flyer&&!pilotOnly&&own){ShowMyLift(own);return;}
+            MyControls(false);
             var d=flyer?AirCargo.LiftDeck(flyer):null;
             int cargo=flyer?AirCargo.FreightCount(AirCargo.BayOf(flyer)):0;
             int aboard=d?d.aboard:0;
@@ -99,11 +103,11 @@ namespace AH16N.Airborne {
                 (compact?"\n":"    ")+(cargo>0?cargo+" CARGO":(ng+" SEL"+next)):"Combat helicopter";
             for(int i=1;i<orders.Length;i++){
                 var b=orders[i];var label=b.GetComponentInChildren<TMP_Text>();
-                label.text=liftKeys[i];
+                label.text=i==7&&own?"MINE":liftKeys[i];
                 bool selected=airPick==i;
                 b.interactable=i<3?free&&capable&&available>0:i==3?collecting||free&&aboard>0:
                     i==4?load&&available>0&&chosen.Count>0&&vehicles.Count==0:
-                    i==5?(free||shownEscort)&&ng==1:i==6?mapping||shownEscort:flyer;
+                    i==5?(free||shownEscort)&&ng==1:i==6?mapping||shownEscort:flyer||own;
                 var img=(Image)b.targetGraphic;
                 img.fillCenter=selected;img.color=selected?lit:normal;
                 label.color=selected?Color.black:b.interactable?lit:weak;

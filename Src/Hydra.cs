@@ -130,6 +130,8 @@ namespace AH16N {
                 }
                 LittleOwl.Log.LogInfo($"M261 registered on left/right main stations. {rack.ammo} rounds, {rack.mass:F1} kg per pod.");
             }catch(Exception ex){LittleOwl.Log.LogError("M261 registration failed: "+ex);}
+            try{RegisterBenches(book,sets[6],kit);}
+            catch(Exception ex){LittleOwl.Log.LogError("Owl bench registration failed: "+ex);}
         }
         static void Build(WeaponMount source,Missile reference){
             templates=new GameObject("Owl • local stores");

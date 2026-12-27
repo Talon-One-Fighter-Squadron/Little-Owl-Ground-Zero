@@ -15,7 +15,7 @@ namespace AH16N.Airborne {
         // discover whether any friendly aircraft can cover ground vehicles.
         static void OnFlightMap(){
             if(!Ready||Flight.action||!DynamicMap.mapMaximized||!GameManager.GetLocalHQ(out var owner)||!owner)return;
-            if(Flight.AnyPilot(owner))Flight.NewMap();
+            if(MyLift(owner)||Flight.AnyPilot(owner))Flight.NewMap();
         }
     }
     internal sealed partial class Flight {
@@ -39,7 +39,7 @@ namespace AH16N.Airborne {
                 if(!GameManager.GetLocalHQ(out var side)||!side)return;
                 bool show=false;
                 for(int i=0;i<groups.Count;i++)if(groups[i].faction==side&&ConsolePage.Alive(groups[i])){show=true;break;}
-                if(show||AnyPilot(side))page=ConsolePage.Install(DynamicMap.i,side);
+                if(show||AirCargo.MyLift(side)||AnyPilot(side))page=ConsolePage.Install(DynamicMap.i,side);
             }
             page?.Tick();
             page?.PlotLandingZones(this);
@@ -122,7 +122,7 @@ namespace AH16N.Airborne {
             if(zones)UnityEngine.Object.Destroy(zones.gameObject);
         }
         internal void Close(){
-            airPage=false;flyer=null;airPick=0;
+            airPage=false;flyer=null;airPick=0;pilotOnly=false;myHeli=null;closeWithMap=false;
             if(surface)surface.gameObject.SetActive(false);
             if(display&&screen&&current(display)==screen){
                 if(screen.displayPanel&&screen.highlight)screen.CloseScreen(new V(-10000,0,0));

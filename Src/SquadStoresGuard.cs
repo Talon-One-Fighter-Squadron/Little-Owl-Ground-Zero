@@ -18,7 +18,7 @@ namespace AH16N {
 
         // A dismount is not a request for replacement passengers.
         static void Attach(MountedTroops __instance,Aircraft __0,WeaponMount __2){
-            if(LittleOwl.IsBird(__0)&&__2&&__2.jsonKey==Transport.Id)__instance.Rearmable=false;
+            if(LittleOwl.IsBird(__0)&&Transport.HasBenches(__2))__instance.Rearmable=false;
         }
 
         // Requests made by guns or countermeasures still visit every station.

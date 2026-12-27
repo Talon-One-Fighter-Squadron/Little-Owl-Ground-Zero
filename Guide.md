@@ -1,15 +1,17 @@
 # Ground Zero Infantry + Little Owl
 
-**Experimental single-player beta 1.1.0.5** · [Installation and rollback](README.md#install) · [Little Owl pilot notes](Pilot-notes.txt)
+**v1.1.0.5 · Single-player** · [Installation and rollback](README.md#install) · [Little Owl pilot notes](Pilot-notes.txt)
 
 In single-player, the Little Owl, Ibis, Tarantula and C-75 Mercator all carry Ground Zero troops. The same people can leave an aircraft, fight, board a ground vehicle and return to a helicopter. Ordinary AI traffic and vehicles leaving a depot start without these passengers. Your existing player loadout controls still apply.
+
+[First flight](#first-flight) · [Mission Editor](#set-up-infantry-in-the-mission-editor) · [Aircraft loads](#build-a-manifest) · [Orders](#direct-teams-and-ground-vehicles) · [My helicopter](#pick-up-troops-in-your-helicopter) · [AI airlift](#call-an-ai-helicopter) · [Ground transport](#ground-transport) · [Troubleshooting](#troubleshooting)
 
 ## First flight
 
 1. In a local single-player mission, select the **UH-90 Ibis**. Choose **Custom Cargo** in the main bay, open **Manage Cargo** and select **Ground Zero Infantry**. Try **4** people, **Mixed**, **Standard**. Check the price, weight and remaining space, then add the troops and buy the aircraft. If an older preset had a squad in a separate Ibis slot, that slot opens empty. Select the squad in the main bay.
 2. Pick a land objective. Select the cargo station, take the safety off and fly a steady pass above clear ground. For a first test, leave plenty of altitude and use a gentle bank.
 3. Tap **Fire**. The ramp opens, the team gets up and the jump begins when the path clears. On the ground, stop on a flat surface before giving the same command. The team walks out.
-4. Open the map's **INF** page. Select a team, press **MOVE**, then click dry ground. To recover the team, land a compatible transport with space, select **PICKUP** and click that aircraft. Wait for the last person to board. A second drop uses the survivors and their remaining equipment.
+4. Open the map's **INF** page. Select a team, press **MOVE**, then click dry ground. To recover the team yourself, land the Ibis, come to a stop and select the team. Open **HELI → MY HELI**, then press **BOARD SELECTED**. Wait for **Secured**. A second drop uses the survivors and their remaining equipment.
 
 ## Set up infantry in the Mission Editor
 
@@ -30,7 +32,7 @@ Save, reopen and check the selected units and their orders. Test the mission in 
 Select a transport in the mission editor. Passenger controls are part of its loadout or cargo section.
 
 - **Ibis, Tarantula and C-75 Mercator** — Open **Cargo Bay → Manage Cargo** in the main bay. Select **Ground Zero Infantry** in the cargo list. Choose the headcount, role and launcher option, then press **Add**. You can change the team or remove it while keeping compatible freight. If a station conflicts, review the list before pressing **Replace**. **Cancel** keeps the original load. Clear occupied split cargo bays before switching to the full bay.
-- **Little Owl** — Under **Cabin**, choose **8 INF · Ground Zero**. If outboard stores block the benches, review the **Fit** prompt first. The initial eight include two Javelin and two Stinger operators. Choose **Empty** to clear the cabin.
+- **Little Owl** — Under **Cabin**, choose **8 INF · Ground Zero**. If outboard stores block the benches, review the **Fit** prompt first. The initial eight include two Javelin and two Stinger operators. **Empty troop benches** fits eight seats for recovery with nobody aboard. **Empty** removes the benches.
 - **Landing craft** — Open **Manage Cargo**. Select a four-person infantry team and press **Add**. Use **+** and **−** to adjust the number of teams. Leave room for any vehicles you want to bring.
 - **Ground transports** — Open **Cargo Bay → Manage Cargo**. Choose a headcount and equipment. **None** removes the passengers. Seats depend on the chassis. When editing multiple vehicles, the list shows only counts they can all carry.
 
@@ -83,6 +85,8 @@ Space depends on the entire manifest. Read the fit message before buying. Use **
 
 ## Deploy and recover
 
+These cargo controls apply to the Ibis, Tarantula and C-75. The Little Owl uses **SQUAD**. See [pilot notes](Pilot-notes.txt) for dismount and rope cues.
+
 | With the troop cargo station selected | Action |
 | --- | --- |
 | Tap Fire in Deploy | Send up to eight people from the current manifest. Repeat on another pass. |
@@ -121,7 +125,9 @@ Keep the bow facing a clear stretch of dry land. Stop with room for the ramp to 
 
 ## Direct teams and ground vehicles
 
-Open **INF** on the map. Click a team in the roster, its numbered badge, or a friendly vehicle square. Drag a box with the left button to select several teams and vehicles. Cyan squares are friendly, green outlines mark your selection and red diamonds mark enemy contacts. A badge such as **+3** represents three teams. Drag over it to select the whole stack, or click it repeatedly to cycle through the teams.
+Open **INF** on the map. For a shortcut, open **Controls → Edit Bindings** and assign **Toggle Infantry Menu** to an unused key or button. It starts unbound. From flight the shortcut opens the map and infantry panel together. Press it again to return to flight. With the map already open the shortcut toggles just the infantry panel.
+
+Click a team in the roster, its numbered badge, or a friendly vehicle square. Drag a box with the left button to select several teams and vehicles. Cyan squares are friendly, green outlines mark your selection and red diamonds mark enemy contacts. A badge such as **+3** represents three teams. Drag over it to select the whole stack, or click it repeatedly to cycle through the teams.
 
 **Shift-click** adds or removes one selection. **Shift-drag** adds a group. **ALL** selects every infantry team across roster pages. **CLEAR** clears the selection and leaves existing orders in force. **Right-drag** pans the map without moving the camera or losing a pending order. **Alt-drag** still works. Right-click cancels a pending order or a box in progress. Closing INF restores the regular aircraft map controls.
 
@@ -137,7 +143,7 @@ Open **INF** on the map. Click a team in the roster, its numbered badge, or a fr
 | PICKUP | A friendly landed transport with a compatible troop deck and free places |
 | RIDE | A friendly parked vehicle with passenger space. Confirm the correct vehicle. The button changes to UNLOAD when the selected teams have a carrier. |
 
-For **PICKUP** or **RIDE**, select just the infantry first. Command an occupied vehicle through its passengers. Select all teams to move a shared carrier. Check the available passenger places before confirming. Check the accepted count after a group order. A blocked route or a vehicle in the middle of a bridge can prevent a vehicle order. A passenger must dismount to engage.
+For **PICKUP** or **RIDE**, select just the infantry first. Command an occupied vehicle through its passengers. Select all teams to move a shared carrier. Check the available passenger places before confirming. Check the accepted count after a group order. A blocked route or a vehicle in the middle of a bridge can prevent a vehicle order. Embarked infantry normally dismount to fight. A Stinger operator on a Little Owl gunner seat can engage aircraft in flight.
 
 ### Recover survivors from more than one team
 
@@ -145,11 +151,34 @@ On **INF**, select the teams on foot. Use **PICKUP** for a compatible landed air
 
 One survivor can share four places with three from a different team. A group of one, a pair and another single can also ride together. They keep their own weapons, remaining ammunition, health and team membership. The new passengers do not replace missing specialists with fresh ones.
 
-A manual pickup can split a larger team across the available places. The two parts appear with **A** and **B** after their number. A gun crew stays together. People left on the ground can receive a separate order. Bring the two parts back together and let both hold nearby, or move both to the same marker and wait for them to settle. Different teams sharing a ride keep separate identities.
+Automatic pickup tries intact teams first, then fills leftover seats with eligible members of a larger team. Manual pickup can also split a team. The two parts appear with **A** and **B** after their number. A gun crew stays together. People left on the ground can receive a separate order. Bring the two parts back together and let both hold nearby, or move both to the same marker and wait for them to settle. Different teams sharing a ride keep separate identities.
+
+## Pick up troops in your helicopter
+
+Use **MY HELI** when flying a Little Owl with troop benches, an Ibis or a Tarantula. Eligible friendly troops can come from the Mission Editor, another aircraft or a ground vehicle. They must be on foot and free to board. You can collect survivors from several teams in one trip.
+
+1. **Prepare the cabin.** On the Owl, select **Cabin → Empty troop benches** for eight free seats, or fly out with **8 INF · Ground Zero** and pick up troops after deploying. On the Ibis or Tarantula, make sure you have a compatible bay and room for passengers.
+2. **Land and stop.** Choose level ground. Leave space around both skids on the Owl or behind the ramp on larger helicopters. Stay still while the passengers approach.
+3. **Call the riders.** Choose one of the methods below. A newly fitted empty helicopter waits for your command.
+4. **Check the count.** Wait for **Secured** and confirm the headcount before lifting off. Reserved seats can fill on the display while a rider is still climbing in. With passengers aboard, **Fire** can deploy them. Use the panel to fill spare seats.
+
+| Method | How it works |
+| --- | --- |
+| Quick call with Fire | With no passengers, select **SQUAD** on the Owl or the empty troop cargo station on the Ibis or Tarantula. Close the map, check weapon safety and tap **Fire**. Eligible teams within 100 m are called immediately. |
+| Automatic pickup from the map | Open **INF → HELI → MY HELI**. Press **AUTO PICKUP** to fill free seats from nearby teams. Existing passengers stay aboard. |
+| Manual pickup | Open **INF** and select the infantry you want. **Shift-click** adds teams. Press **HELI**, check **MY HELI** and press **BOARD SELECTED**. Clear any selected vehicles first. |
+
+![MY HELI showing eight free seats, one selected team and both boarding controls](Docs/My-Heli.png)
+
+The compact panel shortens the buttons to **AUTO** and **BOARD**. The **AI** button switches to orders for other pilots. **MINE** returns to your helicopter. **BACK** returns to the ground orders.
+
+For the **C-75** or another compatible landed transport, select the infantry on the map, press **PICKUP**, then click the aircraft. For a parked ground vehicle use **RIDE**.
 
 ## Call an AI helicopter
 
-Open **INF → HELI** on the full map and click a friendly AI helicopter. Check the aircraft and seat count before issuing an order. **PILOT** lets you choose a different helicopter. **BACK** returns to ground orders.
+Open **INF → HELI** on the full map. If you see **MY HELI**, press **AI**. Click a friendly AI helicopter and check its aircraft type and free seats. **PILOT** lets you choose another pilot when you have no personal helicopter. **MINE** returns to your aircraft when available. **BACK** returns to ground orders.
+
+![AI airlift and escort page before a helicopter has been selected](Docs/AI-Heli.png)
 
 - **AUTO** → click a pickup site. Eligible teams within 100 m start moving toward the edge of the LZ while the helicopter approaches. Only whole teams with room aboard move early. If there is no clear waiting spot, they wait for touchdown. The pilot unloads equipment and vehicles, keeps current passengers and fills free seats. Full cabins need a **DROP** first. After the last rider boards and the ramp clears, the pilot waits 30 seconds for your order. Without one, the pilot looks for a safe landing **600 m from the center** of a nearby enemy objective. Alternative sites are 550 or 650 m out. The troops advance from there. A queued **DROP** takes priority. **LAND** has no automatic follow-up. An expired automatic boarding reservation gets one retry. If pickup stays incomplete, use **BOARD** or **DROP**.
 - **LAND** → select the teams you want to call, then click a pickup site. Only those teams approach early. Leave the selection empty to land without calling anyone. Once the helicopter settles, select the teams and press **BOARD**. You can pick up part of a team if only a few seats remain.
@@ -206,3 +235,17 @@ Once the team secures a hostile site and reaches the interior, it pauses to regr
 If the whole group leaves, enemy units can retake a site. To keep a garrison, select a team and use **DEFEND** before the others leave.
 
 For an objective across water, select land on the far side. A road bridge can provide the crossing. The driver may stop short of a steep or obstructed objective and send the team the rest of the way on foot. If an order is refused, try an accessible road junction or a flatter approach. A bridge on the map alone does not guarantee a drivable route from either bank.
+
+## Troubleshooting
+
+| What you see | What to check |
+| --- | --- |
+| No **MY HELI** on the Little Owl | Check **Cabin**. Choose **Empty troop benches** or the eight-person Ground Zero load. Plain **Empty** and **Rescue basket** have no troop benches. |
+| **BOARD SELECTED** is unavailable | Select only friendly infantry on foot. Check the free seat count, let the aircraft settle and release any existing ride orders. A two-person weapons crew needs two open seats. |
+| **Fire** gets no response | Select the troop station, check safety, close the map and stop on level ground. Check for remaining freight or an active deployment. For a specific team use **BOARD SELECTED**. |
+| **Combat helicopter** on the AI page | Check the loadout. The aircraft may have no compatible troop bay or benches. Choose a transport with a free cabin. An armed helicopter can still be an escort. |
+| **Too little deck space** or **0.0 m clear** | The bay can run out of floor length before it reaches the weight limit. A load already marked **Loaded** remains aboard. Choose a smaller group or remove freight to make space. |
+| Old infantry or duplicate entries | Check for a second Little Owl installation. In older missions clear stock infantry slots, add the squad in the main bay and save a copy. |
+| An older roof order sends a pilot to the street | Set the aircraft position on the roof again, then set the passengers’ position on the same roof. Review both before saving. |
+
+For other problems, [report the map, aircraft, loadout and steps](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml).

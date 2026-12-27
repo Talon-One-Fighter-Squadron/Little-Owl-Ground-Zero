@@ -111,6 +111,7 @@ namespace AH16N.Airborne {
             InstallFoot(h);
         }
         internal static void Purge(){
+            pilotStationId=0;pressFrame=-100;boardingPress=false;
             ReleaseFootIndex();
             foreach(var f in FootRoster.Types)if(f.definition)UObject.Destroy(f.definition);
             Flight.Clear();
@@ -133,7 +134,7 @@ namespace AH16N.Airborne {
         }
         // Editor selectors have no aircraft reference. Filter only their UI lists
         // (including the optional mixed-selection prefix), never global hardpoints.
-        static bool OldBench(WeaponMount m)=>m&&m.jsonKey!=Transport.Id&&(m.Troops||m.info&&m.info.troops);
+        static bool OldBench(WeaponMount m)=>m&&!Transport.HasBenches(m)&&(m.Troops||m.info&&m.info.troops);
         static bool LocalLoadout=>GameManager.gameState==GameState.Editor||GameManager.gameState==GameState.SinglePlayer;
         static void SquadOptions(TMPro.TMP_Dropdown ___dropdown,
             List<WeaponMount> ___getCache,System.Collections.IList ___dropdownOptions){
@@ -144,8 +145,8 @@ namespace AH16N.Airborne {
                 var option=___getCache[i];
                 // The native hover preview resolves the visible text against the mount name.
                 // Only our own bench mount owns this label. Its serialized key stays unchanged.
-                if(option&&option.jsonKey==Transport.Id){
-                    option.mountName="8 INF · Ground Zero";
+                if(Transport.HasBenches(option)){
+                    option.mountName=option.jsonKey==Transport.EmptyId?Transport.EmptyName:"8 INF · Ground Zero";
                     ___dropdown.options[first+i].text=option.mountName;
                 }
                 if(!OldBench(option))continue;
@@ -316,8 +317,10 @@ namespace AH16N.Airborne {
             }
             return null;
         }
-        static bool Trigger(WeaponManager __instance){
-            Deck d=Selected(__instance.currentWeaponStation);
+        static bool Trigger(WeaponManager __instance,Aircraft ___aircraft){
+            var station=__instance.currentWeaponStation;
+            Deck d=Selected(station);
+            if(PickupPress(___aircraft,station,d))return false;
             if(!d)return true;
             if(!__instance.currentWeaponStation.SafetyIsOn(d.plane)&&!d.plane.disabled)d.Trigger();
             return false;

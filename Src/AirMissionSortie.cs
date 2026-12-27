@@ -19,6 +19,7 @@ namespace AH16N.Airborne {
             hook(typeof(AIPilotLandingState),"StabilizedApproach",nameof(LeadFlare),false);
             hook(typeof(AIPilotTransportState),"ChooseTransportMode",nameof(PlaneArrival),false);
             hook(typeof(DynamicMap),"Maximize",nameof(OnFlightMap),true);
+            hook(typeof(ExtraUiInput),"Update",nameof(InfantryInput),true);
             hook(typeof(AIHeloCombatState),"AssessHQTargets",nameof(GuardPriority),false);
             hook(typeof(AIHeloCombatState),"NoTarget",nameof(GuardStation),false);
             hook(typeof(AIHeloTransportState),"EjectionCheck",nameof(LoadingOnGround),false);
