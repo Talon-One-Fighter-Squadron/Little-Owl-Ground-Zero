@@ -1,0 +1,10 @@
+# Preserve source, model, PCM and compiled resource bytes on every checkout.
+* -text
+*.blend binary
+*.bin binary
+*.bytes binary
+*.bundle binary
+*.wav binary
+*.pcm binary
+*.png binary
+*.weights binary

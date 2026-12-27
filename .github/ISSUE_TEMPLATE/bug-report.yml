@@ -1,0 +1,41 @@
+name: Beta bug report
+description: Report an issue with Ground Zero Infantry or the AH-16N Little Owl.
+title: "[Beta] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing. Please check for an existing report first. Remove names, personal paths, IDs and server details from any attachments.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Include the mod release, Nuclear Option, Blueprinter and BepInEx versions.
+      placeholder: "1.1.0.4-beta.1 / 0.35.4 / 2.2.1 / 5.4.23.5"
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Mission and setup
+      description: Which map, objective, vehicle, team size and loadout did you use? List other mods if relevant.
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: Give the steps or orders in sequence, including how often the issue occurs.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result
+      description: What should have happened and what did you see? A short clip or a cropped screenshot can help.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Optional diagnostics
+      description: For frame drops include CPU, GPU, graphics settings, unit count and camera distance. For errors paste a short, redacted log excerpt.
+

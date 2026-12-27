@@ -1,0 +1,11 @@
+# Ground Zero Infantry + Little Owl credits
+
+An independent helicopter and infantry mod for [Nuclear Option](https://store.steampowered.com/app/2168680/Nuclear_Option/) by Shockfront Studios.
+
+The mod uses the installed game for infantry uniforms, stock munitions, weapon sounds and effects. The mod includes custom gunner calls, squad voices and movement effects. The infantry voice performances and effects were created with Sound using performance references supplied for this project. The helicopter and cockpit were built in Blender. The release includes the aircraft blueprint, companion plugin and pilot documentation.
+
+## Tools and modding references
+
+- [Blender](https://www.blender.org/), [BepInEx](https://github.com/BepInEx/BepInEx) and [Blueprinter by nikkorap](https://github.com/nikkorap/NOBlueprinter-Releases)
+- [Blueprinter Editor](https://github.com/nikkorap/NOBlueprinter-Editor)
+- [AH-31 Kukri by kingwixly](https://github.com/kingwixly/AH-31-Kukri) and [Aryx’s RAH-72 Knockout](https://github.com/Aryx3D/Aryx-RAH-72-Knockout) served as modding references. No code from either mod is included.
