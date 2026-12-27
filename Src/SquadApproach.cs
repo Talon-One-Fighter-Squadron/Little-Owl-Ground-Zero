@@ -177,7 +177,11 @@ namespace AH16N {
             var p=roster[i];
             if(p.seatTime<=0)return false;
             p.seatTime=Max(0,p.seatTime-Min(Time.deltaTime,.095f));
-            if(i>=6)Cabin(person,i,p.seatTime/SeatingDuration(i));
+            if(squad&&p.seatTime>SeatingDuration(i)){
+                var heading=Q.LookRotation(transform.right*-SideOf(i),V.up);
+                Climb(i,person,transform.TransformPoint(p.entry),heading,1-(p.seatTime-SeatingDuration(i))/1.05f);
+            }
+            else if(i>=6)Cabin(person,i,p.seatTime/SeatingDuration(i));
             else{person.Sit(i,transform,Time.time);person.Render();}
             return true;
         }

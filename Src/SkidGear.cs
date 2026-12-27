@@ -154,6 +154,12 @@ namespace AH16N {
         internal int RailsDown {get;private set;}
         float plantedSince;
         internal bool Settled=>RailsDown==2 && Time.time-plantedSince>=.18f;
+        // Two supported runners can be unloaded by suspension rebound for a
+        // frame. Derive a separate boarding contact from the same four casts.
+        // Keep physical compression, rotor, skid audio and winch logic strict.
+        float supportSince=-1;
+        internal bool BothSupported=>supportSince>=0;
+        internal bool BoardingSurface=>BothSupported&&Time.time-supportSince>=.24f;
         void LinkShoes(){
             for(int n=0;n<2;n++){
                 string side=n==0?"L":"R";
@@ -270,7 +276,7 @@ namespace AH16N {
             scrape=null;rubbingPart=null;
         }
         void ResetShoes(){
-            RailsDown=0;
+            RailsDown=0;supportSince=-1;
             if(onShoe)quietSince=Time.time;
             onShoe=false;wasFalling=0;
             if(grind&&(footLevel>0||grind.volume>0||grind.isPlaying))Silence(grind);
@@ -294,9 +300,12 @@ namespace AH16N {
                 knock.clip=OwlAudio.Get("Contact");
             }
             float drift=0,sink=0;bool touched=false,loaded=false;
-            int rails=0;
+            int rails=0,supports=0;
+            bool supported=false;
             void Probe(Transform p,float full){
-                if(!Runner.Touch(p,full,out var hit))return;
+                if(!Runner.Touch(p,full+.012f,out var hit))return;
+                supported=true;
+                if(hit.distance>full)return;
                 touched=true;
                 loaded|=hit.distance<full-.0005f;
                 var v=a.rb.GetPointVelocity(hit.point);
@@ -308,11 +317,14 @@ namespace AH16N {
                 if(pressure>0&&!Self(hit.collider))drift=Max(drift,slide*Sqrt(pressure));
             }
             foreach(var runner in runners)if(runner!=null&&runner.Intact){
-                loaded=false;
+                loaded=false;supported=false;
                 Probe(runner.front,.1505f);Probe(runner.back,.171f);
                 if(loaded)rails++;
+                if(supported)supports++;
             }
             float now=Time.time;
+            if(supports<2)supportSince=-1;
+            else if(supportSince<0)supportSince=now;
             if(rails==2&&RailsDown!=2)plantedSince=now;
             RailsDown=rails;
             if(touched&&!onShoe&&now-quietSince>.17f&&now-previousClang>.52f){

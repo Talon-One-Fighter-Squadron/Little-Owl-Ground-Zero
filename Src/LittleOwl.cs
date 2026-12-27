@@ -7,7 +7,7 @@ using UnityEngine;
 using NuclearOption.PhysicalHUD;
 
 namespace AH16N {
-    [BepInPlugin(Id,"AH-16N Little Owl • Flight deck","1.1.0.4")]
+    [BepInPlugin(Id,"AH-16N Little Owl • Flight deck","1.1.0.5")]
     [BepInDependency("com.nikkorap.blueprinter",BepInDependency.DependencyFlags.SoftDependency)]
     public sealed partial class LittleOwl:BaseUnityPlugin {
         const string Id="local.littleowl.flightdeck";

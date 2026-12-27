@@ -31,7 +31,7 @@ namespace AH16N.Airborne {
             // Scan along the current watch line at a halt. The lenses give no
             // new sensor or perfect track and never keep the rifle busy.
             scoutAt=now;
-            putAway=now+2.61f+.69f*Sin(seed+now);
+            putAway=now+(onPost>0?4.17f:2.61f)+.69f*Sin(seed+now);
             nextGlass=putAway+11.76f+4.14f*Sin(seed-now*.7f);
             spotChecks++;
         }

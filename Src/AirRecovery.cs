@@ -69,7 +69,7 @@ namespace AH16N.Airborne {
         bool Offer(float now){
             next=now+.57f;
             float best=36*36;
-            if(crew.owner.order==Instruction.Recall&&!installed)return false;
+            if(crew.owner.guardPost||crew.owner.order==Instruction.Recall&&!installed)return false;
             foreach(var s in crew.owner.members){
                 if(s==null||s.state!=State.Field||s.on||s.vaulting||s.crew!=null||s.collect!=null||s.health<=0||s.stores.changing||s.launcher!=TubeRole.None)continue;
                 float cost=Flat(s.boots-at).sqrMagnitude;

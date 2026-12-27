@@ -6,9 +6,9 @@ using static AH16N.Airborne.Person;
 
 namespace AH16N.Airborne {
     internal sealed partial class Team {
-        // A two-place cab can take a pair. Keep the gun and support together,
-        // including their current magazine and the identity of the spare carrier.
-        // The other pair appears on the map with its own orders. Never clone men.
+        // A departure can leave an A and B element. Members retain their
+        // original slot, equipment, health, objective and casualty record.
+        // Only a deliberate pickup may split a team. Never split a gun crew.
         internal Team remnant,leadPair;
         int previousCall;
         string call;
@@ -25,31 +25,52 @@ namespace AH16N.Airborne {
         internal bool detached;
         Team(int number,Team founder){
             id=number;faction=founder.faction;origin=founder.origin;
-            leadPair=founder;order=Instruction.Hold;
+            leadPair=founder;order=Instruction.Hold;fromBeach=founder.fromBeach;
         }
         internal int LiveSeats(){
             int n=0;
             foreach(var p in members)if(p!=null&&p.state!=State.Gone)n++;
             return n;
         }
-        internal bool SplitCab(){
-            if(LiveSeats()<=2)return true;
-            if(detached||leadPair!=null)return false;
-            var f=Flight.action;
-            if(remnant==null){remnant=new Team(f.groups.Count,this);f.groups.Add(remnant);}
-            if(remnant.LiveSeats()!=0)return false;
-            int bits=0,n=0;
-            for(int pass=0;pass<2&&n<2;pass++)for(int i=0;i<4&&n<2;i++){
+        internal int Booking(int free){
+            if(free<=0)return 0;
+            int n=LiveSeats();
+            if(n<=free)return n;
+            if(detached||leadPair!=null||remnant!=null&&remnant.LiveSeats()!=0)return 0;
+            int crew=0;
+            foreach(var p in members)if(p!=null&&p.state!=State.Gone&&p.crew!=null)crew++;
+            return crew>free?Min(free,n-crew):free;
+        }
+        internal int BoardingMask(int take,out int crew){
+            int bits=0,n=0;crew=0;
+
+            foreach(var p in members)if(p!=null&&p.state!=State.Gone&&p.crew!=null)crew++;
+            for(int pass=0;pass<2&&n<take;pass++)for(int i=0;i<4&&n<take;i++){
                 var p=members[i];if(p==null||p.state==State.Gone||(bits&(1<<i))!=0)continue;
-                if(pass==0&&p.crew==null)continue;
+                if(pass==0?p.crew==null||crew>take:p.crew!=null)continue;
                 bits|=1<<i;n++;
             }
-            if(n<2)return false;
+            return n==take?bits:0;
+        }
+        internal bool SplitForSeats(int free){
+            int take=Booking(free);
+            if(take<=0)return false;
+            if(LiveSeats()<=take)return true;
+            int bits=BoardingMask(take,out var crew);
+            if(bits==0)return false;
+            var f=Flight.action;
+            if(remnant==null){remnant=new Team(f.groups.Count,this);f.groups.Add(remnant);}
             for(int i=0;i<4;i++){
                 var p=members[i];
                 if((bits&(1<<i))!=0||p==null||p.state==State.Gone)continue;
                 remnant.members[i]=p;members[i]=null;p.team=remnant;
             }
+            if(pair!=null&&crew>take){
+                remnant.pair=pair;pair.owner=remnant;pair=null;
+            }
+            remnant.sectionAT=sectionAT;
+            remnant.fromBeach=fromBeach;
+            remnant.landing=landing;remnant.assigned=assigned;
             guide=remnant.guide=null;
             remnant.origin=origin;
             remnant.formed=true;
@@ -60,21 +81,51 @@ namespace AH16N.Airborne {
         internal void RegroupCab(float now){
             if(!detached||now<linkAfter||remnant==null)return;
             linkAfter=now+.82f;
-            if(inbound!=null||remnant.inbound!=null||truck!=null||remnant.truck!=null||order!=Instruction.Hold||remnant.order!=Instruction.Hold||
-               goal.priority||remnant.goal.priority||working||remnant.working)return;
-            V first=default;int n=0;
+            if(inbound!=null||remnant.inbound!=null||truck!=null||remnant.truck!=null||
+                goal.priority||remnant.goal.priority||working||remnant.working)return;
+            // A Move order remains active after arrival so the map can show
+            // "In position". Only combine those orders if both pieces have
+            // actually settled at the same marker. Stay separate en route,
+            // while defending, or when given distinct move destinations.
+            bool rendezvous=order==Instruction.Advance&&remnant.order==Instruction.Advance&&
+                goal.task==Directive.Move&&remnant.goal.task==Directive.Move&&
+                goal.fixedPoint&&remnant.goal.fixedPoint&&!goal.field&&!remnant.goal.field&&
+                !goal.target&&!remnant.goal.target&&arrivedAt>0&&remnant.arrivedAt>0&&
+                now-Max(arrivedAt,remnant.arrivedAt)>.95f&&
+                (goal.marker-remnant.goal.marker).sqrMagnitude<.25f;
+            if(!rendezvous&&(order!=Instruction.Hold||remnant.order!=Instruction.Hold))return;
+            // Measure the two elements, not whichever soldier happens to have
+            // the lowest roster index. Their normal spacing can put the two
+            // outside files well beyond 10m even when the groups have met.
+            V a=default,b=default;int na=0,nb=0;
             for(int i=0;i<4;i++){
                 var p=members[i]??remnant.members[i];if(p==null||p.state==State.Gone)continue;
                 if(!Valid(p)||p.collect!=null||p.vaulting||p.van!=null||p.ride)return;
-                if(n++==0)first=p.point;
-                else if((first-p.point).sqrMagnitude>10f*10f)return;
+                if(p.team==this){a+=p.point;na++;}else{b+=p.point;nb++;}
+            }
+            if(na!=0&&nb!=0){
+                a/=na;b/=nb;
+                // Two elements can halt on opposite edges of one move
+                // marker. Also require every survivor to be near its centre.
+                if((a-b).sqrMagnitude>13f*13f)return;
+                var midpoint=(a+b)*.5f;
+                for(int i=0;i<4;i++){
+                    var p=members[i]??remnant.members[i];
+                    if(p!=null&&p.state!=State.Gone&&(p.point-midpoint).sqrMagnitude>10f*10f)return;
+                }
             }
             for(int i=0;i<4;i++){
                 var p=remnant.members[i];if(p==null)continue;
                 p.team=this;members[i]=p;remnant.members[i]=null;
             }
+            if(remnant.pair!=null){
+                pair=remnant.pair;pair.owner=this;remnant.pair=null;
+            }
             detached=false;guide=remnant.guide=null;
-            BeginOrder(Instruction.Hold,null,default);
+            if(rendezvous){
+                remnant.BeginOrder(Instruction.Hold,null,default);
+                chooseRoute=nextPlan=0;
+            }else BeginOrder(Instruction.Hold,null,default);
         }
     }
     internal sealed partial class Truck {
@@ -95,7 +146,7 @@ namespace AH16N.Airborne {
             if(f&&f.Incoming(v)!=null)return 0;
             if(f)foreach(var w in f.trucks)if(w.mount==v){
                 if(w.Trip||w.door!=null&&w.door.Failed)return 0;
-                for(int i=0;i<2;i++)if(w.row[i]!=null)n-=Min(4,w.layout.count);
+                n=w.Vacancies;
                 break;
             }
             return Max(n,0);
@@ -175,33 +226,29 @@ namespace AH16N.Airborne {
             return rise>.53f&&rise<1.36f;
         }
         internal bool StartTransit(Team g){
-            int r=0;
-            if(row[0]!=null){
-                if(row[1]!=null||layout.count<8)return false;
-                r=1;
-            }
+            int free=layout.count-Reserved(out int used);
+            if(free<=0||g.Booking(free)==0)return false;
             if(door!=null&&door.Failed||layout.Inside&&!DockSpace())return false;
             if(Rail)for(int i=0;i<layout.count;i++)if(!TailSpace(i,out _))return false;
-            if(layout.count==2&&!g.SplitCab())return false;
+            int r=EmptyGroup();
+            if(r<0||!g.SplitForSeats(free))return false;
             row[r]=g;g.truck=this;g.bench=r;g.dismount=false;g.onward=default;
             g.BeginOrder(Instruction.Ride,null,default);
-            int seat=4*r;
-            int assignedDoor=0;
             float far=0;
             foreach(var p in g.members){
                 if(p==null||p.state==State.Gone)continue;
-                p.van=this;p.baySeat=seat++;p.arrange=p.checkQueue=-1;p.ResetLane();
+                int seat=0;
                 if(door!=null){
                     int half=V.Dot(p.point-Toe,V.Cross(V.up,Axis))<0?0:1;
-                    int preferred=half;
-                    if((assignedDoor&(1<<preferred))!=0)preferred+=2;
-                    if((assignedDoor&(1<<preferred))!=0){
-                        preferred=1-half;
-                        if((assignedDoor&(1<<preferred))!=0)preferred+=2;
+                    // Reserve left/right waiting spots independently of the
+                    // order in which people reach the single rear door.
+                    for(int i=0;i<layout.count;i++){
+                        int slot=layout.count==2?(half^i):(i&~3)+(half^(i%4/2))+2*(i&1);
+                        if((used&(1<<slot))==0){seat=slot;break;}
                     }
-                    assignedDoor|=1<<preferred;
-                    p.baySeat=4*r+preferred;
-                }
+                }else while((used&(1<<seat))!=0)seat++;
+                used|=1<<seat;
+                p.van=this;p.baySeat=seat;p.arrange=p.checkQueue=-1;p.ResetLane();
                 far=Max(far,(p.point-root.position).magnitude);
             }
             g.roadDeadline=Time.time+Min(297,89+far*.91f);
@@ -244,7 +291,12 @@ namespace AH16N.Airborne {
                 }
             }
             for(int n=0;n<layout.count;n++)if((mask&(1<<n))==0){
-                p.baySeat=n;
+                if(n!=p.baySeat){
+                    foreach(var g in row)if(g!=null)foreach(var other in g.members)
+                        if(other!=null&&other!=p&&other.van==this&&other.state==State.Field&&other.baySeat==n)
+                            other.baySeat=p.baySeat;
+                    p.baySeat=n;
+                }
                 queue=null;
                 return true;
             }

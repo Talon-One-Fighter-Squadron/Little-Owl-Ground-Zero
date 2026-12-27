@@ -10,6 +10,12 @@ namespace AH16N.Airborne {
         static bool CabinMission(Aircraft ___aircraft,ref WeaponStation ___cargoWeaponStation,
                                  ref AIHeloTransportState.TransportMode ___transportMode){
             var a=___aircraft;
+            // A map call can begin with an empty bay. Use the native flight
+            // controller while the assigned pilot owns its destination.
+            if(a&&a.TryGetComponent<SortiePilot>(out var task)&&task.MapFlying){
+                ___transportMode=AIHeloTransportState.TransportMode.Troops;
+                return false;
+            }
             if(!Ready||!a||a.Player!=null||!a.IsServer||!(a.SavedUnit is SavedAircraft))return true;
             foreach(var ws in a.weaponStations){
                 if(!ws.Cargo||ws.Ammo<=0)continue;
@@ -26,6 +32,7 @@ namespace AH16N.Airborne {
         }
         static bool CabinArrival(Aircraft ___aircraft,Pilot ___pilot,WeaponStation ___cargoWeaponStation,
                                  AIHeloTransportState.TransportMode ___transportMode,GlobalPosition ___transportPosition){
+            if(AssignedPilot(___aircraft,___pilot))return false;
             if(___transportMode!=AIHeloTransportState.TransportMode.Troops||!Ready||!___aircraft||
                ___aircraft.disabled||___aircraft.Player!=null||!___aircraft.IsServer||!(___aircraft.SavedUnit is SavedAircraft)||
                ___cargoWeaponStation==null||!___cargoWeaponStation.Cargo)return true;
@@ -48,10 +55,18 @@ namespace AH16N.Airborne {
         static void EditorCar(SavedVehicle __0,GroundVehicle __1,bool __result){
             if(!__result||!__1||__0?.inventory?.StoredList==null||GameManager.gameState==GameState.Editor)return;
             int n=EditorLoad.RoadSeats(__0,MotorLayout.Match(__0.type),out int kit);
-            if(n==0||__1.GetComponent<EditorDispatch>())return;
+            bool custom=GameManager.gameState==GameState.SinglePlayer&&MissionOrder.HasRoute(__0);
+            if((n==0&&!custom)||__1.GetComponent<EditorDispatch>())return;
             var item=__1.gameObject.AddComponent<EditorDispatch>();
             item.car=__1;item.seats=n;item.kit=kit;
             item.auto=!__0.holdPosition&&!(__0.waypoints?.Count>0);
+            if(custom)item.InitializeRoute(__0);
+        }
+        static bool SavedRoadOrders(GroundVehicle __instance,SavedVehicle __0){
+            // A stock waypoint would immediately race a scripted pickup,
+            // clear Hold, or issue the last of several waypoints first.
+            return GameManager.gameState!=GameState.SinglePlayer||__0?.inventory==null||
+                !__instance.GetComponent<EditorDispatch>()||!MissionOrder.HasRoute(__0);
         }
         static void EditorShip(SavedShip __0,Ship __1,bool __result){
             if(!__result||!__1||__0?.type!=Cabin.Shore.key||GameManager.gameState==GameState.Editor||
@@ -63,7 +78,7 @@ namespace AH16N.Airborne {
     }
     // One-shot, staggered startup. There is no Update or persistent AI
     // component on either the vehicle or the saved mission object.
-    internal sealed class EditorDispatch:MonoBehaviour {
+    internal sealed partial class EditorDispatch:MonoBehaviour {
         internal GroundVehicle car;
         internal Ship boat;
         internal bool auto;
@@ -84,14 +99,16 @@ namespace AH16N.Airborne {
                     Direct(null,unit);yield break;
                 }
                 AirCargo.Register(Cabin.Ibis);
+                if(seats==0){StartRoute(null);yield break;}
                 var plan=AirCargo.At(Cabin.Ibis,Mathf.Max(4,seats),(Detail)(kit%3),kit>=3);
                 if(plan==null||!AirCargo.Ready||!Truck.CanOffer(car))yield break;
                 if(Flight.action)foreach(var existing in Flight.action.trucks)if(existing.mount==car)yield break;
                 Truck wagon=new Truck(car);
                 if(!wagon.LoadRoster(plan,seats))yield break;
+                if(roadOrders!=null){StartRoute(wagon);yield break;}
                 if(!auto||car.GetHoldPosition())yield break;
                 Direct(wagon,unit);
-            }finally{Destroy(this);}
+            }finally{if(!kept)Destroy(this);}
         }
         void Direct(Truck vehicle,Unit unit){
             var order=Orders.GetCommandCached();
@@ -135,6 +152,7 @@ namespace AH16N.Airborne {
     }
 
     internal sealed partial class Truck {
+        internal bool MissionDrive(Goal plan)=>Command(row[0],plan);
         internal bool AutoOrder(Airbase b)=>Command(row[0],new Goal{field=b,marker=b.center.position.ToGlobalPosition(),
             task=Directive.Attack,contested=true});
         internal bool LoadRoster(Manifest plan,int n){
@@ -152,7 +170,7 @@ namespace AH16N.Airborne {
                         else j=i==0?0:2;
                         if(j<0)j=i;
                     }
-                    var p=passengers[i]=new Person(plan.roles[j],j,f.transform,plan.tubes[j],Deck.RoadId());
+                    var p=passengers[i]=new Person(plan.roles[j],j,f.transform,plan.tubes[j],Deck.RoadId(),Rider.IsPala(mount));
                     p.rig.InWorld();
                     if(!p.Claim(mount,root.position+V.up))return false;
                 }
@@ -178,7 +196,7 @@ namespace AH16N.Airborne {
     }
     internal sealed partial class Person {
         internal void LoadSeat(Truck carrier,int index){
-            van=carrier;baySeat=index;arrange=checkQueue=-1;ResetLane();
+            van=carrier;bedSide=team.bench;baySeat=index;arrange=checkQueue=-1;ResetLane();
             state=State.Road;roadRelease=Time.time+.42f;
             if(lookout)lookout.activated=false;
             carrier.Contact(this,true);RideAlong(Time.time);

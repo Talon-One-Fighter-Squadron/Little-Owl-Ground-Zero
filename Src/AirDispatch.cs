@@ -33,6 +33,11 @@ namespace AH16N.Airborne {
         // weapon-manager polls must not turn a held release into a pause.
         bool Released(int frame)=>frame-lastFrame>1&&Time.unscaledTimeAsDouble-lastPoll>=.05;
         bool held,safe;
+        // For a planned C-75 approach the team may line up before crossing
+        // the shoreline. Both the release window and ClearBelow still gate
+        // every actual jump. Player flights always use the normal controls.
+        internal bool approachFile,overZone;
+        bool releaseHeld;
         internal string reason;
         float crossFall;
         Q treadRotation;
@@ -79,8 +84,67 @@ namespace AH16N.Airborne {
             edge=Project(new V(0,0,endZ),out _);
             return true;
         }
+        // Set travel once per troop exchange, leaving the actual door
+        // drive, suspension, damage and maximum step checks in control.
+        static class RampDrive {
+            internal static readonly AccessTools.FieldRef<BayDoor,float> speed=
+                AccessTools.FieldRefAccess<BayDoor,float>("openSpeed");
+            internal static readonly AccessTools.FieldRef<BayDoor,float> end=
+                AccessTools.FieldRefAccess<BayDoor,float>("hingeAngle");
+            internal static readonly AccessTools.FieldRef<CargoRamp,float> at=
+                AccessTools.FieldRefAccess<CargoRamp,float>("currentAngle");
+        }
+        float factoryAngle,stopAngle,openingRate,landingRate;
+        bool boardingStop,softStop;
+        void FootRamp(){
+            if(softStop)return;
+            bool jet=cabin==Cabin.Mercator;
+            if(!boardingStop){
+                if(!Grounded)return;
+                boardingStop=true;
+                factoryAngle=stopAngle=RampDrive.end(ramp);
+                openingRate=RampDrive.speed(ramp);
+                bool ibis=cabin==Cabin.Ibis;
+                if(Abs(factoryAngle+(jet?28f:ibis?30f:33f))<.05f){
+                    // The aft corners hit first on cross-slopes. Sample
+                    // their fully extended positions in airframe space.
+                    float low=10;
+                    var hull=plane.transform;
+                    for(int k=-1;k<=1;k+=2){
+                        V corner=jet?new V(k*3.22f,-4.49f,-19.58f):ibis?
+                            new V(k*.825f,-2.68f,-7.36f):new V(k*1.69f,-5.20f,-11.88f);
+                        V heel=hull.TransformPoint(corner);
+                        if(Transport.Support(heel+V.up*.47f,1.02f,out var ground,out _))
+                            low=Min(low,heel.y-ground.y);
+                    }
+                    // The wider VL-49 can settle appreciably while its ramp opens.
+                    // Only limit hinge travel. Footing still uses the live panel.
+                    float lift=Clamp((jet?.065f:ibis?.117f:.165f)-low,0,jet?.23f:ibis?.135f:.409f);
+                    if(lift>.008f){
+                        stopAngle=factoryAngle+Rad2Deg*lift/cabin.run;
+                        RampDrive.end(ramp)=stopAngle;
+                    }
+                }
+            }
+            // Start easing before a slow frame can use up all the clearance.
+            float brake=Max(jet?6.8f:4.5f,openingRate*Min(.4f,Time.deltaTime*1.6f));
+            if(Abs(stopAngle-RampDrive.at(ramp))>brake)return;
+            softStop=true;
+            landingRate=Min(openingRate,jet?2.45f:6.8f);
+            RampDrive.speed(ramp)=landingRate;
+        }
+        void RestoreRampTravel(){
+            if(!boardingStop)return;
+            if(ramp){
+                if(RampDrive.end(ramp)==stopAngle)RampDrive.end(ramp)=factoryAngle;
+                if(softStop&&RampDrive.speed(ramp)==landingRate)RampDrive.speed(ramp)=openingRate;
+            }
+            boardingStop=softStop=false;
+        }
         void KeepOpen(){
             if(disposed||!ramp||!plane||!live)return;
+            if((cabin==Cabin.Ibis||cabin==Cabin.Tarantula||cabin==Cabin.Mercator)&&
+                (Receiving||walkOut&&queued+inTransit>0))FootRamp();
             // Extending the actual open timer avoids replaying the latch click
             // and restarting the door drive while people walk over the hinge.
             foreach(var d in station.bayDoors){
@@ -122,7 +186,11 @@ namespace AH16N.Airborne {
             V velocity=plane.rb.GetPointVelocity(w);
             float clearance=84+Max(0,-velocity.y)*2.3f;
             if(w.y<WaterManager.GetPositionOnWater(w).y+clearance||Physics.Raycast(w,V.down,clearance,PhysicsLayers.StaticsMask,QueryTriggerInteraction.Ignore))return false;
-            for(int i=1;i<=2;i++){
+            // A fully deployed AI formation can reach a shoreline while
+            // the crew are still filing down the ramp. Sample the far end
+            // of the expected drift as well, only on an active jet run.
+            int checks=approachFile&&overZone?3:2;
+            for(int i=1;i<=checks;i++){
                 var next=w+new V(velocity.x,0,velocity.z)*(i*1.35f);
                 if(!Transport.Support(next+V.up*2,Max(plane.radarAlt+150,500),out var land,out var slope)||
                     land.y<WaterManager.GetPositionOnWater(land).y+.02f||next.y-land.y<clearance||slope.y<.56f)return false;
@@ -131,10 +199,10 @@ namespace AH16N.Airborne {
         }
         // The two Mercator lanes must not release level with each other.
         // Successive jumpers also need separation during a slow pass.
-        internal bool HasGap(float now)=>walkOut||now>=nextJump&&(!roping||lowering!=null&&lowering.Available);
+        internal bool HasGap(float now)=>!releaseHeld&&(walkOut||now>=nextJump&&(!roping||lowering!=null&&lowering.Available));
         // For a short separation interval the other file can still walk
         // toward the edge. With a slow carrier, keep the planted waiting pose.
-        internal bool ShortGap(float now)=>streaming&&nextJump>now&&nextJump-now<.49f;
+        internal bool ShortGap(float now)=>!releaseHeld&&streaming&&nextJump>now&&nextJump-now<.49f;
         float JumpInterval(){
             V flow=plane.rb.linearVelocity-plane.GetWindVelocity();
             return Clamp(13.7f/Max(.48f,Person.Flat(flow).magnitude),.328f,18.7f);
@@ -163,6 +231,7 @@ namespace AH16N.Airborne {
             return Min(speed,Max(0,remaining)/(due-now));
         }
         internal float LaunchLimit(Person p,float now){
+            if(releaseHeld)return LeaveZ+.34f;
             if(!streaming)return LeaveZ;
             float until=(firstOut!=null&&p!=firstOut?followerDue:nextJump)-now;
             // Even when re-forming after a hold, never park in the air.
@@ -218,7 +287,7 @@ namespace AH16N.Airborne {
                 Notify(stopped?"Hold · Link guns to cancel":"Continue");return;
             }
             if(aboard==0){Notify("Deck clear");return;}
-            selected=brief=Goal.Choose(plane);
+            selected=brief=Goal.Deploy(plane);
             walkOut=Grounded;roping=HoverDrop;nextJump=roping?0:nextJump;signal=Time.time;decision=0;lanesSet=false;streaming=false;
             stopped=false;queued=Min(aboard,manifest.SeatsPerPass);
             KeepOpen();Notify((walkOut?"Unload ":roping?"Fast rope ":"Drop ")+queued+" · "+brief.Name);
@@ -249,8 +318,24 @@ namespace AH16N.Airborne {
             }
             return delay;
         }
+        // An enclosed passenger is already attached to the moving floor.
+        // Once uniforms have loaded, retain the last local pose outside a
+        // close view. Check the camera once per bay, never once per rider.
+        // Flight controls, requests, ramp traffic and sounds still tick.
+        bool seatedReady;
+        SeatSupply supplies;
+        bool CabinInView(){
+            var manager=CameraStateManager.i;
+            var camera=manager?manager.mainCamera:null;
+            if(!camera)return false;
+            float radius=cabin.size.z+24f;
+            float range=radius*Max(1f,52f/Max(1f,camera.fieldOfView));
+            return (camera.transform.position-plane.transform.position).sqrMagnitude<=range*range;
+        }
         internal void Operate(float now,float dt){
             if(held&&Released(Time.frameCount))held=false;
+            if(boardingStop&&(!plane.networked||!plane.rb||plane.disabled||!ramp||
+                (!Receiving&&(!walkOut||queued+inTransit==0))||plane.radarAlt>1.5f))RestoreRampTravel();
             if(!plane.networked||!plane.rb||plane.disabled||!ramp){
                 ReleaseLine();
                 if(reserved>0)Withdraw();
@@ -269,8 +354,11 @@ namespace AH16N.Airborne {
                 if(!returning&&now>=decision){
                     decision=now+.122f;
                     safe=CanGo(out reason);
+                    releaseHeld=approachFile&&(!overZone||!safe);
+                    if(approachFile&&reason=="Drop path blocked")safe=true;
                     if(!safe)Notify(reason);
-                    else if(!stopped)Notify(walkOut?"Unload":roping?"Line clear":"Green light",now-signal<4);
+                    else if(releaseHeld)Notify("Stand by",false);
+                    else if(!stopped)Notify(walkOut?"Unload":roping?"Fast rope ":"Green light",now-signal<4);
                 }
                 if(!ReadRamp())safe=false;
                 if(!returning&&!stopped&&safe&&queued>0){
@@ -298,10 +386,20 @@ namespace AH16N.Airborne {
                 }
             }
             if(streaming||firstOut!=null)SpaceFiles(now);
+            bool resting=queued==0&&inTransit==0&&!Receiving&&!returning&&!roping&&lowering==null;
+            if(supplies.needed){
+                if(aboard==0)supplies=default;
+                else supplies.Tick(now,plane,this,null,resting&&Grounded&&plane.rb.linearVelocity.sqrMagnitude<.185f);
+            }
+            if(resting&&seatedReady&&(aboard==0||(!ramp.IsOpen()&&!CabinInView())))return;
+            seatedReady=resting;
             for(int i=0;i<seats.Length;i++){
                 var p=seats[i];
                 if(p==null||p.on!=this||!p.rig.Root)continue;
-                if(p.state==State.Seated)p.SitStill(now,sway);
+                if(p.state==State.Seated){
+                    p.SitStill(now,sway);
+                    if(p.rig.UniformPending)seatedReady=false;
+                }
                 else if(p.state==State.Climb)p.ClimbAboard(now,dt);
                 else if(returning||p.state==State.Board||p.state==State.Sit)p.WalkIn(now,dt);
                 else p.OnDeck(now,dt,!stopped&&safe,WalkSpace(i));
@@ -342,11 +440,16 @@ namespace AH16N.Airborne {
         }
         internal void Depart(Person p){
             if(p.on!=this||seats[p.slot]!=p)return;
+            if(supplies.needed)supplies.Changed(null);
             seats[p.slot]=null;Payload(p.Weight);aboard--;inTransit--;sent++;
             p.team.assigned=false;
             p.on=null;p.slot=-1;p.transferFrame=Time.frameCount;
             p.rig.Root.SetParent(Flight.action.transform,true);
-            p.rig.InWorld();
+            // The local aircraft has its own depth pass. Keep the rider
+            // there through the step, jump or first metres of fast rope,
+            // so the ramp cannot paint over someone in front of it.
+            p.nearRamp=GameManager.IsLocalAircraft(plane);
+            if(!p.nearRamp)p.rig.InWorld();
             if(queued+inTransit==0)Notify("Clear · "+aboard+" aboard");
         }
     }

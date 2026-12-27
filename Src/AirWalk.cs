@@ -198,9 +198,9 @@ namespace AH16N.Airborne {
                         // The hinge is a real step. Commit to one side of the
                         // riser at toe-off and keep the entire outsole clear.
                         float dz=next.z-on.Hinge;
-                        if(dz>-.125f&&dz<.212f){
+                        if(dz>-.125f&&dz<.254f){
                             bool over=step>0?(s<0?leftBoot.to:rightBoot.to).z<on.Hinge:dz<.023f;
-                            next.z=on.Hinge+(over?-.125f:.212f);
+                            next.z=on.Hinge+(over?-.125f:.254f);
                         }
                     }
                     return next;
@@ -406,7 +406,7 @@ namespace AH16N.Airborne {
                                 // a discontinuous floor under a swinging ankle makes
                                 // the leg jump with the full height of the curb.
                                 V ledge=live.on.Project(new V(at.x,0,Min(live.on.Hinge-.001f,at.z)),out _);
-                                float lift=Max(E(.045f,.55f,step),E(.486f,.176f,at.z-live.on.Hinge)*E(0,.33f,step));
+                                float lift=Max(E(.008f,.408f,step),E(.51f,.252f,at.z-live.on.Hinge)*E(0,.13f,step));
                                 tread=Lerp(live.on.cabin.deck,ledge.y,lift);
                             }
                             at.y=tread+phase*phase*Lerp(foot.rise,.030f,step);
@@ -452,6 +452,12 @@ namespace AH16N.Airborne {
                         Q roll=Q.Euler(pitch,0,0);
                         rise=dir*RollAnkle(roll,pitch);
                         dir*=roll;
+                        if(live.on.cabin==Cabin.Ibis){
+                            // Bridge the raised Ibis seam under the forefoot while
+                            // the planted heel is still on the flat cabin floor.
+                            float z=at.z-live.on.Hinge;
+                            if(z>-.13f&&z<.291f)at.y+=.022f*E(.291f,.183f,z)*E(-.13f,.032f,z);
+                        }
                     }else if(flow>0){
                         // The forefoot stays on the ground while the heel lifts. Continue
                         // the same arc through toe-off before folding the leg under the hip.

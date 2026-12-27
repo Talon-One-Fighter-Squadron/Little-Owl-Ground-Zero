@@ -29,6 +29,9 @@ namespace AH16N.Airborne {
                 bodyHull=null;hullLevel=-1;
             body=Spawner.i.SpawnUnit(definition,pos,rig.Root.rotation,V.zero,a,(a as Aircraft)?.Player) as Container;
             }finally{Flight.creating=false;}
+            return BindFootBody();
+        }
+        bool BindFootBody(){
             if(!body)return false;
             proxy=body.transform;
             lookout=body.GetComponent<TargetDetector>();
@@ -73,6 +76,7 @@ namespace AH16N.Airborne {
             lookout=null;body=null;
         }
         internal void DropOut(V force){
+            ClearDoorView();
             if(state==State.Field||state==State.Landing)Flight.action?.sound?.Say(this,Airborne.Report.Lost,Time.time);
             Capture(false);
             Flight.RemoveBody(this);
@@ -119,7 +123,7 @@ namespace AH16N.Airborne {
                 clearDir=Q.Euler(0,(id%2==0?1:-1)*(78f+Abs(Sin(seed))*12),0)*direction;
             meeting=boots+(speed>0?clearDir*(6.5f+(id%3)*1.55f):ClearLane());
             state=State.Landing;
-            time=0;knee=0;ResetPost();
+            time=0;knee=0;onPost=0;ResetPost();
             landings++;
             groundContact=boots;
             movedClear=advancing=regaining=false;
@@ -228,6 +232,7 @@ namespace AH16N.Airborne {
                 rig.AirPose(ref p);
             }
             if(u>=1){
+                ClearDoorView();
                 state=State.Field;time=0;
                 if(chute!=null){chute.Leave(now);chute=null;}
             }else if(u>.38f)state=State.Clearing;

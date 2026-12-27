@@ -111,6 +111,7 @@ namespace AH16N {
             DropTrack(passenger);
             passenger.health=passenger.airDraw=passenger.airHeld=passenger.airShock=passenger.seatTime=0;
             passenger.rounds=0;
+            LoseOwl(i);
             if(active)phase[i]=5;
             if((bool)passive.GetValue(team))air.ModifyCaptureStrength(-1);
             Debit(i,true);

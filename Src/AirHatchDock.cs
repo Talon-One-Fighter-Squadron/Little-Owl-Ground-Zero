@@ -100,10 +100,10 @@ namespace AH16N.Airborne {
             bay.localRotation=fit.inward;
             Trim();
             float deep=fit.Side?1.75f:fit.SpareDoor?1.273f:Chair(0).z+.453f;
-            var cabin=AirObjects.Attach(fit.SpareDoor?"ScoutWell":"CabinTunnel",bay,new V(0,0,.053f));
-            cabin.localScale=new V(fit.Side?1.174f:fit.SpareDoor?2.024f:2.256f,fit.Roof,deep);
+            var profile=WellFit.For(fit);
+            AirObjects.Liner(fit,profile,bay,deep);
             for(int i=0;i<fit.count;i++){
-                var chair=AirObjects.Attach("Seat",bay,Chair(i)-V.up*.525f);
+                var chair=AirObjects.Cushion(fit,profile,bay,Chair(i)-V.up*.525f);
                 chair.localRotation=SitYaw(i);
                 if(fit.Side||fit.SpareDoor){
                     chair.localPosition=Chair(i)-V.up*(fit.Cushion+.011f);

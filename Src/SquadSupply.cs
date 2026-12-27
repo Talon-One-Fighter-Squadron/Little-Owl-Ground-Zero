@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace AH16N {
     internal sealed partial class Transport {
-        const float RearmSeconds=2f;
+        internal const float RearmSeconds=2f;
         Rearmer truck;
         float nextSupplyCheck,serviceAt,supplyNoticeUntil;
         string supplyNotice;
@@ -15,16 +15,23 @@ namespace AH16N {
 
         // MountedTroops.ammo is a head count. Only change individual launcher
         // inventories, never the station, casualty state or reload timers.
+        bool NeedsMagazine(Passenger p){
+            var r=p.member;
+            return r!=null&&r.stores.shots>r.stores.issued&&!r.stores.changing&&squad&&r.on==squad&&
+                r.state==Airborne.State.Seated&&squad.seats[p.seat]==r&&!p.outside&&p.health>0&&p.seatTime<=0&&
+                riders[p.seat]!=null&&riders[p.seat].Root&&BenchOK(p.seat<3?0:1)&&
+                Airborne.Flight.action&&Airborne.Flight.action.arsenal!=null;
+        }
         bool NeedsRound(Passenger p){
             int i=p.seat;
-            if(!Rider.Specialist(i)||p.rounds>=Passenger.FullLoad||p.outside||
+            if((p.member!=null?p.member.launcher==Airborne.TubeRole.None:!Rider.Specialist(i))||p.rounds>=Passenger.FullLoad||p.outside||
                 p.health<=0||p.seatTime>0||riders[i]==null||!riders[i].Root)return false;
             return BenchOK(i<3?0:1);
         }
         static MissileDefinition SupplyRound(Passenger p)=>
-            Rider.AntiAir(p.seat)?AirWatch.Round():Sentry.AntiTankRound();
+            (p.member!=null?p.member.launcher==Airborne.TubeRole.Stinger:Rider.AntiAir(p.seat))?AirWatch.Round():Sentry.AntiTankRound();
 
-        static bool InServiceRange(Rearmer source,FactionHQ hq,GlobalPosition here,out float distanceSq){
+        internal static bool InServiceRange(Rearmer source,FactionHQ hq,GlobalPosition here,out float distanceSq){
             distanceSq=float.MaxValue;
             if(!source||!source.isActiveAndEnabled||source.Naval||source.Capacity<=0||source.Range<=0||
                 !(source.attachedUnit is GroundVehicle unit)||!unit||unit.disabled||!unit.isActiveAndEnabled||
@@ -54,6 +61,11 @@ namespace AH16N {
             float budget=player?player.Allocation:float.MaxValue;
             float minimum=float.MaxValue;
             foreach(var p in roster){
+                if(NeedsMagazine(p)){
+                    var info=p.member.Armament.data;
+                    if(info.massPerRound>0&&info.costPerRound>=0&&info.costPerRound<=budget)
+                        minimum=Mathf.Min(minimum,info.massPerRound);
+                }
                 if(!NeedsRound(p))continue;
                 var missile=SupplyRound(p);
                 if(missile&&missile.mass>0&&missile.value>=0&&missile.value<=budget)
@@ -85,9 +97,11 @@ namespace AH16N {
                     if(!missile||missile.mass<=0||missile.value<0||
                         mass+missile.mass>provider.Capacity||cost+missile.value>budget+.000001f)continue;
                     mass+=missile.mass;cost+=missile.value;
-                    p.rounds++;loaded++;
+                    p.rounds++;loaded++;if(p.member!=null)p.member.remainingTubes=p.rounds;
                 }
             }
+            foreach(var p in roster)if(NeedsMagazine(p))
+                Airborne.SeatSupply.TopUp(p.member,provider.Capacity,budget,ref mass,ref cost,ref loaded);
             if(loaded==0)return;
             provider.attachedUnit.RpcUpdateRearmerCapacity(provider.Capacity-mass);
             if(player&&cost>0)player.AddAllocation(-Mathf.Min(budget,cost));

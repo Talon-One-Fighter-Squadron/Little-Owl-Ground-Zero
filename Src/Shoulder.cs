@@ -62,7 +62,7 @@ namespace AH16N {
             return chest;
         }
         void Carry(in Move m,ref V gun,ref Q gunRot){
-            if(equipped!=m.idx)Equip(m.idx);
+            if(kit==null&&equipped!=m.idx)Equip(m.idx);
             if(!tube)return;
             stingerRig?.Set(m.draw);
             if(javelin&&tube==javelin)JavelinArt.SetCover(javelin,m.draw);
@@ -81,7 +81,7 @@ namespace AH16N {
             // the shooter's rifle remains slung on the front of the vest.
             Q rack=back*Q.AngleAxis(s*(6+rock*3-4*m.kneel+7*m.tubeClear),V.forward)
                 *Q.Euler(-89+11*m.kneel-39*m.tubeSwing,0,1);
-            bool aa=AntiAir(m.idx);
+            bool aa=AntiAir(kit!=null?tubeStyle:m.idx);
             if(aa)home+=back*new V(s*.022f*(1-seated),.116f*m.kneel,0);
             else if(javelin){
                 // Keep the projecting optic outside the pack, even when

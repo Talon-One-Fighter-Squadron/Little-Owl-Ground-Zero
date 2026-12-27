@@ -8,8 +8,8 @@ namespace AH16N {
     internal sealed partial class Transport {
         FlightDeck deck;
         bool walking;
-        bool Parked()=>deck&&deck.Settled&&air.rb.linearVelocity.sqrMagnitude<.36f
-            &&air.rb.angularVelocity.sqrMagnitude<.04f;
+        bool Parked()=>deck&&air.rb.linearVelocity.sqrMagnitude<.36f&&air.rb.angularVelocity.sqrMagnitude<.04f&&
+            (deck.Settled||squad&&deck.BoardingSurface&&Abs(air.rb.linearVelocity.y)<.12f);
 
         // Vacate the ends first. The two cabin seats use the freed port rear
         // and starboard front passages. Preserve fore/aft order at the posts.

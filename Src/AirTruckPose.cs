@@ -6,7 +6,7 @@ using static UnityEngine.Mathf;
 namespace AH16N.Airborne {
     internal sealed partial class Person {
         internal Truck van;
-        internal int baySeat;
+        internal int baySeat,bedSide;
         internal float roadRelease,roadWeight;
         V localStart,localGround,localExit;
         Q localYaw;
@@ -81,11 +81,11 @@ namespace AH16N.Airborne {
             // Commit to the real queue point and let the normal obstacle search
             // take the long way round instead of resetting it at each corner.
             if(van.door!=null&&routeUntil>now)return false;
-            int side=tray?Truck.SignX(team.bench):local.x<0?-1:1;
-            float edge=tray?van.Edge(team.bench,0).z:van.layout.sill.z;
+            int side=tray?Truck.SignX(bedSide):local.x<0?-1:1;
+            float edge=tray?van.Edge(bedSide,0).z:van.layout.sill.z;
             float end=tray?edge-5.85f:edge-1.69f;
             float offset=local.x*side;
-            float target=tray?van.Edge(team.bench,baySeat).z:end;
+            float target=tray?van.Edge(bedSide,baySeat).z:end;
             float longitudinal=Abs(target-local.z);
             if(tray?longitudinal<.63f||offset>3.92f:local.z<=(van.Rail?edge-.18f:end+.36f)||offset>4.45f)return false;
             if(now<arrange||Shifting(now))return true;
@@ -126,7 +126,7 @@ namespace AH16N.Airborne {
                 return;
             }
             way?.Clear();meeting=foot.ToGlobalPosition();advancing=true;marchSpeed=1.48f;
-            prefer=van.Tray?-Truck.SignX(team.bench)*Flat(van.root.right).normalized:-van.Axis;
+            prefer=van.Tray?-Truck.SignX(bedSide)*Flat(van.root.right).normalized:-van.Axis;
             if(range<.51f){checkQueue=now+.26f;clearOfEdge=0;}
             if(range>.039f||V.Dot(direction,prefer)<.964f||knee>.035f||swing>0||pace>.32f||tuck>.25f||
                 !TerrainFit.Free(foot,this,null,.71f))return;
@@ -135,7 +135,7 @@ namespace AH16N.Airborne {
                 OnBoarding(foot);
                 return;
             }
-            int b=team.bench;
+            int b=bedSide;
             V edge=van.Edge(b,baySeat);Q toLocal=Q.Inverse(van.Facing(b));
             localStart=toLocal*(van.root.InverseTransformPoint(rig.Root.position)-edge);
             localGround=toLocal*(van.root.InverseTransformPoint(point)-edge);
@@ -147,7 +147,7 @@ namespace AH16N.Airborne {
             state=State.Mount;
         }
         internal bool ExitClear(V foot){
-            if(!Footing.Leg(foot,foot+(van.Tray?Flat(van.root.right).normalized*Truck.SignX(team.bench):van.Axis)*1.29f,out _))return false;
+            if(!Footing.Leg(foot,foot+(van.Tray?Flat(van.root.right).normalized*Truck.SignX(bedSide):van.Axis)*1.29f,out _))return false;
             return !Physics.CheckCapsule(foot+V.up*.51f,foot+V.up*1.42f,.37f,
                 PhysicsLayers.StaticsMask|PhysicsLayers.CockpitAndExternalMask,QueryTriggerInteraction.Ignore);
         }
@@ -155,7 +155,7 @@ namespace AH16N.Airborne {
             if(!van.Tray){
                 ExitWell(ground);return;
             }
-            localExit=Q.Inverse(van.Facing(team.bench))*(van.root.InverseTransformPoint(ground)-van.Edge(team.bench,baySeat));
+            localExit=Q.Inverse(van.Facing(bedSide))*(van.root.InverseTransformPoint(ground)-van.Edge(bedSide,baySeat));
             time=0;spoken=0;state=State.Alight;
         }
         static void Ankle(ref Posture p,int k,V sole,Q dir,V hip,Q look){
@@ -184,7 +184,7 @@ namespace AH16N.Airborne {
         static readonly V sitRail=new V(0,.127f,-.154f);
         void RideAlong(float now){
             if(!van.Tray){RideMotor(now);return;}
-            int r=team.bench;
+            int r=bedSide;
             V edge=van.root.TransformPoint(van.Edge(r,baySeat));
             Q outboard=van.Facing(r),deck=van.root.rotation*outboard;
             V load=Q.Inverse(outboard)*van.lean;
@@ -252,7 +252,7 @@ namespace AH16N.Airborne {
         void CrossBench(float now,V edge,Q deck,Posture seated){
             int k=slidingTo-1;
             float u=Clamp01((now-slideFrom)/slideDuration);
-            float d=(k-baySeat)*Truck.SignX(team.bench);
+            float d=(k-baySeat)*Truck.SignX(bedSide);
             float f=Clamp01((u-.097f)/.806f)*3,beat=f-Floor(f);
             float lift=Sin(PI*beat),brace=E(0,.099f,u)*(1-E(.871f,1,u));
             float along=(Floor(f)+E(.06f,.951f,beat))*(1.48f/3);

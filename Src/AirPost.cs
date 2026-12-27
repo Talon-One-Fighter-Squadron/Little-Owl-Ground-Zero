@@ -96,11 +96,17 @@ namespace AH16N.Airborne {
             postNext=now+.46f;
             V forward=Flat(m.last-boots).normalized;
             if(forward.sqrMagnitude<.9f)return;
+            // A fixed team is already placed around the tripod by the author.
+            // Traverse in place instead of walking the loader around the gun.
+            if(team.guardPost){
+                forward=team.script.sector;
+                if(Flat(crew.hand.point-point-Q.LookRotation(forward)*FootRoster.StationMate).sqrMagnitude>.015f)return;
+            }
             V lateral=new V(forward.z,0,-forward.x);
             float height=crew.cart?.741f:focus.flying?.808f:.754f;
             V p=point;
             bool rejected=oldTarget==focus&&now<clearAfter;
-            for(int i=0;i<6;i++){
+            for(int i=0;i<(team.guardPost?1:6);i++){
                 int side=((i+id+postFail)&1)==1?1:-1;
                 float gap=i==0?0:i<3?1.76f:i<5?3.44f:5.17f;
                 V n=p+lateral*(gap*side)+forward*(gap*(i<3?.21f:i<5?.589f:.13f));
@@ -108,7 +114,7 @@ namespace AH16N.Airborne {
                 if(beachOff>0&&now-beachOff<19f&&team.InExitFile(n))continue;
                 if(rejected&&Flat(oldPost.ToLocalPosition()-n).sqrMagnitude<1.85f)continue;
                 if(!TerrainFit.Stand(n,out var foot)||!WalkToPost(p,foot))continue;
-                V axis=Flat(m.last.ToLocalPosition()-foot).normalized;
+                V axis=team.guardPost?forward:Flat(m.last.ToLocalPosition()-foot).normalized;
                 Q yaw=Q.LookRotation(axis);
                 V spot=foot+yaw*new V(.103f,0,.488f);
                 V other=spot+yaw*new V(.594f,0,-.041f);
@@ -179,6 +185,7 @@ namespace AH16N.Airborne {
             laneRemaining=remains;nextGapSample=now+.48f;
         }
         internal void TryOtherLane(Contact m,float now,bool heavy){
+            if(team.guardPost)return;
             if(Sheltered||now<gapNext||Shifting(now)||m==null||m.source==null||collect!=null)return;
             gapNext=now+1.18f+.29f*Abs(Sin(seed));
             V forward=Flat(m.last-boots).normalized;

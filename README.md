@@ -7,7 +7,9 @@
 
 Fly the **AH-16N Little Owl** and command infantry in **Nuclear Option**. Ground Zero extends Little Owl in a single mod. Build a squad, drop alongside a vehicle, take an objective and call for extraction.
 
-**[Download the Windows x64 beta ZIP](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.1.0.4-beta.1/Little-Owl-Ground-Zero-v1.1.0.4-beta.1.zip)** · [Player guide](Guide.md) · [Release notes](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.1.0.4-beta.1) · [Build from source](BUILD.md)
+Use the Windows x64 install archive `Little-Owl-Ground-Zero-v1.1.0.5-beta.7.zip`. The source archive is for developers.
+
+[Player guide](Guide.md) · [What changed](Changes.md) · [Build from source](BUILD.md)
 
 ## Install
 
@@ -16,7 +18,7 @@ Tested with **Nuclear Option 0.35.4** on Windows x64. The infantry features are 
 1. In Steam, open **Nuclear Option → Manage → Browse local files**. Keep this folder open. It contains `NuclearOption.exe`.
 2. Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) if needed. Launch the game once, then close it. Put [Blueprinter 2.2.1](https://github.com/nikkorap/NOBlueprinter-Releases/releases/tag/2.2.1) in `BepInEx/plugins`.
 3. **Upgrading from Little Owl?** With the game closed, move your old `Little Owl` folder outside `BepInEx`. Check the rest of `plugins` for a second copy of `LittleOwl.dll` or the AH-16N blueprint. Keep backups outside the plugin folder.
-4. Extract **[Little-Owl-Ground-Zero-v1.1.0.4-beta.1.zip](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.1.0.4-beta.1/Little-Owl-Ground-Zero-v1.1.0.4-beta.1.zip)** into the game folder. Merge the `BepInEx` folders. The two files below belong together.
+4. Extract **Little-Owl-Ground-Zero-v1.1.0.5-beta.7.zip** into the game folder. Merge the `BepInEx` folders. Keep both files together.
 
 ```text
 BepInEx/
@@ -26,11 +28,14 @@ BepInEx/
         └── Ground_Zero_Infantry_Little_Owl.dll
 ```
 
-5. Start a single-player mission. Look for the **AH-16N Little Owl** and check **Custom Cargo → Manage Cargo → Infantry Squad** in the UH-90 Ibis. The plugin still identifies itself as **AH-16N Little Owl • Flight deck 1.1.0.4** in the BepInEx log. The aircraft blueprint keeps its existing filename.
+5. Start a single-player mission. Look for the **AH-16N Little Owl** and check **Custom Cargo → Manage Cargo → Ground Zero Infantry** in the UH-90 Ibis. The plugin still identifies itself as **AH-16N Little Owl • Flight deck 1.1.0.5** in the BepInEx log. The aircraft blueprint keeps its existing filename.
 
-The named release ZIP contains both parts. GitHub’s automatic source archives contain the editable project. You can [check the installer’s SHA-256](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.1.0.4-beta.1/SHA256SUMS.txt) before extracting it.
+The game should load a single copy of the plugin. If the Owl still deploys the old squad, close the game and check for older copies of Little Owl in every subfolder of `BepInEx/plugins`. Keep your backups outside the plugin directory.
 
 ## Try a mission
+
+- **Build your own squad.** Place a soldier or a whole platoon, choose the faction, assign roles and give the troops orders. Test a friendly pickup against a PALA defensive position.
+- **Send a transport.** Assign an AI landing, rappel or airdrop. Choose a separate destination for the troops after delivery.
 
 - **First drop.** Take a four-person team in the Ibis. Land on level ground, deploy, then use **INF** on the map to give the squad a destination.
 - **Combined assault.** Pack troops with compatible cargo in a C-75 Mercator or add teams to a landing craft in the Mission Editor. Watch the ramp, team spacing and vehicle support after unloading.

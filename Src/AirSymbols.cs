@@ -33,7 +33,7 @@ namespace AH16N.Airborne {
             surface=Node("Infantry orders",map.maximizedMapCanvas.transform,900,900);
             surface.gameObject.SetActive(false);
             Tint(surface,new Color(0,0,0,0),true);
-            surface.gameObject.AddComponent<MapInput>().page=this;
+            gestures=surface.gameObject.AddComponent<MapInput>();gestures.page=this;
             surface.gameObject.AddComponent<RectMask2D>();
             routeLine=Node("Course",surface,1.3f,0);
             Tint(routeLine,new Color(.55f,1,.63f,.65f));
@@ -112,7 +112,8 @@ namespace AH16N.Airborne {
             }
             markCount=count;
             bool draw=false;
-            if(lead>=0){
+            if(airPage)draw=FlightLine();
+            else if(lead>=0){
                 var g=visible[lead];
                 Goal plan=g.assigned?g.landing:g.goal;
                 if(g.assigned||g.order==Instruction.Advance||g.recall){

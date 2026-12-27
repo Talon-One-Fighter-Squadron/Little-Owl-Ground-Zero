@@ -16,6 +16,8 @@ namespace AH16N.Airborne {
             Notify(returning?"Return to seats":"Drop cancelled");
         }
         internal void Stowed(Person p){
+            seatedReady=false;
+            supplies.Changed(p);
             inTransit=Max(0,inTransit-1);
             if(climbing>0){
                 climbing--;p.team.origin=plane;
@@ -92,7 +94,7 @@ namespace AH16N.Airborne {
             float steer=E(.016f,.269f,time);
             if(reverse&&time<.23f)next=facing*Q.Euler(0,66*on.cabin.Toward(slot),0);
             facing=Q.RotateTowards(facing,next,dt*191*steer);
-            float want=Min((on.walkOut?1.39f:1.55f)+.06f*Sin(seed),delta.magnitude*3.41f)*E(.79f,1.38f,ahead);
+            float want=Min((on.walkOut?(on.cabin.HeloRamp?1.76f:1.39f):1.55f)+.06f*Sin(seed),delta.magnitude*3.41f)*E(.79f,1.38f,ahead);
             if(heading<.426f&&time<1.07f)want=0;
             pace=MoveTowards(pace,want,dt*(pace>want?5.4f:3.9f));
             float stepLength=Min(Max(0,ahead-.795f),pace*dt);

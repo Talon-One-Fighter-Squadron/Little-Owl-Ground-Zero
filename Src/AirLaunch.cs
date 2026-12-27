@@ -152,6 +152,7 @@ namespace AH16N.Airborne {
             return false;
         }
         bool MoveForTube(Contact c,float now,V muzzle,V axis,V rear){
+            if(team.guardPost)return false;
             if(c==null||c.source==null||!c.source.Valid(team.faction)||now<gapNext||Shifting(now))return false;
             V forward=Flat(axis).normalized;
             if(forward.sqrMagnitude<.95f)return false;

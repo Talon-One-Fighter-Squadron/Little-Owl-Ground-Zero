@@ -13,6 +13,8 @@ namespace AH16N.Airborne {
         internal Unit target;
         internal GlobalPosition marker;
         internal bool fixedPoint,priority,contested,directFire;
+        internal bool areaAttack;
+        internal string missionTarget;
         // Never convert an airborne contact or a boat into a foot waypoint.
         // Use the last reported altitude. A three-dimensional live position
         // would disclose a hidden unit when the icon is a stale radar track.
@@ -27,6 +29,19 @@ namespace AH16N.Airborne {
         }
         internal V At=>@field&&@field.center?@field.center.position:marker.ToLocalPosition();
         internal string Name=>@field?@field.SavedAirbase.DisplayName:priority?"Cover from here":fixedPoint?"Selected point":"Landing area";
+        // Team.Send applies explicit map and mission instructions ahead of this default.
+        internal static Goal Deploy(Aircraft plane){
+            if(plane.Player!=null||plane.pilots==null||plane.pilots.Length==0||!plane.pilots[0]||
+                plane.pilots[0].AIHeloCombatState==null)return Choose(plane);
+            var pos=plane.transform.position;
+            var side=plane.NetworkHQ;
+            if(plane.TryGetComponent<SortiePilot>(out var flight)&&flight.mapOrder&&SortiePilot.Objective(flight.captureField,side))
+                return new Goal{task=Directive.Attack,field=flight.captureField,marker=flight.captureField.center.position.ToGlobalPosition(),contested=true};
+            var site=Flight.action?Flight.action.routes.Suggest(pos,side):null;
+            if(!SortiePilot.Objective(site,side))site=Flight.action?Flight.action.routes.NextObjective(pos,side):null;
+            return site?new Goal{task=Directive.Attack,field=site,marker=site.center.position.ToGlobalPosition(),contested=true}:
+                new Goal{task=Directive.Defend,fixedPoint=true,marker=pos.ToGlobalPosition()};
+        }
         internal static Goal Choose(Aircraft plane){
             var entries=plane.weaponManager.GetTargetList();
             Unit target=entries!=null&&entries.Count>0?entries[0]:null;
@@ -63,10 +78,10 @@ namespace AH16N.Airborne {
         internal Instruction order;
         internal float nextPlan;
         internal bool fromBeach;
-        internal Team(int id,Deck deck,GroundVehicle car=null){
+        internal Team(int id,Deck deck,GroundVehicle car=null,FactionHQ side=null){
             this.id=id;
-            origin=deck?deck.plane:null;faction=car?car.NetworkHQ:origin?origin.NetworkHQ:deck.shore.ship.NetworkHQ;
-            fromBeach=car||deck.shore!=null;
+            origin=deck?deck.plane:null;faction=car?car.NetworkHQ:origin?origin.NetworkHQ:deck?deck.shore.ship.NetworkHQ:side;
+            fromBeach=car||!deck||deck.shore!=null;
             order=Instruction.Advance;
             nextPlan=Time.time+(id*.0791f)% .25f;
         }
@@ -75,7 +90,10 @@ namespace AH16N.Airborne {
         }
         internal bool Send(Instruction act,Deck owner,Goal destination){
             if(truck!=null)return act==Instruction.Hold&&truck.Command(this,new Goal{task=Directive.Hold});
-            if(act==Instruction.Dispatch&&assigned)destination=landing;
+            if(act==Instruction.Dispatch){
+                if(owner&&owner.plane&&!assigned&&dispatchAt<0)MissionOrder.Brief(this,owner.plane.SavedUnit);
+                if(assigned)destination=landing;
+            }
             if(act==Instruction.Recall&&(!owner||!owner.Invite(this)))return false;
             if(act!=Instruction.Recall&&recall)recall.Withdraw(this);
             BeginOrder(act,owner,destination);return true;
@@ -93,7 +111,7 @@ namespace AH16N.Airborne {
         internal readonly List<Team> splitPairs=new List<Team>(4);
         internal readonly List<Person> people=new List<Person>(384);
         internal static void SetupFlight(){
-            if(!action)action=new GameObject("Little Owl / Airborne").AddComponent<Flight>();
+            NewMap();
             if(action.sound==null)action.sound=new AirSound(action.transform);
             Chute.Prepare();
             if(action.contacts==null)action.contacts=new Contacts(action.transform);
@@ -103,11 +121,11 @@ namespace AH16N.Airborne {
             SetupFlight();
             Assemble(d.seats,d,null);
         }
-        internal static void Assemble(Person[] seats,Deck d,GroundVehicle car){
+        internal static void Assemble(Person[] seats,Deck d,GroundVehicle car,FactionHQ side=null){
             Team team=null,section=null;int n=0;
             foreach(var p in seats){
                 if(n%4==0){
-                    team=new Team(action.groups.Count,d,car);
+                    team=new Team(action.groups.Count,d,car,side);
                     action.groups.Add(team);
                 }
                 team.members[n++%4]=p;
@@ -134,7 +152,8 @@ namespace AH16N.Airborne {
         internal static int Order(Deck d,Instruction order,Goal goal){
             int changed=0;
             if(!action)return 0;
-            foreach(var g in action.groups){
+            for(int i=0,n=action.groups.Count;i<n;i++){
+                var g=action.groups[i];
                 if(!g.Released||g.faction!=d.plane.NetworkHQ)continue;
                 if(order!=Instruction.Recall&&g.origin!=d.plane&&(g.origin?!g.origin.disabled:g.fromBeach))continue;
                 if(order==Instruction.Recall){
@@ -150,6 +169,10 @@ namespace AH16N.Airborne {
         void LateUpdate(){
             icons.Update(people.Count);
             PageTick();
+            if(people.Count==0&&sound==null){
+                if(directions.Count!=0||slow.Count!=0)Crossings(Time.time);
+                return;
+            }
             float dt=Time.deltaTime;
             if(dt<=0)return;
             float now=Time.time;

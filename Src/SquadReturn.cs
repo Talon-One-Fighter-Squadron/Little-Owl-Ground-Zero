@@ -10,6 +10,8 @@ namespace AH16N {
     internal sealed class Passenger {
         internal readonly int seat;
         internal Sentry outside;
+        internal Airborne.Person member;
+        internal V entry;
         internal int rounds;
         internal float health=100f,reloadAt;
         internal Missile inFlight;
@@ -43,7 +45,7 @@ namespace AH16N {
         internal int Extractable{
             get{
                 int n=0;
-                if(roster!=null)foreach(var p in roster)if(p.OnFoot)n++;
+                if(roster!=null)foreach(var p in roster)if(squad?AvailableOwl(p.member):p.OnFoot)n++;
                 return n;
             }
         }
@@ -61,6 +63,7 @@ namespace AH16N {
             for(int i=0;i<8;i++)retrySeat[i]=0;
         }
         void EndRoster(){
+            ReleaseKit();
             ResetSupply();
             EndRadio();
             sky.Clear();stowing=false;
@@ -151,6 +154,7 @@ namespace AH16N {
             if(AnyClimbing())return;
             collecting=false;
             Status=interrupted?"HOLD":"ABOARD";
+            if(squad)squad.Notify((interrupted?"Pickup paused · ":"Secured · ")+squad.aboard+" aboard");
             lockout=noticeUntil=Time.time+1.7f;
             canCollect=false;landTime=clearTime=0;
             LittleOwl.Log.LogInfo("Squad pickup "+(interrupted?"interrupted":"complete")+
@@ -159,6 +163,7 @@ namespace AH16N {
         void Recall(float dt){
             if(roster==null)return;
             if(!deck&&air)deck=air.GetComponent<FlightDeck>();
+            if(squad){RecallOwl(dt);return;}
             if(!ValidKit||!deck){
                 if(watching)ForgetCapture();
                 if(collecting)StopPickup(true);
@@ -237,6 +242,10 @@ namespace AH16N {
             var passenger=roster[i];
             var person=s.person;
             if(person==null||!person.Root||!s.StorePassenger(passenger,team.transform))return false;
+            SeatPassenger(i,person,passenger);
+            return true;
+        }
+        void SeatPassenger(int i,Rider person,Passenger passenger){
             riders[i]=person;
             passenger.outside=null;
             passenger.seatTime=SeatingDuration(i);
@@ -248,7 +257,6 @@ namespace AH16N {
             if((bool)passive.GetValue(team))air.ModifyCaptureStrength(1);
             RefreshPassengers();
             LittleOwl.Log.LogInfo("Squad returned seat "+i+", aboard "+team.ammo+", launcher rounds remaining "+passenger.rounds);
-            return true;
         }
     }
     internal sealed partial class Sentry {

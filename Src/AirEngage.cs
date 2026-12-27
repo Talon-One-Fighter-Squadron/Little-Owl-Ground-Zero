@@ -12,6 +12,7 @@ namespace AH16N.Airborne {
             checkedAt=now;
             if(!Muster())return;
             decisions++;
+            if(!faction){Orders(now);return;}
             Monitor(world,now);
             Orders(now);
             working=false;
@@ -80,6 +81,7 @@ namespace AH16N.Airborne {
             }else if(a.fuse)scale=.48f;
             else if(a.light)scale=u.tier<2?.88f:.46f;
             if(live&&a.belt&&crew.Busy&&!crew.Walk&&V.Dot(crew.heading*V.forward,Flat(v).normalized)<.932f)return false;
+            if(live&&a.belt&&team.guardPost&&V.Dot(team.script.sector,Flat(v).normalized)<.932f)return false;
             if(u.flying&&a.fuse&&Deployed&&crew.CanFire&&!crew.depart&&now<u.preferCartUntil&&CanView(Eye,u.unit,c.last.ToLocalPosition()))u.cartOnBearing=now+.39f;
             // Do not let the covering gun occupy the only emplacement
             // reservation while the folding cannon arrives. Only one crew
@@ -101,7 +103,7 @@ namespace AH16N.Airborne {
         }
         internal void Choose(float now){
             if(laneUntil>0)CheckLane(now);
-            ShelterPlan(now);
+            if(!team.guardPost)ShelterPlan(now);
             if(launcher!=TubeRole.None&&ReviewTube(now)){LeaveShelter(now);Unwatch();return;}
             if(crew!=null&&crew.gun==this&&crew.Busy&&stores.Dry&&!stores.changing)crew.Finish(now);
             if(collect!=null||stores.Dry||team.order==Instruction.Recall||team.order==Instruction.Ride||
@@ -203,6 +205,7 @@ namespace AH16N.Airborne {
                 PositionMount(pick,now);
         }
         internal void FieldStep(float now,float dt){
+            if(team.guardPost&&!stationKeeping){meeting=boots;advancing=regaining=false;}
             if(launcher!=TubeRole.None&&TubeStep(now,dt)){LeavePost();return;}
             V next=Flat(meeting-boots);
             watch=Max(0,watch-dt);
@@ -294,7 +297,8 @@ namespace AH16N.Airborne {
             float settleAt=IsLow?.67f:0;
             float tuckTo=Max(settleAt,Max(Min(.38f,fear*.83f),flinch*.96f));
             if(!IsLow&&now>stirAt&&now<reactUntil&&pace>.3f)tuckTo=Max(tuckTo,.237f+.131f*Sin(seed));
-            float sense=look||engaged?Clamp(angle*.59f,-32,32):Sin(seed+now*1.92f)*7;
+            float sense=look||engaged?Clamp(angle*.59f,-32,32):
+                onPost>0?Clamp(Sin(seed+now*.61f)*19f,-13f,13f):Sin(seed+now*1.92f)*7;
             if(Sheltered||lean!=0)ShelterMotion(now,dt,ref sense,ref tuckTo);
             tuck=MoveTowards(tuck,tuckTo,dt*(tuckTo>tuck?3.58f:Sheltered?2.56f:1.52f));
             glance=MoveTowards(glance,sense+flinch*dodge*7,dt*92);

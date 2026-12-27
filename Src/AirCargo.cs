@@ -14,6 +14,20 @@ namespace AH16N.Airborne {
     /// </summary>
     internal static partial class AirCargo {
         static readonly Dictionary<string,Manifest> menu=new Dictionary<string,Manifest>(80);
+        // Menu names identify the aircraft and full equipment. A status tile
+        // only has the width of a single weapon icon.
+        static readonly Dictionary<string,string> statusNames=new Dictionary<string,string>(84,StringComparer.Ordinal);
+        static void CompactCargoName(TMPro.TMP_Text label){
+            if(statusNames.Count!=0&&label&&label.text!=null&&statusNames.TryGetValue(label.text,out var text))
+                label.text=text;
+        }
+        static void TileName(TMPro.TextMeshProUGUI ___nameText)=>CompactCargoName(___nameText);
+        static void StationName(TMPro.TextMeshProUGUI ___weaponName)=>CompactCargoName(___weaponName);
+        static void CockpitName(TMPro.TextMeshPro ___weaponNameText)=>CompactCargoName(___weaponNameText);
+        static void RadialName(RadialMenuAction __instance){
+            if(__instance.DisplayName!=null&&statusNames.TryGetValue(__instance.DisplayName,out var text))
+                __instance.DisplayName=text;
+        }
         static readonly List<Cabin> introduced=new List<Cabin>(3);
         static GameObject hardware;
         static Sprite badge;
@@ -50,6 +64,7 @@ namespace AH16N.Airborne {
                 h.Patch(select,prefix:new HarmonyMethod(typeof(MapInput),nameof(MapInput.NativePick)));
             if(AccessTools.DeclaredMethod(typeof(DynamicMap),"MapControls") is System.Reflection.MethodInfo controls)
                 h.Patch(controls,prefix:new HarmonyMethod(typeof(MapInput),nameof(MapInput.Controls)));
+            MapInput.BindLook(h);
             Hook(typeof(UnitMapIcon),"UpdateColor",nameof(PassengerColor),true);
             Hook(typeof(UnitMapIcon),"ClickIcon",nameof(PassengerClick));
             if(AccessTools.DeclaredMethod(typeof(Turret),"AssessTargetPriority",new[]{typeof(Unit),typeof(float).MakeByRefType()}) is System.Reflection.MethodInfo assess)
@@ -64,10 +79,16 @@ namespace AH16N.Airborne {
             Hook(typeof(UnitCargo),"RecalcCentering",nameof(SeatForward),true);
             Hook(typeof(UnitCargo),"TryGetCargoRects",nameof(PlanForward),true);
             Hook(typeof(UnitCargo),"SetLimits",nameof(Configure),true);
+            Hook(typeof(CargoManagerUI),"AllowedAndFits",nameof(MatchCabin),true);
             Hook(typeof(CargoManagerUI),"GetUnitsThatFit",nameof(Trim),true);
             Hook(typeof(CargoManagerUI),"Initialize",nameof(BuildPanel),true);
             Hook(typeof(CargoManagerUI),"DisplayNumAvailable",nameof(Change),true);
             Hook(typeof(CargoManagerUI),"DisplayCargo",nameof(FitCargoTiles),true);
+            h.Patch(AccessTools.DeclaredMethod(typeof(WeaponStatus),"UpdateDisplay",new[]{typeof(WeaponStation)}),
+                postfix:new HarmonyMethod(typeof(AirCargo),nameof(TileName)));
+            Hook(typeof(WeaponCMStatus),"RefreshStation",nameof(StationName),true);
+            Hook(typeof(NuclearOption.PhysicalHUD.PhysicalWeaponIndicator),"RefreshStationVisuals",nameof(CockpitName),true);
+            Hook(typeof(RadialMenuAction),"RefreshCargo",nameof(RadialName),true);
             Hook(typeof(WeaponChecker),"VetCargo",nameof(Price));
             Hook(typeof(WeaponManager),"GetCurrentValue",nameof(Value),true);
             Hook(typeof(WeaponChecker),"GetLoadoutFullValue",nameof(FullValue),true);
@@ -86,8 +107,12 @@ namespace AH16N.Airborne {
             Hook(typeof(UnitCargo),"RemoveUnitsWithoutDeploy",nameof(KeepRig));
             InstallShore(Hook);
             InstallRoster(Hook);
+            InstallSorties(h,Hook);
+            InstallFoot(h);
         }
         internal static void Purge(){
+            ReleaseFootIndex();
+            foreach(var f in FootRoster.Types)if(f.definition)UObject.Destroy(f.definition);
             Flight.Clear();
             Deck.ClearAll();
             AirObjects.Release();
@@ -96,7 +121,7 @@ namespace AH16N.Airborne {
                 if(Encyclopedia.Lookup!=null&&Encyclopedia.Lookup.TryGetValue(pair.Key,out var val)&&ReferenceEquals(def,val))Encyclopedia.Lookup.Remove(pair.Key);
                 if(def)UObject.Destroy(def);
             }
-            menu.Clear();introduced.Clear();model=null;
+            menu.Clear();statusNames.Clear();introduced.Clear();model=null;
             if(badge)UObject.Destroy(badge);
             badge=null;
             if(hardware)UObject.Destroy(hardware);
@@ -106,30 +131,32 @@ namespace AH16N.Airborne {
             if(GameManager.gameState!=GameState.SinglePlayer)return;
             var c=Cabin.Find(__0);if(c!=null)Register(c);
         }
-        // The Ibis also lists the old bench kit as ordinary hardpoints.
-        // Restrict only this pilot's UI when the replacement is registered.
-        // Never edit prefab options, preset files, or another aircraft's mount.
+        // Editor selectors have no aircraft reference. Filter only their UI lists
+        // (including the optional mixed-selection prefix), never global hardpoints.
         static bool OldBench(WeaponMount m)=>m&&m.jsonKey!=Transport.Id&&(m.Troops||m.info&&m.info.troops);
-        static bool HasSquadBay(Aircraft a){
-            if(!Ready)return false;
-            var c=Cabin.Find(a);
-            return c!=null&&introduced.Contains(c)&&At(c,c.counts[0],Detail.Mixed)!=null;
-        }
-        static void SquadOptions(Aircraft ___aircraft,TMPro.TMP_Dropdown ___dropdown,
+        static bool LocalLoadout=>GameManager.gameState==GameState.Editor||GameManager.gameState==GameState.SinglePlayer;
+        static void SquadOptions(TMPro.TMP_Dropdown ___dropdown,
             List<WeaponMount> ___getCache,System.Collections.IList ___dropdownOptions){
-            if(!HasSquadBay(___aircraft)||!___dropdown||___dropdownOptions.Count!=___dropdown.options.Count)return;
+            if(!LocalLoadout||!___dropdown||___dropdownOptions.Count!=___dropdown.options.Count)return;
             int first=___dropdownOptions.Count-___getCache.Count;
             if(first<1)return;
             for(int i=___getCache.Count-1;i>=0;i--){
-                if(!OldBench(___getCache[i]))continue;
+                var option=___getCache[i];
+                // The native hover preview resolves the visible text against the mount name.
+                // Only our own bench mount owns this label. Its serialized key stays unchanged.
+                if(option&&option.jsonKey==Transport.Id){
+                    option.mountName="8 INF · Ground Zero";
+                    ___dropdown.options[first+i].text=option.mountName;
+                }
+                if(!OldBench(option))continue;
                 ___dropdownOptions.RemoveAt(first+i);
                 ___dropdown.options.RemoveAt(first+i);
             }
         }
-        static void SquadChoice(Aircraft ___aircraft,ref WeaponMount __0){
+        static void SquadChoice(ref WeaponMount __0){
             // A saved bench mount has no matching row. Fall back to Empty,
             // never to the next item (which could be a live weapon).
-            if(OldBench(__0)&&HasSquadBay(___aircraft))__0=null;
+            if(LocalLoadout&&OldBench(__0))__0=null;
         }
         static void Configure(UnitCargo __instance,CargoLimits __0,UnitPart __1){
             if(!__1||GameManager.gameState!=GameState.SinglePlayer&&GameManager.gameState!=GameState.Editor)return;
@@ -153,6 +180,8 @@ namespace AH16N.Airborne {
                     UObject.Destroy(fit.definition);continue;
                 }
                 menu.Add(fit.id,fit);
+                string role=fit.detail==Detail.Ground?"GND":fit.detail==Detail.Air?"AIR":"MIX";
+                statusNames.Add(fit.definition.unitName,count+" INF "+role+(fit.armed?"+":""));
                 Encyclopedia.Lookup.Add(fit.id,fit.definition);
             }
             introduced.Add(cabin);
@@ -165,11 +194,18 @@ namespace AH16N.Airborne {
             return list!=null&&list.Count>0?Get(list[0]):null;
         }
         static bool IsPrivate(UnitDefinition d)=>d&&d.jsonKey!=null&&d.jsonKey.StartsWith(Manifest.Prefix,StringComparison.Ordinal);
+        static void MatchCabin(CargoLimits __0,UnitDefinition __2,ref bool __result){
+            if(!__result||menu.Count==0||!IsPrivate(__2))return;
+            // A smaller aircraft's rack also passes the stock dimensional
+            // test in a larger bay, but cannot attach to that bay's seat rig.
+            var fit=Get(__2);
+            __result=CanPack&&fit!=null&&fit.definition==__2&&fit.cabin==Cabin.Find(__0);
+        }
         static void Trim(CargoLimits cargo,float currentMass,List<UnitDefinition> outList){
             if(menu.Count==0)return;
             for(int i=outList.Count-1;i>=0;i--)if(IsPrivate(outList[i]))outList.RemoveAt(i);
             var c=Cabin.Find(cargo);
-            if(c==null||!Ready)return;
+            if(c==null||!CanPack)return;
             // Leave the entry discoverable when ordinary cargo blocks the aisle.
             // The panel explains the conflict and prevents adding a second load.
             var p=At(c,c.counts[0],Detail.Mixed);
@@ -178,19 +214,22 @@ namespace AH16N.Airborne {
         static void BuildPanel(CargoManagerUI __instance,UnitCargo unitCargo){
             var old=__instance.GetComponent<ManifestView>();
             Cabin c=unitCargo?Cabin.Find(unitCargo.CargoLimits):null;
-            if(c==null||!Ready||Cabin.Find(unitCargo.GetAircraft())!=c){
+            if(c==null||!CanPack||Cabin.Find(unitCargo.GetAircraft())!=c){
                 if(old)old.Close();
                 return;
             }
             (old?old:__instance.gameObject.AddComponent<ManifestView>()).Bind(__instance,c);
         }
         static void Change(CargoManagerUI __instance){
-            if(menu.Count!=0&&__instance.TryGetComponent<ManifestView>(out var card))card.Refresh();
+            if(menu.Count!=0&&__instance.TryGetComponent<ManifestView>(out var card))card.RefreshList();
         }
         // Native cargo labels have a fixed vertical rectangle. Use the final
         // packed bounds once, after the UI rebuild, without touching the
         // cargo prefab, its click area, the loads or the packing algorithm.
-        static void FitCargoTiles(UnitCargo ___unitCargo,List<GameObject> ___cargoVisObjects){
+    static void FitCargoTiles(CargoManagerUI __instance,UnitCargo ___unitCargo,List<GameObject> ___cargoVisObjects){
+        // Stock FilterList creates the rows here, then matches the old selection by
+        // caption on the next frame. Restore the group title before that match.
+        if(menu.Count!=0&&__instance.TryGetComponent<ManifestView>(out var card))card.LabelPicker();
             if(!CanPack||___cargoVisObjects.Count==0||Loaded(___unitCargo)==null)return;
             foreach(var tile in ___cargoVisObjects){
                 var label=tile.GetComponentInChildren<TMPro.TMP_Text>();

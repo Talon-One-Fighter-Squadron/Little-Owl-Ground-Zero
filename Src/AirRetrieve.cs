@@ -5,7 +5,7 @@ using static UnityEngine.Mathf;
 
 namespace AH16N.Airborne {
     internal sealed partial class Person {
-        internal bool CanReachKit=>prone<.02f&&knee<.04f&&!managedKnee;
+        internal bool CanReachKit=>prone<.02f&&knee<.04f&&!managedKnee&&!team.guardPost;
         // Set the rifle across the webbing, take a wide two-handed grip, then
         // guide the rear end past the right elbow before engaging the sling.
         void RecoverTube(ref Posture p,float height,LostKit k,float t){

@@ -40,9 +40,20 @@ namespace AH16N.Airborne {
             }
             return true;
         }
+        // Repacking temporarily clears the bay. Only the final contents can retire a landing order.
+        static bool changingRack;
         internal static bool Repack(CargoManagerUI ui,Manifest plan){
+            if(changingRack)return false;
+            changingRack=true;
+            try{return RepackBay(ui,plan);}
+            finally{
+                changingRack=false;
+                if(GameManager.gameState==GameState.Editor&&ui)ui.GetComponentInParent<InfantryPanel>()?.CargoEdited();
+            }
+        }
+        static bool RepackBay(CargoManagerUI ui,Manifest plan){
             UnitCargo bay=ui.GetUnitCargo();
-            if(!bay||!Ready||plan!=null&&plan.cabin!=Cabin.Find(bay.GetAircraft())||
+            if(!bay||!CanPack||plan!=null&&plan.cabin!=Cabin.Find(bay.GetAircraft())||
                !Room(bay,plan,null,out _,out _))return false;
             var prior=bay.GetCargoDefinitions().ToArray();
             if(prior.Length>0)ui.ClearCargo();
@@ -56,8 +67,27 @@ namespace AH16N.Airborne {
             return false;
         }
         static bool ClickCargo(CargoManagerUI __instance){
-            return !Ready||!__instance.TryGetComponent<ManifestView>(out var card)||!card.TryConfirm();
+            return !CanPack||!__instance.TryGetComponent<ManifestView>(out var card)||!card.TryConfirm();
         }
+        // Native placement uses a world spawn offset. It can leave a wheel
+        // below the cargo deck or hold a crate above the rail. The stock
+        // carried model has one direct child per rigid piece. Project only
+        // their cached local bounds, once when the loadout changes.
+        static bool CargoBounds(Transform root,out V low,out V high){
+            low=V.positiveInfinity;high=V.negativeInfinity;
+            for(int n=0;n<root.childCount;n++){
+                var child=root.GetChild(n);
+                if(!child.gameObject.activeSelf||!child.TryGetComponent<MeshFilter>(out var filter)||!filter.sharedMesh)continue;
+                var b=filter.sharedMesh.bounds;
+                var m=Matrix4x4.TRS(child.localPosition,child.localRotation,child.localScale);
+                var c=m.MultiplyPoint3x4(b.center);var e=b.extents;
+                V ext=new V(0,Abs(m.m10)*e.x+Abs(m.m11)*e.y+Abs(m.m12)*e.z,
+                              Abs(m.m20)*e.x+Abs(m.m21)*e.y+Abs(m.m22)*e.z);
+                low=V.Min(low,c-ext);high=V.Max(high,c+ext);
+            }
+            return low.y<high.y;
+        }
+
         // RecalcCentering starts from placedCargo every time, so reflection is
         // idempotent. Never change the rectangles used by the native packer.
         static void SeatForward(UnitCargo __instance){
@@ -71,12 +101,36 @@ namespace AH16N.Airborne {
                 left=Min(left,x-half);right=Max(right,x+half);
             }
             d.centerFreight=-(left+right)*.5f;
+            // Doors, handles and mirrors can extend past the packing rectangle.
+            // Share only unused beam between lanes and retain a wall margin.
+            // This runs once per layout change, never in the flight update.
+            float span=right-left;
+            d.laneSpread=cargo.Count>2&&span>.01f?Clamp((d.cabin.size.x-.22f-span)/span,0,.054f):0;
+            var lip=d.FreightLip;
+            float aft=float.PositiveInfinity,fore=float.NegativeInfinity;
+            bool measured=true;
             for(int i=0;i<cargo.Count;i++){
                 var tr=cargo[i].transform;
                 var pos=tr.localPosition;
                 pos.z=-pos.z;
-                if(i>0)pos.x+=d.centerFreight;
+                if(i>0){
+                    pos.x=(pos.x+d.centerFreight)*(1+d.laneSpread);
+                    if(CargoBounds(tr,out var low,out var high)){
+                        float height=lip.y-low.y+.004f;
+                        if(Abs(height-cargo[i].GetDefinition().spawnOffset.y)<.14f)pos.y=height;
+                        aft=Min(aft,pos.z+low.z);
+                        fore=Max(fore,pos.z+high.z);
+                    }else measured=false;
+                }
                 tr.localPosition=pos;
+            }
+            // If a long load crosses the sill, use the reserved space aft
+            // of the first row. Move all freight together, retaining the
+            // same separation, load limits and exit order.
+            if(measured&&aft<lip.z+.039f){
+                float row=d.rack.transform.localPosition.z+d.cabin.Seat(0,d.seats.Length).z+lip.z-d.cabin.sill;
+                float offset=Min(lip.z+.039f-aft,row-.63f-fore);
+                if(offset>0)for(int i=1;i<cargo.Count;i++)cargo[i].transform.localPosition+=V.forward*offset;
             }
             d.Shift(d.rack.transform.localPosition.z);
         }
@@ -85,7 +139,13 @@ namespace AH16N.Airborne {
             float extent=__instance.CargoLimits.dimensions.z-2*__instance.centeringOffset.y;
             var mapped=new Rect[rects.Count];
             float center=Deck.Find(__instance,out var deck)?deck.centerFreight:0;
-            for(int i=0;i<rects.Count;i++){var r=rects[i];r.y=extent-r.yMax;if(i>0)r.x+=center;mapped[i]=r;}
+            float spread=deck?deck.laneSpread:0;
+            float mid=__instance.CargoLimits.dimensions.x*.5f-__instance.centeringOffset.x;
+            for(int i=0;i<rects.Count;i++){
+                var r=rects[i];r.y=extent-r.yMax;
+                if(i>0)r.x+=center+(r.center.x-mid+center)*spread;
+                mapped[i]=r;
+            }
             rects=mapped;
         }
         // The stock drop restarts at the centerline. In a split load this would
@@ -136,7 +196,8 @@ namespace AH16N.Airborne {
         }
     }
     internal sealed partial class Deck {
-        internal float seatOffset,centerFreight;
+        internal float seatOffset,centerFreight,laneSpread;
+        internal V FreightLip=>floorOrigin+floorHeading*new V(0,cabin.deck,cabin.sill);
         internal static bool Find(UnitCargo bay,out Deck d){
             if(bay.TryGetComponent(out d)&&!d.disposed)return true;
             // A previous rack can wait for end-of-frame disposal after a resize.
@@ -149,7 +210,7 @@ namespace AH16N.Airborne {
         internal void Shift(float offset){
             if(disposed||!frames||Abs(offset-seatOffset)<.0001f)return;
             seatOffset=offset;
-            frames.position=plane.transform.TransformPoint(V.forward*offset);
+            frames.localPosition=floorOrigin+floorHeading*(V.forward*offset);
             for(int i=0;i<seats.Length;i++){
                 var s=seats[i];
                 if(s==null||s.on!=this||s.state!=State.Seated)continue;

@@ -31,6 +31,10 @@ namespace AH16N.Airborne {
         Manifest loaded;
         TMP_FontAsset font;
         public void Bind(CargoManagerUI manager,Cabin c){
+            if(GameManager.gameState==GameState.Editor){
+                if(!TryGetComponent<EditorCargoDock>(out var dock))dock=gameObject.AddComponent<EditorCargoDock>();
+                dock.Open();
+            }
             if(this.manager!=manager||cabin!=c||!bound){
                 this.manager=manager;cabin=c;
                 font=selector(manager).captionText.font;
@@ -39,13 +43,31 @@ namespace AH16N.Airborne {
                 selector(manager).onValueChanged.RemoveListener(Picked);
                 selector(manager).onValueChanged.AddListener(Picked);
             }
-            Refresh();
+            RefreshList();
         }
         public void Close(){
             bound=false;
             if(frame)frame.gameObject.SetActive(false);
             if(manager)selector(manager).onValueChanged.RemoveListener(Picked);
             manager=null;
+        }
+    internal void RefreshList(){LabelPicker();Refresh();}
+    internal void LabelPicker(){
+            if(!bound||!manager)return;
+            var items=choices(manager);
+            var dd=selector(manager);
+            if(dd&&items.Count==dd.options.Count){
+                for(int i=0;i<items.Count;i++){
+                    var manifest=AirCargo.Get(items[i]);
+                    if(manifest==null)continue;
+                    var label=manifest.definition.IsAirdroppable?"^"+Manifest.Label:" "+Manifest.Label;
+                    if(dd.options[i].text!=label){
+                        dd.options[i].text=label;
+                        if(dd.value==i)dd.RefreshShownValue();
+                    }
+                    break;
+                }
+            }
         }
         void Picked(int value)=>Refresh();
         void OnEnable(){if(bound)Refresh();}

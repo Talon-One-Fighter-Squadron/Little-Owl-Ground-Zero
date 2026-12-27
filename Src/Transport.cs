@@ -111,8 +111,8 @@ namespace AH16N {
             riders=new Rider[8];
             BenchCradle.Fit(a,2);BenchCradle.Fit(a,3);
             BeginRoster();
-            for(int i=0;i<8;i++){
-                var person=riders[i]=new Rider(prefab,team.transform,true);
+            if(!FieldKit())for(int i=0;i<8;i++){
+                var person=riders[i]=new Rider(prefab,team.transform,true,Rider.IsPala(a));
                 person.Sit(i,transform,Time.time);
             }
             LittleOwl.Log.LogInfo("Infantry Squad aboard. Ibis appearance "+riders[0].Uniform+", two lines "+(lines[0]&&lines[1]));
@@ -133,6 +133,9 @@ namespace AH16N {
         }
         void LateUpdate(){
             if(!Active){Unfit();return;}
+            if(!enlisted)JoinFlight();
+            if(enlisted)GroundDamping(air.Player==null&&air.LocalSim&&!air.disabled&&air.rb&&
+                air.radarAlt<(groundTrim?.68f:.32f)&&air.rb.linearVelocity.sqrMagnitude<(groundTrim?5f:2.56f));
             UpdateBench();
             SetContacts(true);
             if(active){ResetSupply();Cycle(Min(Time.deltaTime,.12f));DrawCue();return;}

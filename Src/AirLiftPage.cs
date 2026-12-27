@@ -1,0 +1,144 @@
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+using V=UnityEngine.Vector3;
+using P=UnityEngine.Vector2;
+using static UnityEngine.Mathf;
+
+namespace AH16N.Airborne {
+    internal sealed partial class ConsolePage {
+        internal bool airPage;
+        internal Aircraft flyer;
+        internal int airPick;
+        Button liftMenu;
+        SortiePilot shownFlight;
+        AirEscort shownEscort;
+        static readonly string[] liftKeys={"","AUTO","LAND","DROP","BOARD","ESCORT","RELEASE","PILOT"};
+        void AirSwitch(float x,float y,float w){
+            liftMenu=Command("HELI",x,y,w,()=>{
+                airPage=!airPage;flyer=null;
+                shownFlight=null;shownEscort=null;Cancel();
+            });
+            if(airPage)liftMenu.GetComponentInChildren<TMP_Text>().text="BACK";
+        }
+        void PickPilot(Aircraft a){
+            if(!AirCargo.FriendlyPilot(a,side)){Cancel();Show("Pilot unavailable",true);return;}
+            flyer=a;Cancel();
+        }
+        bool ClickLift(P pixel){
+            if(!flyer){
+                Decide(false);
+                float radius=20*surface.lossyScale.x;
+                foreach(var i in map.mapIcons){
+                    if(i is UnitMapIcon m&&m&&m.unit is Aircraft&&m.iconImage&&
+                       ((P)m.iconImage.transform.position-pixel).sqrMagnitude<=radius*radius&&Selectable(m))matches.Add(m);
+                }
+                if(matches.Count==0){Show("Select a friendly AI helicopter",true);return true;}
+                if(matches.Count==1){Accept();return true;}
+                matches.Sort((a,b)=>(((P)a.iconImage.transform.position-pixel).sqrMagnitude).CompareTo(((P)b.iconImage.transform.position-pixel).sqrMagnitude));
+                Decide(true);Cycle(0);return true;
+            }
+            if(airPick==0)return false;
+            var pt=World(pixel).ToLocalPosition();
+            pt.y=Datum.LocalSeaY+12000;
+            if(!Physics.Raycast(pt,V.down,out var hit,12200,PhysicsLayers.StaticsMask,QueryTriggerInteraction.Ignore)||
+               hit.point.y<=WaterManager.GetPositionOnWater(hit.point).y+.24f){
+                Show("Select dry, level ground",true);return true;
+            }
+            bool accepted=SortiePilot.Route(flyer,side,hit.point.ToGlobalPosition(),airPick!=3,airPick==1,out string note,chosen);
+            if(accepted)airPick=0;
+            Show(note,!accepted);
+            return true;
+        }
+        void LiftAction(int k){
+            if(!Visible)return;
+            if(k==7){flyer=null;Cancel();return;}
+            if(!AirCargo.FriendlyPilot(flyer,side)){flyer=null;Cancel();return;}
+            if(k>=1&&k<=3){
+                airPick=airPick==k?0:k;noticeUntil=0;Refresh();return;
+            }
+            airPick=0;
+            switch(k){
+                case 4:
+                    var boarding=flyer.GetComponent<SortiePilot>();
+                    int n=boarding?boarding.BoardSelected(chosen):0;
+                    Show(n==1?"Boarding 1 team":n>1?"Boarding "+n+" teams":"Check range and spare seats",n==0);break;
+                case 5:
+                    if(chosen.Count+vehicles.Count!=1){Show("Select one team or vehicle",true);return;}
+                    Team group=null;
+                    foreach(var g in chosen)group=g;
+                    bool ok=AirEscort.Pin(flyer,side,group,vehicles.Count==1?vehicles[0]:null,out var text);
+                    Show(text,!ok);break;
+                case 6:
+                    if(flyer.TryGetComponent<SortiePilot>(out var job)&&job.mapOrder){
+                        job.ReleaseFlight();Show("Release when ramp is clear");
+                    }else if(flyer.TryGetComponent<AirEscort>(out var guard)){
+                        guard.Release();Show("Escort released");
+                    }else Show("No active map order",true);
+                    break;
+            }
+        }
+        void RefreshLift(){
+            if(flyer&&!AirCargo.FriendlyPilot(flyer,side)){flyer=null;airPick=0;Decide(false);}
+            shownFlight=flyer?flyer.GetComponent<SortiePilot>():null;
+            shownEscort=flyer?flyer.GetComponent<AirEscort>():null;
+            var d=flyer?AirCargo.LiftDeck(flyer):null;
+            int cargo=flyer?AirCargo.FreightCount(AirCargo.BayOf(flyer)):0;
+            int aboard=d?d.aboard:0;
+            bool capable=flyer&&AirCargo.LiftCapable(flyer);
+            int available=capable?AirCargo.AirRoom(flyer,d):0;
+            bool free=flyer&&!shownFlight&&!shownEscort;
+            bool mapping=shownFlight&&shownFlight.mapOrder;
+            bool collecting=mapping&&shownFlight.collectingFlight;
+            bool load=collecting&&shownFlight.CanLoad;
+            int ng=chosen.Count+vehicles.Count;
+            summary.text=flyer?flyer.definition.code+"   "+(shownEscort?"Escort":shownFlight?shownFlight.phase:"Available"):"AIRLIFT / ESCORT";
+            string next=collecting&&shownFlight.hasNext?" · DROP SET":"";
+            readout.text=!flyer?"Click a friendly AI helicopter":
+                shownEscort?shownEscort.label:capable?aboard+" IN   "+available+" FREE"+
+                (compact?"\n":"    ")+(cargo>0?cargo+" CARGO":(ng+" SEL"+next)):"Combat helicopter";
+            for(int i=1;i<orders.Length;i++){
+                var b=orders[i];var label=b.GetComponentInChildren<TMP_Text>();
+                label.text=liftKeys[i];
+                bool selected=airPick==i;
+                b.interactable=i<3?free&&capable&&available>0:i==3?collecting||free&&aboard>0:
+                    i==4?load&&available>0&&chosen.Count>0&&vehicles.Count==0:
+                    i==5?(free||shownEscort)&&ng==1:i==6?mapping||shownEscort:flyer;
+                var img=(Image)b.targetGraphic;
+                img.fillCenter=selected;img.color=selected?lit:normal;
+                label.color=selected?Color.black:b.interactable?lit:weak;
+            }
+            bool report=matches.Count>0||Time.unscaledTime<noticeUntil;
+            hint.color=report&&issue||airPick!=0&&cargo>0?caution:lit;
+            hint.text=report?message:!flyer?"Select an AI helicopter on the map":
+                airPick==3?"Select drop LZ · Orders or capture":
+                airPick!=0&&cargo>0?"Set pickup LZ · Unloads cargo first":
+                airPick==1?"Set LZ · Auto-board within 100 m":
+                airPick==2?(chosen.Count>0?"Set LZ · Selected teams walk in":"Set LZ · Manual boarding"):
+                shownEscort?"Select a new escort target or release":
+                collecting&&shownFlight.incomplete?"Pickup incomplete · BOARD or DROP":
+                collecting&&shownFlight.noSafeSite?"No safe objective LZ · DROP to choose":
+                collecting&&shownFlight.onwardAt>0&&!shownFlight.hasNext?"Auto capture in "+Max(0,CeilToInt(shownFlight.onwardAt-Time.time))+"s · DROP to override":
+                load?"Select teams + BOARD · DROP for next LZ":
+                collecting?"DROP to set destination · RELEASE to end":
+                shownFlight?"Active flight":
+                ng==1?"ESCORT selected unit or set an LZ":
+                capable?"AUTO pickup · LAND for manual boarding":"Select one team or vehicle to escort";
+        }
+        bool FlightLine(){
+            if(!flyer)return false;
+            GlobalPosition point;
+            if(shownFlight&&shownFlight.mapOrder){
+                if(!shownFlight.TryMarker(out point))return false;
+            }else if(shownEscort)point=shownEscort.anchor;
+            else return false;
+            P end=Project(point),start=Project(flyer.GlobalPosition());
+            var delta=end-start;
+            destination.anchoredPosition=end;
+            routeLine.anchoredPosition=(start+end)*.5f;
+            routeLine.sizeDelta=new P(1.4f,delta.magnitude);
+            routeLine.localRotation=Quaternion.Euler(0,0,Atan2(delta.y,delta.x)*Rad2Deg-90);
+            return true;
+        }
+    }
+}

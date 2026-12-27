@@ -31,32 +31,59 @@ namespace AH16N.Airborne {
         }
         internal bool moving,heldUp,rallyCrew;
         float reformBy;
-        V deploymentSlot;
+        internal V deploymentSlot;
         // Multiple details on the same marker approach separate pieces of
         // ground. Keep the original marker for targeting and re-tasking.
-        V SlotAt(Goal point){
+        V SlotAt(Goal point,Deck unloading){
             var ctrl=Flight.action;
             if(!ctrl||!point.fixedPoint||point.field||point.target)return V.zero;
             // Assign separate places on concentric rings. The old strip
             // could leave the fourth element 13 m from a precision click,
             // and repeated orders could reserve the same place twice.
             V p=point.At;
+            // The aircraft occupies the marker at touchdown. A route from
+            // beneath the hull rejects every slot. Check the last stretch
+            // beside the hull. Earlier files take the more distant posts.
+            V aft=V.zero;
+            if(unloading&&unloading.walkOut&&unloading.cabin==Cabin.Tarantula&&
+                point.task==Directive.Defend&&origin){
+                V delta=p-origin.transform.position;
+                if(Abs(delta.y)<8f&&Flat(delta).sqrMagnitude<9f)
+                    aft=-Flat(origin.transform.forward).normalized;
+            }
+            bool ramp=aft.sqrMagnitude>.5f;
+            V across=new V(aft.z,0,-aft.x);
+            int firstBand=ramp?Min(2,Max(0,unloading.queued-1)/8):0;
             int slot=0;
-            for(int ring=0;ring<9;ring++){
+            for(int ring=ramp?1:0;ring<(ramp?2:9);ring++){
                 int count=Max(1,6*ring);
                 for(int j=0;j<count;j++,slot++){
-                    float angle=(j+(ring%2)*.5f)*2*PI/count;
-                    V offset=new V(Cos(angle),0,Sin(angle))*(ring*7.18f);
+                    V offset;
+                    if(ramp){
+                        float side=(j&1)==0?1:-1;
+                        int band=(j/2+firstBand)%3;
+                        // Stay clear of the gears and leave a clear ramp aisle.
+                        offset=across*(side*(band==1?8.6f:5.1f))+aft*((1-band)*6.6f);
+                    }else{
+                        float angle=(j+(ring%2)*.5f)*2*PI/count;
+                        offset=new V(Cos(angle),0,Sin(angle))*(ring*7.18f);
+                    }
                     bool used=false;
                     foreach(var g in ctrl.groups){
                         if(g==this||g.faction!=faction||g.order!=Instruction.Advance||!g.goal.fixedPoint||
                             g.goal.field||g.goal.target||Flat(g.goal.marker-point.marker).sqrMagnitude>9)continue;
-                        if(Flat((g.goal.marker-point.marker)+g.deploymentSlot-offset).sqrMagnitude<6.62f*6.62f&&g.Released){
+                        if(Flat((g.goal.marker-point.marker)+g.deploymentSlot-offset).sqrMagnitude<6.62f*6.62f&&
+                           (g.Released||point.task==Directive.Defend&&g.goal.task==Directive.Defend&&
+                            origin&&origin==g.origin&&dispatchAt>=0&&dispatchAt==g.dispatchAt)){
                             used=true;break;
                         }
                     }
                     if(used)continue;
-                    if(slot==0||Footing.Leg(p,p+offset,out _,.36f))return offset;
+                    if(ramp){
+                        V entry=p+offset+aft*2.6f;
+                        if(Footing.Ground(entry,.8f,out var start)&&Footing.Leg(start,p+offset,out var post,.36f)&&
+                            Abs(post.y-p.y)<.6f)return offset;
+                    }else if(slot==0||Footing.Leg(p,p+offset,out _,.36f))return offset;
                     // Avoid scanning a whole grid if someone clicked a roof.
                     if(slot>24)return V.zero;
                 }
@@ -161,6 +188,8 @@ namespace AH16N.Airborne {
             return at+shoreAxis*16f+across*peel;
         }
         internal void BeginOrder(Instruction action,Deck owner,Goal next){
+            // Player retasking supersedes the editor route, including future triggers.
+            rendezvous=null;script=null;guardPost=false;
             shoreOffset=0;
             bool deploying=action==Instruction.Dispatch;
             if(deploying){
@@ -181,9 +210,10 @@ namespace AH16N.Airborne {
             if(coverHere)order=Instruction.Hold;
             if(order==Instruction.Hold&&!coverHere)goal=default;
             else goal=next;
+            resolveEnemyAt=goal.missionTarget!=null&&goal.target?-1:0;
             if(goal.field&&goal.field.CurrentHQ!=faction)goal.contested=true;
             if(order==Instruction.Advance&&!goal.field&&!goal.fixedPoint)order=Instruction.Hold;
-            deploymentSlot=order==Instruction.Advance?SlotAt(goal):V.zero;
+            deploymentSlot=order==Instruction.Advance?SlotAt(goal,deploying?owner:null):V.zero;
             chooseRoute=nextPlan=roadAfter=changeFile=arrivedAt=0;
             push=line=pendingLine=V.zero;watching=accepting=false;pressureBreak=0;
             wingLeader=leftWing=rightWing=null;
@@ -300,6 +330,7 @@ namespace AH16N.Airborne {
             return start+d.normalized*33;
         }
         void Orders(float now){
+            if(script!=null&&routeIndex>=0&&arrivedAt>0&&now>=arrivedAt+.33f&&(!goal.field||goal.field.CurrentHQ==faction))script.Reached(this);
             if(firstField<0)firstField=now;
             if(!formed){
                 int n=0;
@@ -322,9 +353,10 @@ namespace AH16N.Airborne {
             if(line.sqrMagnitude<.91f)line=distanceLeft>1?d.normalized:chief.direction;
             // A parked target is an observation/attack instruction. The
             // squad has no reason to finish standing inside the vehicle.
-            float range=goal.target&&!goal.field?Clamp(goal.target.maxRadius+23,26,74):2.86f;
+            bool perimeter=goal.task==Directive.Defend&&goal.fixedPoint&&!goal.field&&!goal.target&&!(script!=null&&count==1);
+            float range=goal.target&&!goal.field?Clamp(goal.target.maxRadius+23,26,74):perimeter?4.7f:2.86f;
             V end=aim;
-            if(range>4)end-=d.normalized*(range-1);
+            if(range>4&&!perimeter)end-=d.normalized*(range-1);
             if(distanceLeft<=range||arrivedAt>0&&distanceLeft<=range+5.5f){
                 moving=false;heldUp=false;
                 if(arrivedAt<=0){
@@ -427,22 +459,15 @@ namespace AH16N.Airborne {
                 if(gun&&rallyCrew&&p!=guide)offset=axis*(p==pair.hand?1.12f:-1.12f)-line*1.56f;
                 if(!moving&&goal.fixedPoint&&!goal.field&&!goal.target){
                     // Collapse the travelling wedge into a compact section at the pin.
-                    offset=(j==0?line:j==1?axis:j==2?-line:-axis)*(j<2?1.89f:2.08f);
+                    offset=count==1&&script!=null?V.zero:(j==0?line:j==1?axis:j==2?-line:-axis)*(j<2?1.89f:2.08f);
                 }
-                if(goal.task==Directive.Defend&&!moving){
-                    // Establish a perimeter only after arrival. Leave the firing
-                    // pair together and let incoming fire override the watch.
-                    V arc=j==0?line:j==1?axis:j==2?-line:-axis;
-                    if(!gun){
-                        V post=arc*(j%2==0?2.09f:2.17f);
-                        V mid=bound.ToLocalPosition();
-                        if(Footing.Leg(mid,mid+post,out var ground))
-                            offset=post;
-                    }
-                    if(!p.Follows&&now>=alarm&&p.watch<=.02f){
-                        p.bearing=Q.AngleAxis(13*Sin(now*.621f+p.seed),V.up)*arc;
-                        p.watch=1.14f+.39f*Sin(p.seed);
-                    }
+                if(!moving&&arrivedAt>0&&goal.task==Directive.Defend&&goal.fixedPoint&&!goal.field&&!goal.target){
+                    // Prefer a safe stopping place on this side of the point. Crossing a
+                    // stationary teammate to fill a numbered slot used to trigger recovery loops.
+                    V radial=Flat(p.boots-bound);
+                    bool exact=count==1&&script!=null;
+                    if(!rallyCrew&&p.TakePost(radial,exact,arrivedAt,now,line))continue;
+                    if(!exact&&!gun&&radial.sqrMagnitude>1f)offset=radial.normalized*2.1f;
                 }
                 V dest=bound.ToLocalPosition()+offset;
                 // A formation slot on the far side of a thin wall can have
@@ -483,7 +508,32 @@ namespace AH16N.Airborne {
         internal float obstructedUntil;
         int failedChecks;
         GlobalPosition lastWalk;
+        internal float onPost;
+        internal bool TakePost(V radial,bool exact,float visit,float now,V course){
+            float limit=exact?.58f:5.18f;
+            if(radial.sqrMagnitude>limit*limit){
+                // Leave space for braking or a short reaction to contact.
+                if(onPost!=visit||radial.sqrMagnitude>(limit+1.4f)*(limit+1.4f)){
+                    onPost=0;return false;
+                }
+            }
+            if(onPost!=visit){
+                if(!exact&&now<visit+3.5f&&TightPost())return false;
+                onPost=visit;
+                way?.Clear();
+                if(!Follows&&now>=team.alarm&&watch<=0&&pace<.65f){
+                    bearing=radial.sqrMagnitude>.6f?radial.normalized:course;
+                    watch=2.88f;
+                }
+                if(role==Job.Scout)nextGlass=Max(nextGlass,now+3.9f+Sin(seed));
+            }
+            if(!CrossStep&&(advancing||regaining||!meeting.Equals(boots))&&now>=approachOver&&now>=clearOfEdge){
+                meeting=boots;advancing=regaining=false;
+            }
+            return true;
+        }
         internal void NewOrder(){
+            onPost=0;
             flankUntil=0;flanking=null;
             if(collect!=null&&collect.tube!=TubeRole.None)team.RedirectRecovery(collect);
             LeavePost();ClearPlant();freeAfter=reactUntil=0;

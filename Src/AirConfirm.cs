@@ -74,8 +74,12 @@ namespace AH16N.Airborne {
             int seats=Truck.OpenSeats(van);
             bool call=false;
             foreach(var team in chosen)if(team.BoardingPoint(van,out _,out var distant)&&distant){call=true;break;}
-            bool split=false;
-            if(seats==2)foreach(var s in chosen)if(s.LiveSeats()>2){split=true;break;}
+            bool split=false;int left=seats;
+            if(left>0)foreach(var s in visible)if(chosen.Contains(s)){
+                int n=s.Booking(left);
+                if(n>0&&n<s.LiveSeats())split=true;
+                left-=n;
+            }
             bool stopped=Truck.Still(van);
             if(!force&&lastCall==call&&lastParked==stopped&&lastSpace==seats&&lastSplit==split)return;
             lastCall=call;lastParked=stopped;lastSpace=seats;lastSplit=split;
@@ -84,8 +88,23 @@ namespace AH16N.Airborne {
             string code=van.definition.code;
             if(!string.IsNullOrEmpty(code)&&family!=code&&code.Length+family.Length<=13&&
                (!split||family.Length+code.Length<=9)&&!compact)family+=" "+code;
-            string available=!stopped?"Stop first":seats==0?"Full":seats+" free"+(split?" · Split pair":"");
+            string available=!stopped?"Stop first":seats==0?"Full":seats+" free"+(split?" · Split":"");
             Show(meter+(call&&stopped&&seats>0?"CALL ":"")+family+(compact?"\n":"  ")+available,!stopped||seats==0||split);
+        }
+        void Available(Aircraft plane,bool force){
+            nextCheck=Time.unscaledTime+.26f;
+            int free=AirCargo.OpenAirSeats(plane,out bool stopped);
+            int left=free;bool split=false;
+            foreach(var s in visible)if(left>0&&chosen.Contains(s)){
+                int n=s.Booking(left);
+                if(n>0&&n<s.LiveSeats())split=true;
+                left-=n;
+            }
+            if(!force&&lastSpace==free&&lastParked==stopped&&lastSplit==split)return;
+            lastSpace=free;lastParked=stopped;lastSplit=split;
+            string meter=matches.Count==1?"":(candidate+1)+"/"+matches.Count+"  ";
+            string available=!stopped?"Land first":free==0?"No seats":free+" free"+(split?" · Split":"");
+            Show(meter+plane.definition.code+(compact?"\n":"  ")+available,!stopped||free==0||split);
         }
         void Cycle(int direction){
             if(matches.Count==0)return;
@@ -94,6 +113,9 @@ namespace AH16N.Airborne {
             string meter=matches.Count==1?"":(candidate+1)+"/"+matches.Count+"  ";
             if(!which||!which.isActiveAndEnabled){Cancel();Show("Contact lost",true);return;}
             string vehicle=DisplayName(which);
+            if(pending==Directive.Pickup&&which is UnitMapIcon flight&&flight.unit is Aircraft air){
+                Available(air,true);return;
+            }
             if(pending==Directive.Embark&&which is UnitMapIcon icon&&icon.unit is GroundVehicle van){
                 if(!Truck.CanOffer(van)){Cancel();Show("Carrier unavailable",true);return;}
                 Available(van,true);
@@ -114,6 +136,8 @@ namespace AH16N.Airborne {
                 icon is UnitMapIcon unit&&!Selectable(unit)||icon is AirbaseMapIcon site&&!CanOrder(site.airbase))){
                 Cancel();Show("Contact lost",true);has=false;
             }
+            if(has&&pending==Directive.Pickup&&Time.unscaledTime>=nextCheck&&
+                icon is UnitMapIcon m&&m.unit is Aircraft a)Available(a,false);
             if(has&&pending==Directive.Embark&&Time.unscaledTime>=nextCheck&&icon is UnitMapIcon marker){
                 if(marker.unit is GroundVehicle v&&Truck.CanOffer(v)&&v.NetworkHQ==side)Available(v,false);
                 else{Cancel();Show("Carrier unavailable",true);has=false;}
@@ -122,6 +146,7 @@ namespace AH16N.Airborne {
             if(has!=focusMark.gameObject.activeSelf)focusMark.gameObject.SetActive(has);
         }
         internal void Arm(Directive what){
+            if(airPage){LiftAction((int)what);return;}
             if(!Visible||!Any)return;
             if(vehicles.Count!=0&&(what==Directive.Embark||what==Directive.Pickup))return;
             if(pending==what){Cancel();return;}
@@ -137,6 +162,7 @@ namespace AH16N.Airborne {
         }
         internal void Click(P pixel,bool additive){
             if(!Visible||!RectTransformUtility.RectangleContainsScreenPoint(surface,pixel))return;
+            if(airPage&&ClickLift(pixel))return;
             if(pending==Directive.None){PickAt(pixel,additive);return;}
             Decide(false);
             if(pending==Directive.Move||pending==Directive.Defend){
@@ -164,10 +190,11 @@ namespace AH16N.Airborne {
         }
         bool Selectable(UnitMapIcon icon){
             if(!Shown(icon))return false;
+            if(airPage)return icon.unit is Aircraft helo&&AirCargo.FriendlyPilot(helo,side);
             var u=icon.unit;
             if(pending==Directive.Attack||pending==Directive.Fire)return Hostile(u);
             if(u.NetworkHQ!=side)return false;
-            if(pending==Directive.Pickup)return u is Aircraft a&&Cabin.Find(a)!=null;
+            if(pending==Directive.Pickup)return u is Aircraft a&&AirCargo.PassengerAircraft(a);
             return pending==Directive.Embark&&u is GroundVehicle g&&Truck.CanOffer(g);
         }
         internal void Accept(){
@@ -175,6 +202,7 @@ namespace AH16N.Airborne {
             var m=matches[candidate];Decide(false);
             if(!m||!m.isActiveAndEnabled){Show("Contact lost",true);return;}
             if(m is UnitMapIcon icon&&Selectable(icon)){
+                if(airPage){PickPilot(icon.unit as Aircraft);return;}
                 // Use exactly the last displayed fix. No current enemy position
                 // is consulted when the player clicks a stale track.
                 bool here=pending==Directive.Fire||pending==Directive.Attack&&Goal.FireFromHere(side,icon.unit);
@@ -193,7 +221,7 @@ namespace AH16N.Airborne {
                     if(point.priority)continue;
                     foreach(var peer in s.truck.row){
                         if(peer==null||peer==s||!Alive(peer)||chosen.Contains(peer))continue;
-                        Cancel();Show("Select both teams to drive",true);return;
+                        Cancel();Show("Select all riders to drive",true);return;
                     }
                 }
             }

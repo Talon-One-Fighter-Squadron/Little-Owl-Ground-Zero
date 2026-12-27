@@ -82,6 +82,7 @@ namespace AH16N {
         bool Ready(Passenger p,float now){
             var r=riders[p.seat];
             return r!=null&&r.Root&&r.HasTube&&p.seatTime<=0&&p.rounds>0&&now>=p.reloadAt&&
+                (p.member==null||p.member.launcher==Airborne.TubeRole.Stinger)&&
                 (!p.inFlight||p.inFlight.disabled)&&BenchOK(p.seat==2?0:1);
         }
         bool InArc(int seat,V worldDelta)=>AirArc.Inside(worldDelta)&&AirArc.Side(seat,transform.InverseTransformDirection(worldDelta));
@@ -173,6 +174,7 @@ namespace AH16N {
             if(!shot){p.reloadAt=now+.95f;return true;}
             p.lastVictim=target;p.inFlight=shot;p.rounds--;p.airShock=1;
             p.airHeld=now+.46f;p.reloadAt=now+8;
+            if(p.member!=null){p.member.remainingTubes=p.rounds;p.member.readyAgain=p.reloadAt;p.member.tubeFlight=shot;}
             LittleOwl.Log.LogInfo("FIM-92 seat "+p.seat+" "+AirWatch.MissileName+" #"+shot.persistentID.Id+
                 " to "+target.definition.jsonKey+" #"+target.persistentID.Id+", remaining "+p.rounds);
             return true;

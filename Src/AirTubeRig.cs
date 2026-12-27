@@ -37,7 +37,17 @@ namespace AH16N {
             else javelin=tube;
             tube.SetParent(Root,true);
         }
+        // Upright cradle between the seats. Turn the sight along the free
+        // space in front of the next harness. Angles are in the rider frame.
+        static readonly Q seatedAT=Q.AngleAxis(5.1f,V.forward)*Q.Euler(-91.35f,0,0)*Q.AngleAxis(76.8f,V.forward);
+        static readonly Q seatedAA=Q.Euler(-90,0,0);
+        static readonly V cradleAT=new V(.329f,.423f,-.092f);
+        static readonly V cradleAA=new V(.303f,.382f,-.040f);
         internal static void TubeRack(in Posture p,int side,bool aa,Q chest,V center,out V home,out Q rack){
+            bool inRack=p.cabinSeat&&p.seat>.22f;
+            if(inRack&&p.seat>=.9999f){
+                home=aa?cradleAA:cradleAT;rack=aa?seatedAA:seatedAT;return;
+            }
             // The bay has less clearance behind the seat than the Owl bench.
             // Carry against the outside upright, then move back along the pack
             // while clearing the seat. Maintain space for the riser straps.
@@ -61,6 +71,11 @@ namespace AH16N {
             float limit=Min(p.footL.y,p.footR.y)-.047f;
             float end=home.y+(aa?StingerArt.Rear:JavelinArt.Rear)*(rack*V.forward).y;
             home.y+=Max(0,limit-end)*(1-strap);
+            if(inRack){
+                float stowed=Person.E(.22f,1,p.seat);
+                home=V.Lerp(home,aa?cradleAA:cradleAT,stowed);
+                rack=Q.Slerp(rack,aa?seatedAA:seatedAT,stowed);
+            }
         }
         internal static void PickupRack(in Posture p,bool aa,out V home,out Q rack){
             var chest=Q.Euler(p.pitch,p.twist,p.lean);
@@ -70,6 +85,39 @@ namespace AH16N {
         }
         internal int tubeStyle=-1;
         Transform packedTube;
+        // Low ground bays have no clearance for an upright, backpack-
+        // mounted launcher. Tilt the actual tube into the bay rather than
+        // shrinking it. The diagonal fits the long Stinger and the wider
+        // caps on the Javelin. Opposite passengers use staggered channels.
+        static readonly Q bayLength=Q.LookRotation(new V(0,.54f,.842f));
+        static readonly Q bayLeft=Q.LookRotation(new V(.842f,.54f,0));
+        static readonly Q bayRight=Q.LookRotation(new V(-.842f,.54f,0));
+        float rackWeight;
+        Q bayAngle;
+        V bayCenter;
+        internal void CabinRack(MotorLayout layout,int seat,V pelvis,Q face,float ground,bool seated){
+            float z=pelvis.z;
+            rackWeight=seated?1:Person.E(-1.65f,-.81f,z);
+            if(rackWeight<=0)return;
+            var undo=Q.Inverse(face);
+            V at;Q rotation;
+            if(layout.Side){
+                // In the two-place cabs the long axis runs along the
+                // entryway. Keep the two slings on opposite sides.
+                var settle=seated?1:Person.E(-.12f,.59f,z);
+                at=new V((seat==0?.208f:-.208f),.636f+ground,Lerp(z,.948f,settle));
+                rotation=bayLength;
+            }else{
+                bool right=(seat&1)!=0;
+                float turn=seated?1:Person.E(-.49f,.36f,z);
+                float shift=layout.SpareDoor?((seat>=2?.34f:.892f)+(right?.276f:0)-z):(right?.184f:-.184f);
+                at=new V(0,(layout.SpareDoor?.714f:.78f)+ground,z+shift*turn);
+                var cross=right?bayRight:bayLeft;
+                rotation=turn>=1?cross:Q.Slerp(bayLength,cross,turn);
+            }
+            bayCenter=undo*(at-pelvis);
+            bayAngle=undo*rotation;
+        }
         internal void FitAirborneTube(bool aa){
             tubeStyle=aa?5:0;
             Equip(tubeStyle);
@@ -115,7 +163,16 @@ namespace AH16N {
                 tube.localPosition+=tube.localRotation*(lockIn*shift);
             }
             Q chest=poseR[1];
-            TubeRack(in p,side,aa,chest,poseP[1],out var home,out var rack);
+            V home;Q rack;
+            if(rackWeight>=1){home=bayCenter;rack=bayAngle;}
+            else{
+                TubeRack(in p,side,aa,chest,poseP[1],out home,out rack);
+                if(rackWeight>0){
+                    home=V.Lerp(home,bayCenter,rackWeight);
+                    rack=Q.Slerp(rack,bayAngle,rackWeight);
+                }
+            }
+            rackWeight=0;
             if(!aa&&native&&work>.285f&&work<.88f){
                 // Keep the handle within the lifting arm's reach while the
                 // tube swings past the helmet. Do not move the aimed weapon.

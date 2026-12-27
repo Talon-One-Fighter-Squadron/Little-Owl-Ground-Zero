@@ -1,25 +1,63 @@
 # Ground Zero Infantry + Little Owl
 
-**Experimental single-player beta 1.1.0.4** · [Installation and rollback](README.md#install) · [Little Owl pilot notes](Pilot-notes.txt)
+**Experimental single-player beta 1.1.0.5** · [Installation and rollback](README.md#install) · [Little Owl pilot notes](Pilot-notes.txt)
 
-**Infantry Squad** is part of Little Owl. The AH-16N keeps its own light squad. The new formations travel on three stock aircraft, landing craft and friendly ground vehicles and use your installed game's uniforms. No extra mission, console commands, separate infantry plugin or new key bindings are required.
+In single-player, the Little Owl, Ibis, Tarantula and C-75 Mercator all carry Ground Zero troops. The same people can leave an aircraft, fight, board a ground vehicle and return to a helicopter. Ordinary AI traffic and vehicles leaving a depot start without these passengers. Your existing player loadout controls still apply.
 
 ## First flight
 
-1. In a local single-player mission, select the **UH-90 Ibis**. Choose **Custom Cargo** in the main bay, open **Manage Cargo** and select **Infantry Squad**. Try **4** people, **Mixed**, **Standard**. Check the price, weight and remaining space, then add the troops and buy the aircraft. If an older preset had a squad in a separate Ibis slot, that slot opens empty. Select the squad in the main bay.
+1. In a local single-player mission, select the **UH-90 Ibis**. Choose **Custom Cargo** in the main bay, open **Manage Cargo** and select **Ground Zero Infantry**. Try **4** people, **Mixed**, **Standard**. Check the price, weight and remaining space, then add the troops and buy the aircraft. If an older preset had a squad in a separate Ibis slot, that slot opens empty. Select the squad in the main bay.
 2. Pick a land objective. Select the cargo station, take the safety off and fly a steady pass above clear ground. For a first test, leave plenty of altitude and use a gentle bank.
 3. Tap **Fire**. The ramp opens, the team gets up and the jump begins when the path clears. On the ground, stop on a flat surface before giving the same command. The team walks out.
 4. Open the map's **INF** page. Select a team, press **MOVE**, then click dry ground. To recover the team, land a compatible transport with space, select **PICKUP** and click that aircraft. Wait for the last person to board. A second drop uses the survivors and their remaining equipment.
 
 ## Set up infantry in the Mission Editor
 
-Select a supported vehicle. In the unit panel, find **Infantry** just below **Faction**. Choose the number of passengers, then select their equipment. **None** removes the squad. The Little Owl has its original eight-seat squad. The Ibis, Tarantula, and Mercator list counts that fit their cargo bays. If a loadout conflicts with the new selection, review the named stations before pressing **Replace**. **Cancel** leaves the old load intact.
+### Place infantry on foot
 
-Ground vehicles have two, four, or eight places depending on the chassis. Select several compatible vehicles to apply the same count to all of them. The menu offers only counts they can all carry. For a landing craft, the number here is the total headcount. **Edit Inventory** still lets you combine individual four-person teams and vehicles.
+1. In the unit list, look for entries beginning with **Infantry -**. Choose a rifleman, automatic rifle, marksman, grenadier, Javelin or Stinger operator. **Heavy MG** and **20 mm** place two-person crews.
+2. For a larger formation choose **Fireteam (4)**, **Squad (8)**, **Section (16)** or **Platoon (32)**. Pick **Faction**. PALA uses dark fabric with subdued red details.
+3. Pick a preset, then use the team and member dropdowns to change individual roles. The presets are Mixed, Rifle, Assault, Anti-armor, Air defense and Fire support. Assign a weapon crew only where the pair fits.
+4. Use **Orders** in the unit panel below **Faction**. Choose **Move**, **Defend area** or **Attack point**, then click the ground. Click **Set Position** to change it. **Esc** cancels a pending click.
+5. For **Attack unit**, click the enemy or choose its unique name. For **Capture**, click inside the base’s capture zone. The base name appears on the button. Clicking outside a capture zone leaves the picker active.
+6. These controls edit the first **Unit Spawn** waypoint. Add waypoints below for a longer route. A capture order waits for ownership before continuing. **Hold position** keeps the unit at its post and leaves its route saved. Clear the native Hold Position toggle to resume a saved route. Supported ground vehicles keep their waypoint orders.
+7. To make a mission objective, add a **Destroy** objective and choose the named placement. For one soldier it completes when that soldier dies. For a group it waits for the last survivor. Boarding a vehicle does not count as a kill.
+
+Save, reopen and check the selected units and their orders. Test the mission in single-player with the same mod build.
+
+### Assign passengers
+
+Select a transport in the mission editor. Passenger controls are part of its loadout or cargo section.
+
+- **Ibis, Tarantula and C-75 Mercator** — Open **Cargo Bay → Manage Cargo** in the main bay. Select **Ground Zero Infantry** in the cargo list. Choose the headcount, role and launcher option, then press **Add**. You can change the team or remove it while keeping compatible freight. If a station conflicts, review the list before pressing **Replace**. **Cancel** keeps the original load. Clear occupied split cargo bays before switching to the full bay.
+- **Little Owl** — Under **Cabin**, choose **8 INF · Ground Zero**. If outboard stores block the benches, review the **Fit** prompt first. The initial eight include two Javelin and two Stinger operators. Choose **Empty** to clear the cabin.
+- **Landing craft** — Open **Manage Cargo**. Select a four-person infantry team and press **Add**. Use **+** and **−** to adjust the number of teams. Leave room for any vehicles you want to bring.
+- **Ground transports** — Open **Cargo Bay → Manage Cargo**. Choose a headcount and equipment. **None** removes the passengers. Seats depend on the chassis. When editing multiple vehicles, the list shows only counts they can all carry.
+
+On aircraft and landing craft, look for **INF · Orders** after you add troops. Set the delivery mode where available and choose the order for the team after unloading. When updating an older mission that used a stock infantry station, use the main bay to assign Ground Zero troops and save a separate copy.
 
 For a ground transport or landing craft to choose an objective on its own, leave **Hold Position** off and the waypoint list empty. A loaded vehicle uses the game’s driver or sea lanes. A ground squad can finish on foot. A safe route and an available hostile objective are required. Aircraft use their pilot and mission instructions. In a player aircraft, you still control the release.
 
 Save a separate copy of a mission that uses these loads. Play it with this version of Little Owl installed. The assignments are stored in the mission and require the mod to interpret them.
+
+### Set an AI delivery
+
+Choose passengers first. Leave **AI · Automatic** for normal mission behavior or choose a delivery mode.
+
+| Delivery | Where to set the position |
+| --- | --- |
+| Land at zone | Click **Set Position**, then click clear, level ground or a broad, flat roof for the Little Owl, Ibis or Tarantula. |
+| Rappel instead of landing | Check this option under **Land at zone** to hover and use ropes. Leave space on the ground for the team. |
+| Airdrop | Choose an open drop area for the Ibis, Tarantula or Mercator. Allow room for the approach and drift. |
+| Land at airfield | Choose a suitable airfield for the Mercator. Leave the runway clear. |
+
+For a **rooftop defense**, select **Land at zone** and click **Set Position**, then click the roof itself. Check the **Roof** coordinates and height. Set **After landing** to **Defend**, click **Troops** and click the same roof. Press **Esc** to cancel a placement. To change a roof, click its coordinates again.
+
+The editor checks the landing area, including clearance around the rotor. If the roof is obstructed, it looks for a clear spot on the same roof. Choose another point if it cannot find one. **Older saves** may have stored a nearby street as the landing site. Set both points again and save a new copy.
+
+For a ground landing, the editor checks the requested helicopter site and looks for a usable alternative within 360 m. Review the accepted position before saving. If you see **Check site**, pick the position again. The pilot can switch to another saved site if traffic moves in. If all saved sites are blocked, the pilot cancels the delivery and keeps the passengers aboard. This also applies to rappelling.
+
+Use **After landing** and the troop position or target controls to direct the passengers once they get out. This is separate from the aircraft's destination. A player pilot still controls when to release.
 
 ## Build a manifest
 
@@ -29,7 +67,17 @@ Save a separate copy of a mission that uses these loads. Play it with this versi
 | VL-49 Tarantula | 8, 12, 16, 24 | Heavy machine gun and two-person mobile cannon crews |
 | C-75 Mercator | 8, 16, 24, 32, 48, 64 | Heavy machine gun and two-person mobile cannon crews |
 
-Each team has four people. **Mixed** balances rifles, a grenade launcher and support weapons. **Ground heavy** adds grenadiers. **Air cover** gives more places to heavy weapons and their assistants. **Standard** keeps those weapons alone. The launcher option uses the existing Owl weapons and seats. Each eight-person section has **two Javelin operators and one Stinger operator**. A team of four, including the final four of a larger manifest, has **one of each**. Each operator starts with two shots. Check the weight and price again after changing the selection.
+The stock cargo menu shows **Ground Zero Infantry** once. Select it to choose headcount, role and launchers. A list that exposes individual presets can show labels such as **8 INF · Mixed + AT/AA · C-75**. Use a preset for the aircraft you selected. Only one troop load fits at a time. You can still add compatible freight if space and weight allow.
+
+In flight, the compact cargo label shows the headcount and role. **MIX** means Mixed, **GND** means Ground heavy and **AIR** means Air cover. A **+** means the team has the launcher kit. For example, **16 INF AIR+** is a 16-person air cover load with launchers.
+
+The label describes a loadout. Two aircraft can use the same one. On the **INF** map, find the numbered teams. A team that splits during pickup gets **A** and **B** suffixes until it regroups.
+
+Only the Little Owl's outside gunners fire Stingers while riding. Each gunner covers their own side. Passengers in the Ibis, Tarantula and Mercator keep their launchers stowed.
+
+To rearm passengers, stop the vehicle or land the aircraft within range of a friendly **AMMO** truck. Leave the passengers aboard and allow a few seconds for service. The truck supplies launcher rounds first, then small arms ammunition, subject to stock and available funds. Moving away interrupts service.
+
+The cargo menu builds four-person teams. **Mixed** balances rifles, a grenade launcher and support weapons. **Ground heavy** adds grenadiers. **Air cover** gives more places to heavy weapons and their assistants. **Standard** keeps those weapons alone. The launcher option uses the existing Owl weapons and seats. Each eight-person section has **two Javelin operators and one Stinger operator**. A team of four, including the final four of a larger manifest, has **one of each**. Each operator starts with two shots. Check the weight and price again after changing the selection.
 
 Space depends on the entire manifest. Read the fit message before buying. Use **Change manifest** to adjust the count and **Remove** to return to ordinary cargo. When supplies share the bay, unload the rear freight first. Each press handles the next item. Land if the game cannot drop that item from the air. Check the cargo cue before giving the troop command.
 
@@ -75,7 +123,7 @@ Keep the bow facing a clear stretch of dry land. Stop with room for the ramp to 
 
 Open **INF** on the map. Click a team in the roster, its numbered badge, or a friendly vehicle square. Drag a box with the left button to select several teams and vehicles. Cyan squares are friendly, green outlines mark your selection and red diamonds mark enemy contacts. A badge such as **+3** represents three teams. Drag over it to select the whole stack, or click it repeatedly to cycle through the teams.
 
-**Shift-click** adds or removes one selection. **Shift-drag** adds a group. **ALL** selects every infantry team across roster pages. **CLEAR** clears the selection and leaves existing orders in force. **Alt-drag** pans the map. Right-click cancels a pending order or a box in progress. Closing INF restores the regular aircraft map controls.
+**Shift-click** adds or removes one selection. **Shift-drag** adds a group. **ALL** selects every infantry team across roster pages. **CLEAR** clears the selection and leaves existing orders in force. **Right-drag** pans the map without moving the camera or losing a pending order. **Alt-drag** still works. Right-click cancels a pending order or a box in progress. Closing INF restores the regular aircraft map controls.
 
 **Click a red diamond to focus fire from here.** If markers overlap, use **FIRE** first to filter out friendlies, then check the contact and range with the arrows before pressing **CONFIRM**. The closest selected unit determines the displayed range. An accepted order sets a priority. A unit may wait for sight, range or a safe shot, or use a different weapon against an immediate threat. Choose **HOLD** to clear that priority.
 
@@ -89,7 +137,27 @@ Open **INF** on the map. Click a team in the roster, its numbered badge, or a fr
 | PICKUP | A friendly landed transport with a compatible troop deck and free places |
 | RIDE | A friendly parked vehicle with passenger space. Confirm the correct vehicle. The button changes to UNLOAD when the selected teams have a carrier. |
 
-For **PICKUP** or **RIDE**, select just the infantry first. Command an occupied vehicle through its passengers. Select both teams to move a shared carrier. A vehicle already collecting a team is reserved. Check the accepted count after a group order. A blocked route or a vehicle in the middle of a bridge can prevent a vehicle order. A passenger must dismount to engage.
+For **PICKUP** or **RIDE**, select just the infantry first. Command an occupied vehicle through its passengers. Select all teams to move a shared carrier. Check the available passenger places before confirming. Check the accepted count after a group order. A blocked route or a vehicle in the middle of a bridge can prevent a vehicle order. A passenger must dismount to engage.
+
+### Recover survivors from more than one team
+
+On **INF**, select the teams on foot. Use **PICKUP** for a compatible landed aircraft with a troop deck, or **RIDE** for a friendly ground vehicle. Keep the sides and the ramp clear. Let everyone finish boarding before moving off.
+
+One survivor can share four places with three from a different team. A group of one, a pair and another single can also ride together. They keep their own weapons, remaining ammunition, health and team membership. The new passengers do not replace missing specialists with fresh ones.
+
+A manual pickup can split a larger team across the available places. The two parts appear with **A** and **B** after their number. A gun crew stays together. People left on the ground can receive a separate order. Bring the two parts back together and let both hold nearby, or move both to the same marker and wait for them to settle. Different teams sharing a ride keep separate identities.
+
+## Call an AI helicopter
+
+Open **INF → HELI** on the full map and click a friendly AI helicopter. Check the aircraft and seat count before issuing an order. **PILOT** lets you choose a different helicopter. **BACK** returns to ground orders.
+
+- **AUTO** → click a pickup site. Eligible teams within 100 m start moving toward the edge of the LZ while the helicopter approaches. Only whole teams with room aboard move early. If there is no clear waiting spot, they wait for touchdown. The pilot unloads equipment and vehicles, keeps current passengers and fills free seats. Full cabins need a **DROP** first. After the last rider boards and the ramp clears, the pilot waits 30 seconds for your order. Without one, the pilot looks for a safe landing **600 m from the center** of a nearby enemy objective. Alternative sites are 550 or 650 m out. The troops advance from there. A queued **DROP** takes priority. **LAND** has no automatic follow-up. An expired automatic boarding reservation gets one retry. If pickup stays incomplete, use **BOARD** or **DROP**.
+- **LAND** → select the teams you want to call, then click a pickup site. Only those teams approach early. Leave the selection empty to land without calling anyone. Once the helicopter settles, select the teams and press **BOARD**. You can pick up part of a team if only a few seats remain.
+- **DROP** → click the destination. Set this while a pickup is underway to queue the next leg, or use it on a helicopter already carrying troops. The LZ sets where troops get out. Their own orders take priority. Without orders, they advance to a reachable enemy objective or defend locally if none is available.
+- **ESCORT** → select one friendly team or ground vehicle, then press **ESCORT** on an armed AI helicopter. The pilot follows that unit and engages known threats nearby. A pilot can still break off for safety or fuel. For a Little Owl with the troop cabin, choose the compatible inboard GAU-19s. A transport with no usable weapons cannot escort.
+- **RELEASE** ends the map assignment once the ramp is clear. Closing the map leaves the order active.
+
+The small **LZ** marker shows the approved destination and clears on arrival or release. When you queue the next drop, it shows that destination. Choose dry, level ground away from trees and vehicles. A click checks the landing footprint and nearby alternatives. If another unit moves in, the pilot can use an alternate. A rooftop request must have room on the same roof.
 
 ## Movement and cover
 
@@ -113,7 +181,7 @@ Close **INF** to use normal aircraft targeting. While a team rides in a ground v
 
 Within 420 m the team walks to the vehicle. If a member is farther away, look for **CALL** in the confirmation. The vehicle will try to drive to a stop near the team. Keep the team together on reachable ground. **HOLD** cancels a pickup in progress. A new vehicle destination takes priority over a pending call.
 
-Wait until everyone is aboard. Select both teams if they share the carrier. Choose **MOVE** for a ground destination or **ATTACK** for a capturable base. Click the base marker and check its name before pressing **CONFIRM**. The carrier should stop and let the troops out. They still need to secure the objective. For a local stop, choose **UNLOAD**.
+Wait until everyone is aboard. Select all teams if they share the carrier. Choose **MOVE** for a ground destination or **ATTACK** for a capturable base. Click the base marker and check its name before pressing **CONFIRM**. The carrier should stop and let the troops out. They still need to secure the objective. For a local stop, choose **UNLOAD**.
 
 | Vehicle | Passenger places | Boarding |
 | --- | ---: | --- |

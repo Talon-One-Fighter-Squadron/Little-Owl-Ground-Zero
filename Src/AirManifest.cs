@@ -18,6 +18,7 @@ namespace AH16N.Airborne {
         internal readonly V size;
         internal readonly float kg,deck,sill,run,angle,wall,gate,spacing;
         internal int Limit=>counts[counts.Length-1];
+        internal bool HeloRamp=>this==Ibis||this==Tarantula;
         internal int Columns=>lanes*2;
         internal static readonly Cabin Shore=new Cabin("LandingCraft1","Landing craft",-1,new[]{4},
             new V(4.1f,2.2f,1.31f),80000,-.238f,11.922f,4.7f,20,1.42f,.48f,1.31f);
@@ -79,7 +80,7 @@ namespace AH16N.Airborne {
         }
         internal readonly UnitDefinition definition;
         internal const string Prefix="LB_Air_";
-        internal const string Label="Infantry Squad";
+        internal const string Label="Ground Zero Infantry";
         internal bool Mobile=>cabin!=Cabin.Ibis&&detail==Detail.Air;
         internal int Groups=>(count+7)/8;
         internal int GroundLaunchers=>count/4;
@@ -133,7 +134,11 @@ namespace AH16N.Airborne {
             description=string.Join(" · ",desc);
             definition=ScriptableObject.CreateInstance<UnitDefinition>();
             definition.name=definition.jsonKey=id;
-            definition.unitName=Label;definition.code=n+" INF";
+            // The stock selector folds presets into one configurable row. List-based
+            // cargo browsers can also enumerate the definitions themselves.
+            definition.unitName=n+" INF · "+NameOf(kind)+(armed?" + AT/AA":"")+" · "+c.label;
+            definition.code=n+" INF";
+            definition.description=description+(armed?" · "+GroundLaunchers+" Javelin / "+Groups+" Stinger":"");
             // WeaponStatus, WeaponCMStatus and the physical HUD read the
             // cargo definition, not the weapon station. A null sprite leaves
             // an opaque, HUD-coloured quad. Reuse the existing squad art.
@@ -145,7 +150,7 @@ namespace AH16N.Airborne {
             definition.length=n==c.Limit?c.size.z:Min(c.size.z,(rows-1)*c.spacing+
                 (c==Cabin.Ibis?1.72f:c==Cabin.Mercator?1.98f:1.82f));
             if(c==Cabin.Shore){
-                definition.unitName=Label+" ×4  "+NameOf(kind)+(armed?" + AT/AA":"");
+                definition.unitName="4 INF · "+NameOf(kind)+(armed?" + AT/AA":"");
                 definition.code="4 INF";
             }
             definition.unitPrefab=rig;

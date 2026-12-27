@@ -192,6 +192,7 @@ namespace AH16N.Airborne {
             float drift=.092f*Sin(2.4f*time+seed)*swing;
             // Weight away from the ramp until both pack and tube have passed below its lip.
             float nearDeck=1-E(ropeDistance+2.45f,ropeDistance+5.15f,ropeDepth);
+            if(nearRamp&&ropeDepth>ropeDistance+2.45f)ClearDoorView();
             V force=facing*new V(drift,0,Lerp(-.19f-.07f*swing,.319f,nearDeck));
             rope.Load(Max(.21f,ropeDepth-.29f),force*E(0,.38f,u));
             float y=rope.Top.y-ropeDepth;

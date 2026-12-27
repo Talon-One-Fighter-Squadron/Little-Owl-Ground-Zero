@@ -7,7 +7,7 @@ using static AH16N.Airborne.Person;
 namespace AH16N.Airborne {
     internal enum CrewMode:byte { Pack, Join, Open, Set, Fold, Hitch, Move, Unhitch, Recover }
     internal sealed partial class Crew {
-        internal readonly Team owner;
+        internal Team owner;
         internal static readonly V Spare=new V(-.187f,.025f,.136f);
         internal static readonly V LoaderGrip=new V(.073f,-.013f,.011f);
         internal Person gun;

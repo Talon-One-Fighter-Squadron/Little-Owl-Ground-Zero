@@ -185,8 +185,14 @@ namespace AH16N.Airborne {
             lastFoot=0;
         }
         void SetDeck(ref Posture p,V hip,Q dir){
-            Transform t=on.plane.transform;
-            rig.Place(t.TransformPoint(hip),t.rotation*dir);
+            atRest=false;
+            // The hinged ramp has its own moving surface. Its live marker and
+            // the climbing handoff are already expressed in aircraft space.
+            if(hip.z>on.cabin.sill+.42f&&state!=State.Climb)on.InBay(rig,hip,dir);
+            else{
+                Transform t=on.plane.transform;
+                rig.Place(t.TransformPoint(hip),t.rotation*dir);
+            }
             rig.AirPose(ref p);
             priorDeck=p;
         }
@@ -208,12 +214,16 @@ namespace AH16N.Airborne {
             // bears weight. The foot nearest the bench pushes away last.
             float join=E(.422f,.966f,u);
             float lateral=Min(.48f,Abs(on.cabin.PathX(slot)-rest.x)-.226f);
+            if(on.cabin==Cabin.Ibis)lateral-=.073f;
             center=rest+restYaw*V.forward*(forward*.226f+join*lateral);
             // Integrated push from the trailing leg. Match both velocity and
             // foot phase at the handover to the locomotion solver.
             float move=InverseLerp(.54f,1,u);
             float length=StrideEnd*RiseSeconds*.46f*.5f;
-            center.z-=length*move*move;
+            // Turn into the space vacated by the previous row before the
+            // pack swings through the next passenger's shoulder.
+            float slip=(on.cabin==Cabin.Ibis?.188f:.133f)*E(.09f,.375f,u)*(1-E(.61f,.983f,u));
+            center.z-=length*move*move+slip;
             float stride=E(.71f,1,u);
             float height=Lerp(.54f,on.cabin==Cabin.Ibis?.737f:.766f,lift)-lean*.017f;
             height=Lerp(height,on.cabin==Cabin.Ibis?.791f:.811f,stride);
@@ -241,8 +251,8 @@ namespace AH16N.Airborne {
                 bool first=k==-inward;
                 float swing=first?E(.447f,.759f,u):E(.742f,.996f,u);
                 float gather=E(.199f,.339f,u);
-                V prep=rest+restYaw*new V(k*.139f,.103f,first?.268f:.31f);
-                V end=rest+restYaw*V.forward*(lateral+.226f)+rear*new V(k*.096f,.103f,first?length*.623f:length+.202f);
+                V prep=rest+restYaw*new V(k*.139f,.1055f,first?.268f:.31f)-V.forward*.073f;
+                V end=rest+restYaw*V.forward*(lateral+.226f)+rear*new V(k*.096f,.1055f,first?length*.623f:length+.202f);
                 V planted=V.Lerp(V.Lerp(start,prep,gather),end,swing)+V.up*(.013f*Sin(gather*PI)+.106f*Sin(swing*PI));
                 V ankle=Q.Inverse(facing)*(planted-center-V.up*height);
                 Q r=Q.Inverse(facing)*Q.Slerp(restYaw*boot,rear*Q.Euler(0,k*6,0),swing);
@@ -272,6 +282,7 @@ namespace AH16N.Airborne {
             Transform plane=deck.plane.transform;
             V hip=rig.Root.position,foot=plane.TransformPoint(center);
             if(!Claim(deck.plane,hip)){deck.stopped=true;deck.Notify("Team unavailable");return;}
+            deck.StepAcross(this);
             Q yaw=rig.Root.rotation;
             V exitVelocity=deck.plane.rb.GetPointVelocity(hip)+yaw*V.forward*(pace+.475f);
             V heading=V.ProjectOnPlane(yaw*V.forward,V.up).normalized;

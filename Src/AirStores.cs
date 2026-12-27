@@ -11,7 +11,7 @@ namespace AH16N.Airborne {
         internal readonly int capacity;
         internal readonly int[] remaining;
         internal int mounted=0,hand=-1,pocket=-1;
-        internal int shots,complete,tactical,empty,assisted,interrupted;
+        internal int shots,issued,complete,tactical,empty,assisted,interrupted;
         internal float progress,span,heat,lastReport=-20;
         internal readonly Job job;
         internal bool changing,spent,partner,held;
@@ -26,7 +26,7 @@ namespace AH16N.Airborne {
         internal int Filled=>mounted<0?0:remaining[mounted];
         internal int Total{get{int total=0;foreach(var n in remaining)total+=n;return total;}}
         internal bool Dry=>Filled==0&&Fullest()<0;
-        internal bool Match=>Total+shots==remaining.Length*capacity;
+        internal bool Match=>Total+shots==issued+remaining.Length*capacity;
         internal Stores(Job job){
             this.job=job;
             int n;

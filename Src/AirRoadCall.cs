@@ -58,13 +58,20 @@ namespace AH16N.Airborne {
         internal readonly GroundVehicle vehicle;
         readonly FactionHQ side;
         readonly GlobalPosition meet;
-        readonly Team[] teams=new Team[2];
+        readonly Team[] teams=new Team[8];
         GlobalPosition native;
         float sample,expires,still=-1,lastGain,best;
         bool started,brake;
         int relocations;
         float stoppedAt;
-        internal bool Active=>teams[0]!=null||teams[1]!=null;
+        internal bool Active{
+            get{foreach(var g in teams)if(g!=null)return true;return false;}
+        }
+        int Seats(){
+            int free=MotorLayout.Match(vehicle.definition.jsonKey).count;
+            foreach(var g in teams)if(g!=null)free-=g.Booking(free);
+            return free;
+        }
         readonly GlobalPosition rendezvous;
         // The route may initially run away from the squad to reach a junction.
         // Observe the native queue without altering it. A rotation in place or
@@ -91,8 +98,9 @@ namespace AH16N.Airborne {
         }
         internal bool Add(Team g,V spot){
             if(started||g.inbound!=null||Flat(spot-meet.ToLocalPosition()).sqrMagnitude>65*65)return false;
-            int row=teams[0]==null?0:1;
-            if(teams[row]!=null||row==1&&MotorLayout.Match(vehicle.definition.jsonKey).count<8)return false;
+            int row=0;
+            while(row<teams.Length&&teams[row]!=null)row++;
+            if(row==teams.Length||g.Booking(Seats())==0)return false;
             if(!g.Send(Instruction.Hold,null,default))return false;
             teams[row]=g;g.inbound=this;
             return true;
@@ -162,7 +170,7 @@ namespace AH16N.Airborne {
                         bool slanted=layout.Inside&&vehicle.transform.up.y<.991f;
                         if(slanted&&now<expires&&(now-stoppedAt<2.7f||now-still<1.25f))return true;
                         bool clear=(!slanted||vehicle.transform.up.y>.969f)&&
-                            Truck.CanReceive(vehicle,layout,teams[0]!=null&&teams[1]!=null?2:1);
+                            Truck.CanReceive(vehicle,layout,layout.count-Seats());
                         if(!clear){
                             if(relocations>=2||now>expires)return Finish(false,false);
                             V forward=Flat(vehicle.transform.forward).normalized;

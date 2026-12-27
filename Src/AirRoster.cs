@@ -80,6 +80,7 @@ namespace AH16N.Airborne {
         void Draw(){
             if(compact){Column();return;}
             Write(root,"INFANTRY",10,5,430,36,21,lit);
+            AirSwitch(338,4,102);
             counts=Write(root,"",10,42,430,27,16,normal);
             Tint(At("Stroke",root,10,77,430,1),line);
             Write(root,"TEAM",19,84,58,25,15,weak);
@@ -111,7 +112,7 @@ namespace AH16N.Airborne {
             }
             hint=Write(root,"",8,581,434,26,16,lit);
             Choices();
-            Write(root,"SHIFT  ADD     ALT  PAN     RIGHT CLICK  CANCEL",8,611,434,25,14.5f,weak);
+            Write(root,"SHIFT  ADD    RIGHT DRAG  PAN    RIGHT CLICK  CANCEL",8,611,434,25,13.5f,weak);
         }
         static string Load(Team g){
             bool at=false,aa=false;
@@ -181,16 +182,18 @@ namespace AH16N.Airborne {
                     field==0?"Deploying":field!=live?"Regrouping":g.Activity;
                 r.status.text=state;r.status.color=g.heldUp&&field>0?caution:mark?lit:normal;
             }
-            if(!Any){pending=Directive.None;if(matches.Count>0)Decide(false);}
+            if(!Any&&!airPage){pending=Directive.None;if(matches.Count>0)Decide(false);}
             summary.text=!Any?"SELECT UNITS":cars>0?chosen.Count+(chosen.Count==1?" TEAM   ":" TEAMS   ")+cars+" VEH":
                 compact?chosen.Count+" SEL   "+selected+" MEN":chosen.Count+" SELECTED    "+selected+" TROOPS";
             readout.text=!Any?(compact?"Click a team or\ndrag a box":"Click a team or drag around friendly units"):
                 selected==0?(cars==1?vehicles[0].definition.code:"Ground vehicles"):
                 compact?mags+" ROUNDS\n"+at+" AT   "+aa+" AA":mags+" ROUNDS    "+at+" AT    "+aa+" AA";
+            if(liftMenu)liftMenu.GetComponentInChildren<TMP_Text>().text=airPage?"BACK":"HELI";
+            if(airPage){RefreshLift();return;}
             bool riding=Riding();
             for(int k=1;k<orders.Length;k++){
                 var b=orders[k];var caption=b.GetComponentInChildren<TMP_Text>();
-                if(k==6)caption.text=riding?"UNLOAD":"RIDE";
+                caption.text=k==6&&riding?"UNLOAD":b.name;
                 bool active=pending==(Directive)k;
                 b.interactable=Any&&(k<5||k==7&&(cars>0||held<selected)||cars==0&&(k==6&&riding||held<selected));
                 var img=(Image)b.targetGraphic;img.color=active?lit:normal;
@@ -210,7 +213,7 @@ namespace AH16N.Airborne {
             rowPage=Max(0,visible.IndexOf(team)/lines);
             Cancel();
         }
-        internal void Cancel(){Decide(false);pending=Directive.None;noticeUntil=scanAt=0;if(open)Refresh();}
+        internal void Cancel(){airPick=0;Decide(false);pending=Directive.None;noticeUntil=scanAt=0;if(open)Refresh();}
         internal void Show(string text,bool warning=false){
             message=text;issue=warning;noticeUntil=Time.unscaledTime+(warning?3.5f:2.45f);Refresh();
         }

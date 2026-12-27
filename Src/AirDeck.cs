@@ -24,21 +24,23 @@ namespace AH16N.Airborne {
         internal float Weight=>Manifest.Load(role)+Manifest.TubeMass(launcher)+extraKg;
         internal V rest;
         internal Q restYaw;
-        internal Person(Job j,int index,Deck carrier,int identity):this(j,index,carrier.transform,carrier.manifest.tubes[index],identity){
+        bool atRest;
+        internal Person(Job j,int index,Deck carrier,int identity):this(j,index,carrier.transform,carrier.manifest.tubes[index],identity,
+            Rider.IsPala(carrier.plane?(Unit)carrier.plane:carrier.shore?.ship)){
             SetSeat(carrier,index);state=State.Seated;
         }
-        internal Person(Job j,int index,Transform holder,TubeRole kit,int identity){
+        internal Person(Job j,int index,Transform holder,TubeRole kit,int identity,bool pala=false){
             role=j;id=identity;seed=(identity*2.39996323f)%31.41f;
             slot=-1;
             stores=new Stores(j);
-            rig=new Rider(AirCargo.model,holder,true);
+            rig=new Rider(AirCargo.model,holder,true,pala);
             rig.Root.name="Airborne "+j+" "+identity;
             rig.EnableFormation();rig.AirFit(role);
             launcher=kit;
             if(launcher!=TubeRole.None)FitLauncher(index);
         }
         internal void SetSeat(Deck carrier,int index){
-            slot=index;on=carrier;
+            slot=index;on=carrier;atRest=false;
             var h=carrier.manifest;
             rest=h.cabin.Seat(index,h.count)+V.forward*carrier.seatOffset;
             restYaw=Q.Euler(0,h.cabin.Toward(index)*90,0);
@@ -46,7 +48,7 @@ namespace AH16N.Airborne {
         internal Posture SeatedPose(float clock,V sway){
             float f=clock+seed;
             var p=new Posture{
-                time=f,seat=1,
+                time=f,seat=1,cabinSeat=true,
                 look=18*Sin(f*.47f)*Sin(f*.73f)+4*Sin(f*1.3f),
                 nod=3+2*Sin(f*.85f), pitch=4+.85f*Sin(f*1.72f)+sway.z*1.6f,
                 twist=2*Sin(f*.85f)+1.5f*Sin(seed),lean=sway.x*2+1.3f*Sin(seed),
@@ -63,8 +65,12 @@ namespace AH16N.Airborne {
             return p;
         }
         internal void SitStill(float clock,V sway){
-            var t=on.plane.transform;
-            rig.Place(t.TransformPoint(rest+V.up*.54f),t.rotation*restYaw);
+            // The floor moves the passenger. Keep animating the upper body, but
+            // only bind the root when a row changes or the rider sits back down.
+            if(!atRest){
+                on.InBay(rig,rest+V.up*.54f,restYaw);
+                atRest=true;
+            }
             var p=SeatedPose(clock,sway);
             rig.AirPose(ref p);
         }
@@ -95,6 +101,31 @@ namespace AH16N.Airborne {
         internal float removed;
         internal V sway;
         Transform frames;
+        V floorOrigin;
+        Q floorHeading;
+        void BindFloor(Aircraft a){
+            // The cargo hardpoint is attached to a floor with its own physics
+            // body. Read the neutral offset from the original prefab, before
+            // interpolation, suspension motion or a physics LOD transition.
+            var def=((Unit)a).definition;
+            var model=def?def.unitPrefab:null;
+            var mounts=model?model.GetComponentInChildren<WeaponManager>(true)?.hardpointSets:null;
+            var points=mounts!=null&&cabin.slot<mounts.Length?mounts[cabin.slot]?.hardpoints:null;
+            var anchor=points!=null&&points.Count>0?points[0]?.transform:null;
+            var holder=transform;
+            if(anchor&&holder.parent==station.transform){
+                var q=Q.Inverse(holder.localRotation);
+                floorOrigin=q*(anchor.InverseTransformPoint(model.transform.position)-holder.localPosition);
+                floorHeading=q*Q.Inverse(anchor.rotation)*model.transform.rotation;
+            }else{
+                floorOrigin=holder.InverseTransformPoint(a.transform.position);
+                floorHeading=Q.Inverse(holder.rotation)*a.transform.rotation;
+            }
+            frames.SetLocalPositionAndRotation(floorOrigin,floorHeading);
+        }
+        internal void InBay(Rider rig,V pos,Q rotation){
+            rig.PlaceOnFloor(floorOrigin+floorHeading*pos,floorHeading*rotation);
+        }
         internal void Fit(Aircraft a,UnitPart part,UnitCargo cargo,CarriedUnit physical,Manifest plan,bool empty){
             recoveryRig=empty;
             plane=a;floor=part;manifest=plan;bay=cargo;rack=physical;cabin=plan.cabin;
@@ -105,7 +136,7 @@ namespace AH16N.Airborne {
             seats=new Person[plan.count];
             frames=new GameObject("Seat rails").transform;
             frames.SetParent(transform,false);
-            frames.SetPositionAndRotation(a.transform.position,a.transform.rotation);
+            BindFloor(a);
             frames.gameObject.layer=AirCargo.model.gameObject.layer;
             for(int i=0;i<seats.Length;i++){
                 if(empty){
@@ -127,7 +158,7 @@ namespace AH16N.Airborne {
         }
         internal void DisposeRack(){
             if(disposed)return;
-            ReleaseLine();Withdraw();disposed=true;active.Remove(this);
+            ReleaseLip(Time.time,true);ReleaseLine();RestoreRampTravel();Withdraw();disposed=true;active.Remove(this);
             if(frames){frames.gameObject.SetActive(false);Destroy(frames.gameObject);}
             if(removed!=0&&floor){floor.ModifyMass(removed);removed=0;}
             if(seats!=null)foreach(var s in seats)if(s!=null&&s.on==this)s.Dispose();
@@ -136,6 +167,7 @@ namespace AH16N.Airborne {
         }
         void OnDestroy(){DisposeRack();}
         void LateUpdate(){
+            if(lipPairs!=null&&lipPairs.Count!=0)ReleaseLip(Time.time);
             if(disposed||!plane||!floor||!bay||!rack)return;
             float now=Time.time;
             if(live&&plane.rb){

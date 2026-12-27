@@ -116,7 +116,7 @@ namespace AH16N {
                 }catch{Dispose();throw;}
             }
             internal bool Fits(Rider r){
-                if(high>=Size&&free.Count==0||source!=r.shader)return false;
+                if(high>=Size&&free.Count==0||source!=r.shader||materials[0].GetColor(tintKey)!=r.props.GetColor(tintKey))return false;
                 foreach(int id in uniforms)if(materials[0].GetTexture(id)!=r.props.GetTexture(id))return false;
                 return true;
             }

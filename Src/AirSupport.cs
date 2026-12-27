@@ -66,7 +66,7 @@ namespace AH16N.Airborne {
         internal readonly GroundVehicle vehicle;
         readonly FactionHQ side;
         readonly Goal goal;
-        Team lead,other;
+        readonly System.Collections.Generic.List<Team> groups=new System.Collections.Generic.List<Team>(2);
         internal float start;
         internal bool moving;
         GlobalPosition order;
@@ -74,7 +74,7 @@ namespace AH16N.Airborne {
         internal FireSupport(GroundVehicle car,FactionHQ faction,GlobalPosition dest,Goal plan){
             vehicle=car;side=faction;goal=plan;order=dest;
         }
-        internal void Add(Team group){if(lead==null)lead=group;else other=group;}
+        internal void Add(Team group)=>groups.Add(group);
         bool WithUs(Team g){
             return g!=null&&g.order==Instruction.Advance&&g.goal.task==Directive.Attack&&
                 g.goal.field==goal.field&&g.goal.target==goal.target&&g.truck==null&&
@@ -94,7 +94,8 @@ namespace AH16N.Airborne {
             if(!Truck.CanOffer(vehicle)||vehicle.NetworkHQ!=side||vehicle.Networkowner||
                 vehicle.GetHoldOrderedByPlayer()||vehicle.GetHoldPosition()==moving||
                 Flat(vehicle.GetDestination()-order).sqrMagnitude>1)return false;
-            var g=WithUs(lead)?lead:WithUs(other)?other:null;
+            Team g=null;
+            foreach(var member in groups)if(WithUs(member)){g=member;break;}
             if(g==null||!(goal.field?goal.field.center&&!goal.field.disabled&&(goal.contested||goal.field.CurrentHQ!=side):
                  goal.target&&!goal.target.disabled&&goal.target.NetworkHQ!=side))return Stop();
             var here=vehicle.transform.position;
@@ -121,7 +122,7 @@ namespace AH16N.Airborne {
             vehicle.UnitCommand.SetDestination(next,true);
             order=vehicle.GetDestination();
             moving=true;started=now;
-            Remember(lead);Remember(other);
+            foreach(var member in groups)Remember(member);
             if(Flat(next-order).sqrMagnitude>18*18)return Stop();
             return true;
         }

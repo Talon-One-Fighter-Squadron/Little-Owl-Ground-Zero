@@ -14,12 +14,10 @@ namespace AH16N.Airborne {
         internal readonly MotorLayout layout;
         internal readonly bool owl;
         internal int count,kit=3,slot=-1;
-        internal bool custom,blocked;
+        internal bool blocked;
         internal readonly List<int> conflicts=new List<int>();
         internal readonly List<string> names=new List<string>();
         internal UnitStorage bay;
-        readonly List<UnitDefinition> boxes=new List<UnitDefinition>();
-        readonly List<UnitCount> vehicles=new List<UnitCount>();
         internal static bool RoadEntry(UnitCount c)=>c!=null&&c.UnitType!=null&&c.UnitType.StartsWith(roadPrefix,StringComparison.Ordinal);
         internal static int RoadSeats(SavedVehicle row,MotorLayout layout,out int kit){
             kit=3;
@@ -52,11 +50,9 @@ namespace AH16N.Airborne {
             unit=item;bay=storage;cabin=Cabin.Shore;
             AirCargo.Register(cabin);
             if(item.inventory?.StoredList!=null)foreach(var entry in item.inventory.StoredList){
-                if(entry==null||entry.Count<=0)continue;
+                if(entry==null||entry.Count<=0||MissionOrder.Tagged(entry))continue;
                 var p=AirCargo.Get(entry.UnitType);
-                if(p==null||p.cabin!=cabin){vehicles.Add(entry);continue;}
-                if(count!=0)custom=true;
-                count+=p.count*entry.Count;kit=(int)p.detail+(p.armed?3:0);
+                if(p!=null&&p.cabin==cabin)count+=p.count*entry.Count;
             }
         }
         EditorLoad(SavedAircraft air,Aircraft plane,Cabin hold){
@@ -85,52 +81,24 @@ namespace AH16N.Airborne {
                 }else if(saved is SavedCargoMount m){
                     foreach(string name in m.Cargo){
                         var p=AirCargo.Get(name);
-                        if(p!=null&&p.cabin==hold){count=p.count;kit=(int)p.detail+(p.armed?3:0);}
-                        else if(Encyclopedia.Lookup.TryGetValue(name,out var def)&&def)boxes.Add(def);
-                        else blocked=true;
+                        if(p!=null&&p.cabin==hold)count=p.count;
+                        else if(!Encyclopedia.Lookup.TryGetValue(name,out var def)||!def)blocked=true;
                     }
                 }else if(!(saved is SavedEmptyMount)&&!(saved is SavedWeaponMount))blocked=true;
                 return;
             }
         }
-        internal bool Allows(int seats,int option){
-            if(seats==0)return true;
-            if(blocked||option<0||option>=6)return false;
-            if(layout!=null)return seats==layout.count||seats==4&&layout.count==8;
-            if(owl)return seats==8;
-            if(bay){
-                var entry=AirCargo.At(cabin,4,(Detail)(option%3),option>=3);
-                return seats%4==0&&entry!=null&&AirCargo.Room(bay,entry.definition,vehicles)>=seats/4;
-            }
-            var plan=AirCargo.At(cabin,seats,(Detail)(option%3),option>=3);
-            return plan!=null&&AirCargo.Room(cabin.size,cabin.kg,boxes,plan,null,out _,out _);
-        }
-        internal void Set(int seats,int option){
-            if(layout!=null){
-                if(unit.inventory==null)unit.inventory=new SavedInventory();
-                var rows=unit.inventory.StoredList??(unit.inventory.StoredList=new List<UnitCount>());
-                rows.RemoveAll(RoadEntry);
-                if(seats>0)rows.Add(new UnitCount(roadPrefix+option,seats));
-                if(rows.Count==0)unit.inventory=null;
-            }else if(bay){
-                var list=unit.inventory?.StoredList;
-                if(list!=null)for(int i=list.Count-1;i>=0;i--){
-                    var name=list[i].UnitType;
-                    if(AirCargo.Get(name)?.cabin==cabin)bay.RemoveAllUnitEditor(unit,name);
-                }
-                if(seats>0)bay.AddOrRemoveUnitEditor(unit,AirCargo.At(cabin,4,(Detail)(option%3),option>=3).definition,seats/4);
-            }else{
-                var mounts=((SavedAircraft)unit).savedLoadout.Selected;
-                if(seats>0)foreach(int index in conflicts)mounts[index]=SavedMount.Empty;
-                if(owl){
-                    mounts[slot]=seats>0?(SavedMount)new SavedWeaponMount(Transport.Id):SavedMount.Empty;
-                }else{
-                    var next=new SavedCargoMount();
-                    if(seats>0)next.Cargo.Add(AirCargo.At(cabin,seats,(Detail)(option%3),option>=3).id);
-                    foreach(var box in boxes)next.Cargo.Add(box.jsonKey);
-                    mounts[slot]=next;
-                }
-            }
+        // Only ground vehicles use the seat-only inventory. Aircraft and
+        // landing craft keep their native cargo manifests as the source of truth.
+        internal bool AllowsRoad(int seats,int option)=>layout!=null&&option>=0&&option<6&&
+            (seats==0||seats==layout.count||seats==4&&layout.count==8);
+        internal void SetRoad(int seats,int option){
+            if(!AllowsRoad(seats,option))return;
+            if(unit.inventory==null)unit.inventory=new SavedInventory();
+            var rows=unit.inventory.StoredList??(unit.inventory.StoredList=new List<UnitCount>());
+            rows.RemoveAll(RoadEntry);
+            if(seats>0)rows.Add(new UnitCount(roadPrefix+option,seats));
+            if(rows.Count==0)unit.inventory=null;
         }
     }
 }

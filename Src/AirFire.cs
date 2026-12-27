@@ -125,7 +125,7 @@ namespace AH16N.Airborne {
             // Only the game sim controls motion, fusing, damage and impacts.
             V dispersion=new V(Sin(4.73f*stores.shots+seed),Cos(2.11f*stores.shots+seed),0);
             float drift=.271f+.729f*Abs(Sin(8.9371f*stores.shots-seed*4.271f));
-            V travel=dir*a.velocity+rig.kit.weapon.rotation*dispersion*(a.spread*scatter*drift);
+            V travel=dir*a.velocity+rig.kit.weapon.rotation*dispersion*(a.spread*scatter*drift*team.spreadFactor);
             if(!SafeLine(at,travel.normalized,target,dist,a))return false;
             if(!simulation)simulation=BulletSim.Create(body,a.template,null);
             if(!simulation||!stores.Use(now))return false;

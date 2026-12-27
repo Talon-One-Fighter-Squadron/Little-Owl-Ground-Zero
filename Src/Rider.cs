@@ -129,7 +129,12 @@ namespace AH16N {
             }
             return null;
         }
-        public Rider(Transform prefab,Transform parent,bool clone){
+        internal static bool IsPala(string faction)=>string.Equals(faction,"Primeva",System.StringComparison.OrdinalIgnoreCase)||
+            string.Equals(faction,"PALA",System.StringComparison.OrdinalIgnoreCase);
+        internal static bool IsPala(Unit unit)=>unit&&unit.NetworkHQ&&unit.NetworkHQ.faction&&
+            (IsPala(unit.NetworkHQ.faction.factionName)||IsPala(unit.NetworkHQ.faction.factionTag));
+        public Rider(Transform prefab,Transform parent,bool clone,bool pala=false){
+            palaKit=pala;
             props=new MaterialPropertyBlock();
             Root=clone?UnityEngine.Object.Instantiate(prefab,parent,false):prefab;
             Root.name="Owl passenger";
@@ -163,7 +168,7 @@ namespace AH16N {
                 uniform.allowOcclusionWhenDynamic=false;
                 uniform.motionVectorGenerationMode=MotionVectorGenerationMode.Camera;
                 uniform.shadowCastingMode=ShadowCastingMode.On;uniform.receiveShadows=true;
-                props.SetColor("_BaseColor",new Color(.77f,.821f,.821f,1));
+                props.SetColor("_BaseColor",pala?new Color(.50f,.473f,.512f,1):new Color(.77f,.821f,.821f,1));
                 uniform.enabled=true;
             }
             Root.gameObject.SetActive(true);
@@ -182,6 +187,11 @@ namespace AH16N {
                 coarse.SetPropertyBlock(props);
                 props.SetTexture(binding,nearPalette);
             }
+        }
+        internal void PlaceOnFloor(V local,Q rotation){
+            shelved=false;
+            actorRoot.SetLocalPositionAndRotation(local,rotation);
+            if(!actorRoot.localScale.Equals(V.one))actorRoot.localScale=V.one;
         }
         public void Place(V center,Q yaw,float scale=1){
             shelved=false;publishedCenter=center;
@@ -372,7 +382,8 @@ namespace AH16N {
                 poseP[anchor]=Upper(anchor);
             }
             Carry(in m,ref gun,ref gunRot);
-            Bone(3,gun,gunRot);
+            if(kit==null)Bone(3,gun,gunRot);
+            else BenchEquipment(gun,gunRot,ready,sling);
             for(int j=0;j<2;j++){
                 int a=4+6*j,l=a+3,k=j==0?-1:1;
                 if(!fixedLegs){

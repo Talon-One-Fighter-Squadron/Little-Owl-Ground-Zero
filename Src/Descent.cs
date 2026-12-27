@@ -125,7 +125,7 @@ namespace AH16N {
             // LAND only changes the camera. The fixed runners decide the exit.
             if(!deck)deck=air.GetComponent<FlightDeck>();
             if(!deck)return "KIT FAIL";
-            if(deck.RailsDown!=0)return Parked()?"ON FOOT":"SETTLE";
+            if(deck.RailsDown!=0||squad&&deck.BothSupported)return Parked()?"ON FOOT":"SETTLE";
             if(nearSurface)return "SETTLE";
             return "READY";
         }
@@ -169,6 +169,10 @@ namespace AH16N {
         }
         internal void Request(){
             if(active||stowing||PickingUp||!Active||air.disabled||Time.time<lockout||team.ammo<=0)return;
+            if(GameManager.gameState==GameState.SinglePlayer&&!enlisted){
+                JoinFlight();
+                if(!enlisted){Deny("FORMING");return;}
+            }
             PilotRequest();
             var reason=Condition();
             bool parked=reason=="ON FOOT";
@@ -197,6 +201,7 @@ namespace AH16N {
                 air.ModifyCaptureStrength(-Convert.ToSingle(strength.GetValue(team)));passive.SetValue(team,false);
             }
             foreach(var trip in trips)if(trip!=null)trip.passenger=roster[trip.index];
+            if(squad)BriefOwl();
             ArmAfterDeparture(parked);
             group=new Perimeter{radio=radio,carrier=this};active=true;hauling=cut=landedDuringDrop=false;
             foreach(var trip in trips)if(trip!=null)group.Reserve(trip.index,trip.destination);
@@ -229,6 +234,12 @@ namespace AH16N {
         }
         static bool PlaceGuard(Aircraft source,Perimeter detail,Trip t,V ground,Q turn,Rider person,bool recovering,bool fatal){
             if(!source||!source.IsServer)return false;
+            var passenger=t.passenger;
+            if(passenger?.member!=null){
+                if(!passenger.member.StepFromOwl(source,passenger,ground,turn,t.destination,fatal))return false;
+                if(!fatal)detail.placed++;
+                return true;
+            }
             var definition=Encyclopedia.Lookup[GuardId];
             var u=Spawner.i.SpawnUnit(definition,ground+V.up*.645f,turn,V.zero,source,source.Player) as Container;
             if(!u)return false;
@@ -271,7 +282,7 @@ namespace AH16N {
         bool Touch(Trip t,V ground,Q turn){
             if(!team||!air)return false;
             if(air.IsServer&&!PlaceGuard(air,group,t,ground,turn,riders[t.index],false,false))return false;
-            Debit(t.index);phase[t.index]=4;delivered++;
+            Debit(t.index,t.passenger?.member!=null);phase[t.index]=4;delivered++;
             return true;
         }
         void Loose(Trip trip,Q heading){
@@ -280,6 +291,7 @@ namespace AH16N {
             if(person==null||!person.Root)return;
             var source=air;
             var section=group;
+            var fallingMember=trip.passenger?.member;
             V start=person.Root.position;
             V velocity=air&&air.rb?V.ClampMagnitude(air.rb.linearVelocity,12):V.zero;
             velocity.y=Clamp(velocity.y-3.65f,-8.42f,-1.18f);
@@ -306,9 +318,15 @@ namespace AH16N {
                         if(source&&source.IsServer&&!drowned)
                             back=PlaceGuard(source,section,trip,contact,heading,r,true,fatal);
                         else if(drowned&&r.Root)UnityEngine.Object.Destroy(r.Root.gameObject,.5f);
-                        if(back&&r.Root)UnityEngine.Object.Destroy(r.Root.gameObject);
+                            if(back&&r.Root&&trip.passenger?.member==null)UnityEngine.Object.Destroy(r.Root.gameObject);
                         LittleOwl.Log.LogInfo("Rope impact, seat "+seat+" at "+speed.ToString("F2")+" m/s, "+(back?"recover":"lost"));
                     }finally{
+                    // A detached rope can finish after the seat has been
+                    // filled again. Retire only its original passenger.
+                    if(!back&&fallingMember!=null&&squad&&squad.seats[seat]==fallingMember){
+                        LoseOwl(seat);
+                        if(!drowned&&r.Root)UnityEngine.Object.Destroy(r.Root.gameObject);
+                    }
                         section.falling=Max(0,section.falling-1);
                         section.CheckFormation();
                     }

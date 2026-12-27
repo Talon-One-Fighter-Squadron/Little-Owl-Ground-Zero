@@ -19,6 +19,7 @@ namespace AH16N.Airborne {
             bootB=Q.Inverse(t.rotation)*rightBoot.facing;
             leadKnee=swing==0?(firstPlant.z<secondPlant.z?-1:1):swing;
             climbSpan=.574f+Clamp01((deck.edge.y-where.y)/.61f)*.489f+.042f*Sin(seed);
+            if(deck.cabin.HeloRamp)climbSpan*=.91f;
             Retire();
             SetSeat(deck,place);
             rig.Root.SetParent(deck.transform,true);

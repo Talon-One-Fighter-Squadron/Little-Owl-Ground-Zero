@@ -107,6 +107,7 @@ namespace AH16N.Airborne {
             for(int i=0;i<ranks.Count;i++){
                 var team=ranks[i].seats[0].team;
                 var goal=new Goal{field=field,fixedPoint=!field,marker=(land+inward*(65+(i/4)*13)+hull.right*((i%4-1.5f)*8)).ToGlobalPosition()};
+                MissionOrder.Brief(team,ship.SavedUnit);
                 bool automatic=!team.assigned;
                 team.BeginOrder(Instruction.Dispatch,null,automatic?goal:team.landing);
                 if(automatic&&ranks.Count>1&&field&&field.center)

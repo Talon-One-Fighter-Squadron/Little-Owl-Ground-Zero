@@ -326,6 +326,6 @@ namespace AH16N {
 namespace AH16N.Airborne {
     internal sealed partial class Flight {
         internal Rider.PosePass fieldSolves;
-        void OnDestroy(){icons.Release();fieldSolves?.Dispose();}
+        void OnDestroy(){ReleaseFootOrders();icons.Release();fieldSolves?.Dispose();}
     }
 }

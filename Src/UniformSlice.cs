@@ -44,6 +44,10 @@ namespace AH16N {
             var slice=sharedUniform;
             if(slice==null||slice.failed){pendingUniform=null;return false;}
             if(!slice.ready)return false;
+            if(palaKit&&slice.dye!=null){
+                var cloth=slice.dye.Fabric(props.GetTexture(uniforms[0]));
+                if(cloth)props.SetTexture(uniforms[0],cloth);
+            }
             // MeshRenderer would draw a single submesh three times if the
             // original array of three materials were left in place.
             pendingUniform.sharedMesh=slice.mesh;
@@ -84,6 +88,7 @@ namespace AH16N {
         // asynchronously, without modifying the asset or saving any of it.
         // Until both requests complete, every rider uses the original renderer.
         sealed class UniformSlice {
+            internal PalaDye dye;
             const int Vertices=6354,Indices=7086*3;
             internal readonly Mesh source;
             internal readonly Texture2D map;
@@ -195,6 +200,8 @@ namespace AH16N {
                     if(!outline){outline=mid;mid=null;distantWeights=midWeights;midWeights=null;}
                 }
                 catch(Exception ex){LittleOwl.Log.LogWarning("Keeping full uniforms at distance: "+ex.Message);}
+                try{dye=new PalaDye(mesh,weights);}
+                catch(Exception ex){LittleOwl.Log.LogWarning("Uniform shoulder detail unavailable: "+ex.Message);}
                 weights.Apply(false,true);
                 mesh.UploadMeshData(true);
                 CloseBuffers();
@@ -213,6 +220,7 @@ namespace AH16N {
                 failed=true;ready=false;
                 CloseBuffers();
                 if(allocated){data.Dispose();allocated=false;}
+                dye?.Release();dye=null;
                 if(mesh)U.Destroy(mesh);
                 if(outline)U.Destroy(outline);if(mid)U.Destroy(mid);if(midWeights)U.Destroy(midWeights);
                 if(weights)U.Destroy(weights);if(distantWeights)U.Destroy(distantWeights);

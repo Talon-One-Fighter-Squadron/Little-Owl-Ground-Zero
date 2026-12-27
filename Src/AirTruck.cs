@@ -63,12 +63,37 @@ namespace AH16N.Airborne {
     internal sealed partial class Truck {
         internal readonly GroundVehicle mount;
         internal readonly Transform root;
-        internal readonly Team[] row=new Team[2];
+        // Passenger groups and physical seats have independent lifetimes. Two
+        // groups cover a normal full load. Grow only for mixed survivors.
+        internal Team[] row=new Team[2];
+        int EmptyGroup(){
+            for(int n=0;n<row.Length;n++)if(row[n]==null)return n;
+            int old=row.Length;
+            // A casualty can free a seat before the manifest's next sweep.
+            // Do not overrun the bounded group list in that short interval.
+            if(old>=8)return -1;
+            System.Array.Resize(ref row,Min(8,old*2));
+            return old;
+        }
+        int Reserved(out int mask){
+            mask=0;int count=0;
+            foreach(var group in row)if(group!=null)foreach(var p in group.members){
+                if(p==null||p.state==State.Gone||p.van!=this)continue;
+                count++;
+                mask|=1<<(p.baySeat+(Tray?4*p.bedSide:0));
+            }
+            return count;
+        }
+        int Vacancies=>Max(0,layout.count-Reserved(out _));
+        static int CountBits(int mask){
+            int n=0;while(mask!=0){mask&=mask-1;n++;}return n;
+        }
         readonly Collider[] panels;
         readonly FactionHQ side;
         readonly bool longBed;
         readonly float floor,front;
         internal int boarded;
+        SeatSupply supplies;
         internal float mass;
         internal V lean;
         V lastVelocity;
@@ -146,7 +171,23 @@ namespace AH16N.Airborne {
             return true;
         }
         Goal destination;
-        Team priorExit;
+        Team[] waitingExit;
+        void NoteExit(Team team,float now){
+            if(team.onward.field)foreach(var other in row){
+                if(other==null||!other.dismount||other.onward.field!=team.onward.field)continue;
+                if(waitingExit==null)waitingExit=new Team[8];
+                for(int k=0;k<waitingExit.Length;k++)if(waitingExit[k]==null){
+                    waitingExit[k]=team;team.releaseBarrier=now+18;break;
+                }
+                return;
+            }
+            if(waitingExit==null)return;
+            for(int k=0;k<waitingExit.Length;k++){
+                var prior=waitingExit[k];if(prior==null)continue;
+                if(prior.releaseBarrier>0){prior.regroupAt=0;prior.releaseBarrier=0;}
+                waitingExit[k]=null;
+            }
+        }
         GlobalPosition motorGoal,priorOrder;
         readonly PathfindingAgent driver;
         static readonly System.Reflection.FieldInfo navigation=HarmonyLib.AccessTools.Field(typeof(GroundVehicle),"pathfinder");
@@ -175,7 +216,7 @@ namespace AH16N.Airborne {
 
         // Check the actual stopped vehicle, before opening or replacing its
         // hatch. Suspension, road camber and nearby banks affect the step.
-        internal static bool CanReceive(GroundVehicle v,MotorLayout fit,int rows){
+        internal static bool CanReceive(GroundVehicle v,MotorLayout fit,int passengers){
             var test=new Truck(v,fit);
             if(fit.Inside)return test.DockSpace();
             if(test.Rail){
@@ -183,11 +224,8 @@ namespace AH16N.Airborne {
                 return true;
             }
             if(!test.Tray||!test.ClearTop())return false;
-            for(int r=0;r<2;r++){
-                int k=0;
-                while(k<4&&test.Room(r,k,out _))k++;
-                if(k==4&&--rows==0)return true;
-            }
+            for(int r=0;r<2;r++)for(int k=0;k<4;k++)
+                if(test.Room(r,k,out _)&&--passengers==0)return true;
             return false;
         }
 
@@ -220,37 +258,47 @@ namespace AH16N.Airborne {
         internal bool Reserve(Team g,int preferred){
             if(Trip||layout==null)return false;
             if(!Tray)return StartTransit(g);
-            if(!ClearTop())return false;
+            int demand=g.LiveSeats();
+            int space=layout.count-Reserved(out int used);
+            if(space<=0||demand<=0||!ClearTop())return false;
+            // Keep a group on its nearest clear side when possible. Only
+            // straddle the bed if neither side alone fits the survivors.
+            int open=0;
             for(int j=0;j<2;j++){
-                int r=preferred^j;
-                if(row[r]!=null)continue;
-                bool good=true;
-                for(int k=0;k<4;k++)if(!Room(r,k,out _)){good=false;break;}
-                if(!good)continue;
-                row[r]=g;g.truck=this;g.bench=r;g.dismount=false;g.onward=default;
-                g.BeginOrder(Instruction.Ride,null,default);
-                float far=0;
-                int used=0;
-                foreach(var p in g.members){
-                    if(p==null||p.state==State.Gone)continue;
-                    var at=root.InverseTransformPoint(p.point);
-                    int place=0;float best=1e8f;
-                    for(int k=0;k<4;k++){
-                        if((used&(1<<k))!=0)continue;
-                        float d=Abs(at.z-Edge(r,k).z);
-                        if(d<best){place=k;best=d;}
-                    }
-                    used|=1<<place;
-                    p.van=this;p.baySeat=place;p.arrange=p.checkQueue=-1;p.ResetLane();
-                    far=Max(far,at.magnitude);
+                int side=preferred^j,available=0;
+                for(int k=0;k<4;k++){
+                    int flag=1<<(4*side+k);
+                    if((used&flag)==0&&Room(side,k,out _))available|=flag;
                 }
-                g.roadDeadline=Time.time+Min(250,55+far*.84f);
-                if(!mount.GetHoldPosition()){
-                    mount.SetHoldPosition(true,true);locked=true;
-                }
-                check=0;return true;
+                if(CountBits(available)>=Min(demand,space)){open=available;break;}
+                open|=available;
             }
-            return false;
+            if(CountBits(open)<Min(demand,space))return false;
+            int placeInList=EmptyGroup();
+            if(placeInList<0||!g.SplitForSeats(space))return false;
+            row[placeInList]=g;g.truck=this;g.dismount=false;g.onward=default;
+            g.BeginOrder(Instruction.Ride,null,default);
+            float far=0;bool first=true;
+            foreach(var p in g.members){
+                if(p==null||p.state==State.Gone)continue;
+                var at=root.InverseTransformPoint(p.point);
+                int place=0;float best=float.MaxValue;
+                for(int k=0;k<8;k++){
+                    if((open&(1<<k))==0)continue;
+                    float d=(at-Edge(k/4,k%4)).sqrMagnitude;
+                    if(d<best){place=k;best=d;}
+                }
+                open&=~(1<<place);
+                p.van=this;p.bedSide=place/4;p.baySeat=place%4;
+                if(first){g.bench=p.bedSide;first=false;}
+                p.arrange=p.checkQueue=-1;p.ResetLane();
+                far=Max(far,at.magnitude);
+            }
+            g.roadDeadline=Time.time+Min(250,55+far*.84f);
+            if(!mount.GetHoldPosition()){
+                mount.SetHoldPosition(true,true);locked=true;
+            }
+            check=0;return true;
         }
         void QueueTray(Team g){
             // Swap only unclaimed foot positions. A pair approaching around
@@ -259,12 +307,12 @@ namespace AH16N.Airborne {
                 var a=g.members[i];
                 if(a==null||a.van!=this||a.state!=State.Field)continue;
                 V p=root.InverseTransformPoint(a.point);
-                if(p.x*SignX(g.bench)<1.3f||p.sqrMagnitude>81f)continue;
+                if(p.x*SignX(a.bedSide)<1.3f||p.sqrMagnitude>81f)continue;
                 for(int j=i+1;j<4;j++){
                     var b=g.members[j];
                     if(b==null||b.van!=this||b.state!=State.Field)continue;
                     V q=root.InverseTransformPoint(b.point);
-                    if(q.x*SignX(g.bench)<1.3f||q.sqrMagnitude>81f||
+                    if(b.bedSide!=a.bedSide||q.x*SignX(b.bedSide)<1.3f||q.sqrMagnitude>81f||
                         (a.baySeat<b.baySeat?p.z-q.z:q.z-p.z)>-.23f)continue;
                     int slot=a.baySeat;a.baySeat=b.baySeat;b.baySeat=slot;
                     a.arrange=b.arrange=a.checkQueue=b.checkQueue=0;
@@ -280,9 +328,11 @@ namespace AH16N.Airborne {
             p.SeatMap(board);
             if(mount&&mount.rb)mount.rb.mass=Max(1,mount.rb.mass+kg);
             mass+=kg;boarded+=board?1:-1;
+            if(boarded<=0)supplies=default;
+            else supplies.Changed(board?p:null);
         }
         internal void Reset(){
-            for(int r=0;r<2;r++){
+            for(int r=0;r<row.Length;r++){
                 var g=row[r];if(g==null)continue;
                 foreach(var p in g.members)if(p!=null&&p.van==this){Contact(p,false);p.van=null;}
                 row[r]=null;g.truck=null;
@@ -293,8 +343,9 @@ namespace AH16N.Airborne {
 
         readonly Transform[] rails=new Transform[2];
         void Steps(){
+            Reserved(out int seats);
             for(int r=0;r<2;r++){
-                if(row[r]==null){
+                if((seats&(15<<(4*r)))==0){
                     if(rails[r])Object.Destroy(rails[r].gameObject);
                     rails[r]=null;
                 }else if(!rails[r]){
@@ -325,10 +376,10 @@ namespace AH16N.Airborne {
             if(!plan.field&&!plan.fixedPoint)return false;
             if(plan.field&&plan.field.CurrentHQ!=side)plan.contested=true;
             if(after.task!=Directive.None){
-                for(int r=0;r<2;r++)if(row[r]!=null&&!row[r].OnRoad){Follow(plan,Time.time);return true;}
+                for(int r=0;r<row.Length;r++)if(row[r]!=null&&!row[r].OnRoad){Follow(plan,Time.time);return true;}
             }
             if(!who.OnRoad)return false;
-            for(int r=0;r<2;r++)if(row[r]!=null&&!row[r].OnRoad)return false;
+            for(int r=0;r<row.Length;r++)if(row[r]!=null&&!row[r].OnRoad)return false;
             var f=Flight.action;
             float radius=plan.task==Directive.Attack&&!plan.field?55f:6.5f;
             float zone=plan.field&&plan.field.SavedAirbase!=null?plan.field.SavedAirbase.CaptureRange:0;
@@ -388,8 +439,9 @@ namespace AH16N.Airborne {
                     if(p==null||p.van!=this)continue;
                     if(p.state==State.Field){CancelFoot(p);continue;}
                     // Give each pair time to clear the rail before the next moves.
-                    int phase=(p.baySeat*3+g.bench*2)&3;
-                    p.roadRelease=Max(p.roadRelease,at+.242f*phase+.098f*g.bench+.095f*Abs(Sin(p.seed)));
+                    int lane=Tray?p.bedSide:p.baySeat/4;
+                    int phase=(p.baySeat*3+lane*2)&3;
+                    p.roadRelease=Max(p.roadRelease,at+.242f*phase+.098f*lane+.095f*Abs(Sin(p.seed)));
                 }
             }
             g.dismount=true;g.onward=plan;
@@ -407,7 +459,7 @@ namespace AH16N.Airborne {
             if(now-next.roadRelease<2.4f||now<nextApron)return;
             nextApron=now+.55f;
             V lateral=V.Cross(V.up,away);
-            for(int j=0;j<2;j++){
+            for(int j=0;j<row.Length;j++){
                 var g=row[j];
                 if(g==null||!g.dismount)continue;
                 foreach(var p in g.members){
@@ -434,8 +486,8 @@ namespace AH16N.Airborne {
             if(now-p.roadRelease<(p.benchMoves==0?3.12f:.085f)||now<p.checkBench||p.benchMoves>=3)return false;
             p.checkBench=now+.62f;
             int full=0;
-            foreach(var m in g.members){
-                if(m==null||m.van!=this||m==p||m.state==State.Gone)continue;
+            foreach(var group in row)if(group!=null)foreach(var m in group.members){
+                if(m==null||m.van!=this||m.bedSide!=r||m==p||m.state==State.Gone)continue;
                 if(m.slidingTo!=0||m.state!=State.Road)return false;
                 full|=1<<m.baySeat;
             }
@@ -473,11 +525,11 @@ namespace AH16N.Airborne {
         }
         bool Unloadable(){
             if(door!=null)return !door.Failed&&DockSpace();
-            for(int r=0;r<2;r++){
+            for(int r=0;r<row.Length;r++){
                 var g=row[r];if(g==null)continue;
                 foreach(var p in g.members){
                     if(p==null||p.van!=this||p.state!=State.Road)continue;
-                    if(Tray&&!DropFromBed(p,r,out _)||Rail&&!RailExit(p,out _))return false;
+                    if(Tray&&!DropFromBed(p,p.bedSide,out _)||Rail&&!RailExit(p,out _))return false;
                 }
             }
             return true;
@@ -485,7 +537,7 @@ namespace AH16N.Airborne {
         bool SeekShoulder(bool stoppedOnSlope=false,bool walkIn=false){
             if(shiftCount>=(door!=null||Tray?3:2)||door!=null&&(!door.Closed||door.Failed)||!stoppedOnSlope&&!mount.GetHoldPosition()||
                 driver!=null&&driver.IsOnBridge()||boarded<1)return false;
-            for(int r=0;r<2;r++)if(row[r]!=null&&!row[r].OnRoad)return false;
+            for(int r=0;r<row.Length;r++)if(row[r]!=null&&!row[r].OnRoad)return false;
             var at=root.position;
             V axis=Flat(root.forward).normalized;
             var mark=destination.At;
@@ -619,7 +671,7 @@ namespace AH16N.Airborne {
                     }else if(shiftCount<2&&SeekShoulder(true,true))return;
                 }
                 advancing=false;braking=-1;
-                for(int r=0;r<2;r++)if(row[r]!=null)Unload(row[r],destination);
+                for(int r=0;r<row.Length;r++)if(row[r]!=null)Unload(row[r],destination);
             }
         }
         internal bool Tick(float now,float dt){
@@ -634,6 +686,7 @@ namespace AH16N.Airborne {
                 check=now+.123f;
             }
             bool atRest=!dead&&!v.IsSlung()&&Still(v);
+            if(supplies.needed)supplies.Tick(now,v,null,this,atRest&&boarded>0&&!driving);
             // A loaded flatbed can settle just outside the pickup grade on
             // one axle. Only accept it on the final approach after the wheel
             // speed and angular motion have settled, with both sides clear.
@@ -644,7 +697,7 @@ namespace AH16N.Airborne {
             if(!atRest)stillSince=-1;else if(stillSince<0)stillSince=now;
             if(!dead){LeaveWhenLoaded(now,atRest);CheckOrders(now,atRest);}
             bool any=false;
-            for(int r=0;r<2;r++){
+            for(int r=0;r<row.Length;r++){
                 var g=row[r];if(g==null)continue;
                 if(atRest&&Tray&&!g.dismount)QueueTray(g);
                 bool occupants=false;
@@ -671,13 +724,13 @@ namespace AH16N.Airborne {
                     if(!atRest||now-stillSince<.23f)continue;
                     if(p.state==State.Field&&p.FreeBoardingLane(now))continue;
                     if(!Tray){Transit(p,g,now);continue;}
-                    if(p.state==State.Field&&Room(r,p.baySeat,out V at)){
+                    if(p.state==State.Field&&Room(p.bedSide,p.baySeat,out V at)){
                         p.ApproachTruck(at,now);
                     }else if(p.state==State.Road&&g.dismount&&now>=p.roadRelease){
                         if(p.slidingTo!=0)continue;
-                        if(DropFromBed(p,r,out V exit))p.GetOff(exit,now);
-                        else if(AlongBench(p,g,r,now))continue;
-                        else if(Room(r,p.baySeat,out var step,.35f))ClearApron(p,step,SignX(r)*Flat(root.right).normalized);
+                        if(DropFromBed(p,p.bedSide,out V exit))p.GetOff(exit,now);
+                        else if(AlongBench(p,g,p.bedSide,now))continue;
+                        else if(Room(p.bedSide,p.baySeat,out var step,.35f))ClearApron(p,step,SignX(p.bedSide)*Flat(root.right).normalized);
                     }
                 }
                 if(occupants)any=true;
@@ -692,19 +745,10 @@ namespace AH16N.Airborne {
                                 }
                                 BackUp(g,g.onward);
                             }
-                        if(g.onward.field&&row[1-r]!=null&&row[1-r].dismount&&row[1-r].onward.field==g.onward.field){
-                            priorExit=g;g.releaseBarrier=now+18;
-                        }
                     }
                     else g.BeginOrder(Instruction.Hold,null,default);
+                    NoteExit(g,now);
                     g.onward=default;
-                    if(priorExit!=null&&priorExit!=g){
-                        if(priorExit.releaseBarrier>0){
-                            priorExit.regroupAt=0;
-                            priorExit.releaseBarrier=0;
-                        }
-                        priorExit=null;
-                    }
                 }
             }
             if(any&&Tray)Steps();

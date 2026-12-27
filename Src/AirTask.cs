@@ -4,7 +4,7 @@ using static UnityEngine.Mathf;
 using static AH16N.Airborne.Person;
 
 namespace AH16N.Airborne {
-    internal enum Directive:byte { None,Move,Attack,Defend,Hold,Pickup,Embark,Fire }
+    internal enum Directive:byte { None,Move,Attack,Defend,Hold,Pickup,Embark,Fire,Capture }
     internal sealed partial class Team {
         internal Goal landing;
         internal bool assigned;
@@ -43,10 +43,25 @@ namespace AH16N.Airborne {
             assigned=false;
             return Send(plan.task==Directive.Hold?Instruction.Hold:Instruction.Advance,null,plan);
         }
+        float resolveEnemyAt;
         internal void RefreshAttack(float now){
             // A clicked track is a last known position. Only fresh observations
             // by this team can move the attack point after the command.
             if(goal.field)return;
+            // An editor attack point is valid without a tracked object. If a
+            // named section loses its lead, keep the order on its survivors.
+            // Losing the whole target leaves the last known area to secure.
+            if(goal.areaAttack&&(!goal.target||goal.target.disabled||goal.target.NetworkHQ==faction)){
+                if(goal.missionTarget!=null){
+                    if(now<resolveEnemyAt)return;
+                    var next=MissionOrder.FindEnemy(goal.missionTarget,faction);
+                    if(next){goal.target=next;resolveEnemyAt=-1;}
+                    else if(resolveEnemyAt<0){
+                        goal.target=null;goal.missionTarget=null;goal.task=Directive.Defend;arrivedAt=0;
+                    }else resolveEnemyAt=now+1.25f;
+                }
+                return;
+            }
             if(!goal.target||goal.target.disabled||goal.target.NetworkHQ==faction){
                 BeginOrder(Instruction.Hold,null,default);
                 return;

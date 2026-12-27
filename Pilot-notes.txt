@@ -74,6 +74,12 @@ nearest accessible side. The cabin must be clear of troops. No need
 to fire the hoist. Wait for the rescue confirmation before lifting off.
 
 SQUAD EXTRACTION
+In single-player, use INF, select the friendly troops, choose PICKUP
+and click the landed Owl. Check the headcount before taking off.
+Other Ground Zero teams can share spare seats. The two rear seats
+can provide airborne missile defense if Stinger operators occupy them.
+An empty launcher or a rifleman cannot fire a missile.
+
 If you deploy on foot at a base, you can stay parked nearby.
 When your side captures the base, survivors within pickup range
 return automatically. Wait for ABOARD before you lift off.
@@ -237,14 +243,14 @@ Check terrain and clearance alongside the aircraft before dropping.
 
 Transport
 
-Select Transport or choose Infantry Squad in Cabin. Six soldiers
+Select Transport or choose 8 INF · Ground Zero in Cabin. Six soldiers
 sit outside and two ride in the cabin, including one in the
 observer's position. The benches take the place of the outboard
 stores. You can fit a GAU-19 under Left inboard, Right inboard or
 both. Each has 400 rounds. Check takeoff mass before adding fuel.
 Switch to FLIGHT and use Fire Guns to fire while SQUAD is selected.
 
-The two rear gunners carry FIM-92 Stingers with two rounds each.
+The original two rear gunners carry FIM-92 Stingers with two rounds each.
 Their launchers use the game's IRM-S2 both aboard and on foot.
 In flight each watches their own side for tracked hostile aircraft
 within 2 nautical miles. They need a clear path past the rotor and
@@ -257,7 +263,7 @@ in a crash. Check the head count before your next deployment.
 Select the squad and use the normal Fire command. Allow space on
 both sides of the helicopter over clear, dry, solid ground.
 
-On the ground, wait for ON FOOT and press Fire. Keep both skids
+On the ground, wait for DISMOUNT and press Fire. Keep both skids
 planted and hold still. Six soldiers step off the side benches,
 followed by the two cabin passengers. The ropes stay stowed.
 If you lift off partway through, soldiers still aboard can deploy

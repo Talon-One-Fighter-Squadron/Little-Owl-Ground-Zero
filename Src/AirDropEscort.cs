@@ -15,7 +15,7 @@ namespace AH16N.Airborne {
         static void LinkVehicle(GroundVehicle car,Unit source,bool ramp){
             if(!Ready||!Flight.action||!(source is Aircraft plane)||!DropEscort.Armed(car))return;
             var deck=Deck.Releasing(plane,car);
-            if(deck)deck.AttachEscort(car,ramp);
+            if(deck&&!deck.mapBoarding)deck.AttachEscort(car,ramp);
         }
         internal static bool Releasing(UnitCargo bay,GroundVehicle car){
             var load=rolling(bay);

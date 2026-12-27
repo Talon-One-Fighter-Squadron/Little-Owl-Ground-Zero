@@ -32,8 +32,8 @@ namespace AH16N.Airborne {
             }
             return false;
         }
-        internal bool DirectVehicle(GroundVehicle car,FactionHQ side,Goal plan,int index){
-            if(!AvailableCar(car,side)||!AirCargo.Ready||!GameManager.GetLocalHQ(out var local)||local!=side)return false;
+        internal bool DirectVehicle(GroundVehicle car,FactionHQ side,Goal plan,int index,bool mission=false){
+            if(!AvailableCar(car,side)||!AirCargo.Ready||!mission&&(!GameManager.GetLocalHQ(out var local)||local!=side))return false;
             bool focus=plan.priority,park=focus||plan.task==Directive.Hold;
             if(focus&&(!plan.target||plan.target.disabled||plan.target.NetworkHQ==side||!HasTurret(car)))return false;
             var driver=Truck.DriverOf(car);
@@ -53,7 +53,7 @@ namespace AH16N.Airborne {
                 float zone=plan.field&&plan.field.SavedAirbase!=null?plan.field.SavedAirbase.CaptureRange:0;
                 float radius=plan.target?56:zone>1?Min(zone*.63f,60):7;
                 if(!routes.Approach(from,aim,radius,zone,out var to,out bool onFoot)||onFoot)return false;
-                car.UnitCommand.SetDestination(to.ToGlobalPosition(),true);
+                car.UnitCommand.SetDestination(to.ToGlobalPosition(),!mission);
                 if(car.GetHoldPosition()||Flat(to-car.GetDestination().ToLocalPosition()).sqrMagnitude>90*90)return false;
             }
             for(int i=directions.Count-1;i>=0;i--)if(directions[i].car==car)directions.RemoveAt(i);

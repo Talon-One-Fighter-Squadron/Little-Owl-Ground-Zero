@@ -7,6 +7,11 @@ using static UnityEngine.Mathf;
 namespace AH16N.Airborne {
     internal sealed partial class Person {
         internal Chute chute;
+        internal bool nearRamp;
+        void ClearDoorView(){
+            if(!nearRamp)return;
+            nearRamp=false;rig.InWorld();
+        }
         internal V velocity,wind;
         internal GlobalPosition hip;
         internal Q launchAttitude;
@@ -43,6 +48,7 @@ namespace AH16N.Airborne {
             evaluate=hip.y-groundY<10?.067f:.173f;
         }
         void Falling(float now,float dt){
+            if(nearRamp&&time>=.85f)ClearDoorView();
             evaluate-=dt;
             if(evaluate<=0)AirPrediction();
             above=hip.y-groundY;

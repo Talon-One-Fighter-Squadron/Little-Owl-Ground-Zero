@@ -68,7 +68,7 @@ namespace AH16N {
                 hoist=winch;
                 bool dry=rounds<1;
                 var section=name=="SQUAD"?a.GetComponent<Transport>():null;
-                status=winch&&winch.Equipped?winch.Status:section&&section.Active?section.Status:dry?"EMPTY":safe?"SAFE":station.Cargo?"LOAD":"ARMED";
+                status=winch&&winch.Equipped?winch.Status:section&&section.Active?(section.Status=="ON FOOT"?"DISMOUNT":section.Status):dry?"EMPTY":safe?"SAFE":station.Cargo?"LOAD":"ARMED";
                 warning=safe||dry;
                 if(!warning&&name=="APKWS"&&a.TryGetComponent<OwlLaser>(out var laser)){
                     int n=laser.ReadyCount;
@@ -182,7 +182,7 @@ namespace AH16N {
                 if(note=="TOO HIGH"){
                     plot.Mid(240,336,note,cue,21);
                     plot.Mid(240,359,section.DescentReadout(),cue,18);
-                }else plot.Mid(240,348,note,cue,26);
+                }else plot.Mid(240,348,note=="ON FOOT"?"DISMOUNT":note,cue,26);
                 for(int side=0;side<2;side++){
                     int x=side==0?12:366;
                     plot.Mid(x+49,314,side==0?"PORT":"STBD",ice,18);

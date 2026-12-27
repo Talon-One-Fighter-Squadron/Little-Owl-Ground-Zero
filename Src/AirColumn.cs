@@ -4,7 +4,8 @@ using static UnityEngine.Mathf;
 namespace AH16N.Airborne {
     internal sealed partial class ConsolePage {
         void Column(){
-            Write(root,"INFANTRY",6,7,196,31,21,lit);
+            Write(root,"INFANTRY",6,7,105,31,19,lit);
+            AirSwitch(119,2,82);
             counts=Write(root,"",6,39,196,44,16,normal);
             Tint(At("Stroke",root,7,89,194,1),line);
             for(int i=0;i<lines;i++){
@@ -34,7 +35,7 @@ namespace AH16N.Airborne {
             hint.textWrappingMode=TextWrappingModes.Normal;
             Choices();
             Tint(At("Stroke",root,7,868,194,1),line);
-            Write(root,"SHIFT  ADD   ALT  PAN\nRIGHT CLICK  CANCEL",6,879,196,60,15,weak);
+            Write(root,"SHIFT ADD · RMB DRAG PAN\nRIGHT CLICK  CANCEL",6,879,196,60,13,weak);
         }
     }
 }

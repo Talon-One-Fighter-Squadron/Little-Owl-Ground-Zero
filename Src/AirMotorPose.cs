@@ -98,6 +98,7 @@ namespace AH16N.Airborne {
             var rest=SeatedPose(now,V.ClampMagnitude(sway*.36f,1.88f));
             rest.footL.y=rest.footR.y=.103f-hip.y;
             if(state==State.Road){
+                if(rig.tubeStyle>=0)rig.CabinRack(layout,baySeat,hip,chairs,0,true);
                 RoadPose(threshold,frame,hip,chairs,ref rest);
                 return;
             }
@@ -199,6 +200,7 @@ namespace AH16N.Airborne {
             Once(1,time>.142f,climb?Noise.Cloth:Noise.Buckle1,.244f);
             Once(2,z>(climb?.346f:-1)&&z<(climb?1:.642f),Noise.Deck2,.24f);
             Once(4,time>=duration-.167f,climb?Noise.Buckle0:Noise.Touch,.30f);
+            if(rig.tubeStyle>=0)rig.CabinRack(layout,baySeat,shifted,face,pos.y,false);
             RoadPose(threshold,frame,shifted,face,ref pose);
             if(time<duration)return;
             if(climb){state=State.Road;time=0;roadRelease=now+.33f;}

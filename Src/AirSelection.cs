@@ -144,7 +144,7 @@ namespace AH16N.Airborne {
                 if(p.friendly&&d<=blue){vehicle=true;blue=d;}
                 if(p.hostile&&d<=red){enemy=true;red=d;}
             }
-            if(!add&&Any&&enemy&&red<badge&&(!vehicle||red<blue)){
+            if(!airPage&&!add&&Any&&enemy&&red<badge&&(!vehicle||red<blue)){
                 pending=Directive.Fire;
                 Click(pixel,false);
                 return true;

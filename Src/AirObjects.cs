@@ -65,7 +65,10 @@ namespace AH16N.Airborne {
                 }
             }
             MakeEquipment();
-            foreach(var levels in shapes.Values)foreach(var item in levels)if(item)item.UploadMeshData(true);
+            foreach(var part in shapes){
+                bool retain=part.Key=="CabinTunnel"||part.Key=="ScoutWell"||part.Key=="Seat";
+                foreach(var item in part.Value)if(item)item.UploadMeshData(!retain);
+            }
             store=new GameObject("Airborne / resident equipment").transform;
             store.gameObject.SetActive(false);
         }

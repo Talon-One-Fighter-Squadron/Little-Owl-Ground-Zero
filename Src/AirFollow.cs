@@ -64,9 +64,9 @@ namespace AH16N.Airborne {
             var plan=new Goal{field=next,task=Directive.Attack,marker=next.center.position.ToGlobalPosition(),contested=true};
             // A player's aircraft is never assigned a flight or release command.
             // Only the team's next ground destination is stored in the manifest.
-            if(GameManager.GetLocalAircraft(out var a)&&a&&a.NetworkHQ==faction&&Cabin.Find(a)!=null&&
+            if(GameManager.GetLocalAircraft(out var a)&&a&&a.NetworkHQ==faction&&AirCargo.PassengerAircraft(a)&&
                (Flat(a.transform.position-here).sqrMagnitude<=430*430||HomeLift(a))&&
-               flight.routes.Reachable(here,a.transform.position)&&AirCargo.Collect(this,a)){
+               flight.routes.Reachable(here,a.transform.position)&&AirCargo.CollectComplete(this,a)){
                 landing=plan;assigned=true;advancesAfterCapture++;
                 if(recall)recall.Notify("Pickup · "+recall.reserved+" inbound · "+plan.Name);
                 return true;

@@ -87,6 +87,21 @@ namespace AH16N.Airborne {
             float sweep=ring==0?0:ring*1.31f;
             float x=width+(5-radial)*1.385f+sweep;
             float z=3.92f+radial*1.69f+(fileSeats>12?4-ring:0)*2.13f;
+            // When defending the landing site, clear the rear ramp sideways.
+            // The open-field fan otherwise sends the last file past its post
+            // and back. Keep each file on its assigned side with staggered exits.
+            if(state==State.StepDown&&team!=null&&team.order==Instruction.Advance&&
+                team.goal.task==Directive.Defend&&team.goal.fixedPoint&&!team.goal.field&&!team.goal.target){
+                V back=team.goal.marker-boots;
+                if(Abs(back.y)<1.5f&&back.sqrMagnitude<18f*18f&&V.Dot(back,direction)<0&&
+                    Cabin.Find(team.origin)==Cabin.Tarantula){
+                    float flank=V.Dot(team.deploymentSlot,facing*V.right);
+                    float stagger=fileLane*.47f;
+                    if(Abs(flank)>2f)fileLane=flank>0?1:-1;
+                    x=4.25f+(5-radial)*.45f+stagger;
+                    z=1.16f+(fileRow%2)*1.25f+((fileSeats>12&&ring==0)?.8f:0)-stagger;
+                }
+            }
             return facing*new V(x*fileLane,0,z);
         }
         bool closeStep;

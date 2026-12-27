@@ -10,9 +10,24 @@ using P=UnityEngine.Vector2;
 using static UnityEngine.Mathf;
 
 namespace AH16N.Airborne {
+    internal static partial class AirCargo {
+        // Opening the map is the only time a flight with no infantry needs to
+        // discover whether any friendly aircraft can cover ground vehicles.
+        static void OnFlightMap(){
+            if(!Ready||Flight.action||!DynamicMap.mapMaximized||!GameManager.GetLocalHQ(out var owner)||!owner)return;
+            if(Flight.AnyPilot(owner))Flight.NewMap();
+        }
+    }
     internal sealed partial class Flight {
         internal ConsolePage page;
         float retryPage;
+        internal static bool AnyPilot(FactionHQ owner){
+            foreach(var a in UnitRegistry.allAircraft)if(AirCargo.FriendlyPilot(a,owner))return true;
+            return false;
+        }
+        internal static void NewMap(){
+            if(!action)action=new GameObject("Little Owl / Airborne").AddComponent<Flight>();
+        }
         internal void PageTick(){
             if(!DynamicMap.mapMaximized){
                 if(page!=null&&page.open)page.Close();
@@ -22,11 +37,12 @@ namespace AH16N.Airborne {
             if(page==null&&Time.unscaledTime>retryPage){
                 retryPage=Time.unscaledTime+1;
                 if(!GameManager.GetLocalHQ(out var side)||!side)return;
-                for(int i=0;i<groups.Count;i++)if(groups[i].faction==side&&ConsolePage.Alive(groups[i])){
-                    page=ConsolePage.Install(DynamicMap.i,side);break;
-                }
+                bool show=false;
+                for(int i=0;i<groups.Count;i++)if(groups[i].faction==side&&ConsolePage.Alive(groups[i])){show=true;break;}
+                if(show||AnyPilot(side))page=ConsolePage.Install(DynamicMap.i,side);
             }
             page?.Tick();
+            page?.PlotLandingZones(this);
         }
     }
     // An actual MFDScreen, placed only in a null slot with the native input
@@ -103,8 +119,10 @@ namespace AH16N.Airborne {
             }
             if(screen)UnityEngine.Object.Destroy(screen.gameObject);
             if(surface)UnityEngine.Object.Destroy(surface.gameObject);
+            if(zones)UnityEngine.Object.Destroy(zones.gameObject);
         }
         internal void Close(){
+            airPage=false;flyer=null;airPick=0;
             if(surface)surface.gameObject.SetActive(false);
             if(display&&screen&&current(display)==screen){
                 if(screen.displayPanel&&screen.highlight)screen.CloseScreen(new V(-10000,0,0));
@@ -141,7 +159,7 @@ namespace AH16N.Airborne {
             PlaceSymbols();
         }
     }
-    internal sealed class MapInput:MonoBehaviour,IPointerDownHandler,IPointerClickHandler,IDragHandler,IEndDragHandler {
+    internal sealed partial class MapInput:MonoBehaviour,IPointerDownHandler,IPointerClickHandler,IDragHandler,IEndDragHandler {
         internal ConsolePage page;
         bool armed,add,dragged;
         static bool PanKey=>Input.GetKey(KeyCode.LeftAlt)||Input.GetKey(KeyCode.RightAlt);
@@ -162,7 +180,7 @@ namespace AH16N.Airborne {
             if(armed&&dragged&&page.Visible)page.BoxFinish(e.pressPosition,e.position,add);
             Stop();
         }
-        public void Stop(){armed=dragged=false;page?.HideBox();}
+        public void Stop(){armed=dragged=rightHeld=panning=false;page?.HideBox();}
         void OnDisable()=>Stop();
         public void OnPointerClick(PointerEventData e){
             if(!armed||dragged||!page.Visible||e.button!=PointerEventData.InputButton.Left||
@@ -177,10 +195,13 @@ namespace AH16N.Airborne {
             // MapControls also reads the pointer directly. Clear its pan latch
             // before it consumes the second frame of a selection gesture.
             if(!PanKey||page.DragActive){___isPointerDown=false;___isDragging=false;}
-            if(!Input.GetMouseButtonDown(1))return true;
-            page.surface.GetComponent<MapInput>().Stop();
-            page.Cancel();
-            return false;
+            bool down=Input.GetMouseButtonDown(1);
+            if(!down&&!page.gestures.rightHeld)return true;
+            var pos=(P)Input.mousePosition;
+            if(down)page.gestures.BeginPan(pos);
+            if(page.gestures.rightHeld)page.gestures.UpdatePan(pos,Input.GetMouseButtonUp(1),Input.GetMouseButton(1));
+            // Native right-down places vehicle waypoints and clears the existing route.
+            return !down;
         }
     }
 }

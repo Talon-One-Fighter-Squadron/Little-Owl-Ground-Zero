@@ -7,6 +7,7 @@ using AH16N.Airborne;
 namespace AH16N {
     internal struct Posture {
         internal float time,pitch,twist,lean,look,nod,seat,stride,motion,release,brace,secure,straps,narrow;
+        internal bool cabinSeat;
         internal V rightGoal,leftGoal;
         internal float openLeft,openRight,trail,shoulder,plantedKnee,guard,lift,flat;
         internal V fromHelper;
