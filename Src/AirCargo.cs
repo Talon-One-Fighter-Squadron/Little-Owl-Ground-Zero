@@ -112,11 +112,20 @@ namespace AH16N.Airborne {
             InstallSorties(h,Hook);
             InstallFoot(h);
         }
-        internal static void Purge(){
+        internal static void Shutdown(){
+            Purge();
+            // NewUnitPanel caches these definitions across Play and Return to Editor.
+            // Keep their identity until plugin shutdown. FootCatalog rebinds the
+            // scene-specific prefabs and indices each time the editor opens.
+            foreach(var f in FootRoster.Types){
+                if(f.definition)UObject.Destroy(f.definition);
+                f.definition=null;
+            }
+        }
+        static void Purge(){
             AirNetwork.MapCleared();
             pilotStationId=0;pressFrame=-100;boardingPress=false;
             ReleaseFootIndex();
-            foreach(var f in FootRoster.Types)if(f.definition)UObject.Destroy(f.definition);
             Flight.Clear();
             Deck.ClearAll();
             AirObjects.Release();

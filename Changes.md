@@ -1,3 +1,21 @@
+# Ground Zero Infantry + Little Owl v1.1.0.7
+
+## Mission Editor infantry placement
+
+**We found and patched the exact cause of the Mission Editor placement bug.** After **Play → Return to Editor**, troops you had already placed were still visible, but selecting another soldier or squad showed only a circle. Clicking placed nothing.
+
+The editor kept its infantry list between sessions. When Play started, the mod deleted the unit definitions that list still referenced. Existing troops loaded from the mission, but the placement tool had no model to preview or place.
+
+The fix keeps those definitions alive and refreshes their preview models each time the editor opens. You can keep editing the same mission without restarting the game or replacing existing troops.
+
+We reproduced the failure on v1.1.0.6 and verified the fix across two Play → Return cycles. Checks covered all 12 infantry types, single clicks, repeated placement, saving and reopening, and the earlier MSV flatbed issue.
+
+**Multiplayer is VERY EXPERIMENTAL.** The host and all players need the same v1.1.0.7 build.
+
+[Download v1.1.0.7](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.1.0.7) · [Compare with v1.1.0.6](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/compare/v1.1.0.6...v1.1.0.7)
+
+---
+
 # Ground Zero Infantry + Little Owl v1.1.0.6
 
 > [!WARNING]

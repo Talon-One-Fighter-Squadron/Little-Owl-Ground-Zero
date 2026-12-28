@@ -1,6 +1,6 @@
 # Ground Zero Infantry + Little Owl
 
-**v1.1.0.6 · Single-player and experimental Steam multiplayer** · [Installation and rollback](README.md#install) · [Little Owl pilot notes](Pilot-notes.txt)
+**v1.1.0.7 · Single-player and experimental Steam multiplayer** · [Installation and rollback](README.md#install) · [Little Owl pilot notes](Pilot-notes.txt)
 
 The Little Owl, Ibis, Tarantula and C-75 Mercator all carry Ground Zero troops. The same people can leave an aircraft, fight, board a ground vehicle and return to a helicopter. Ordinary AI traffic and vehicles leaving a depot start without these passengers. Your existing player loadout controls still apply.
 

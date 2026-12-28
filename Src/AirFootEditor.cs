@@ -40,7 +40,10 @@ namespace AH16N.Airborne {
         static GameObject footTemplates;
         static void ReleaseFootIndex(){
             FootMarker.ReleasePreviews();
-            if(footTemplates)U.Destroy(footTemplates);
+            if(footTemplates){
+                foreach(var f in FootRoster.Types)if(f.definition)f.definition.unitPrefab=null;
+                U.Destroy(footTemplates);
+            }
             footTemplates=null;
             if(indexed==null)return;
             var list=indexed;

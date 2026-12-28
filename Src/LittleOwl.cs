@@ -7,7 +7,7 @@ using UnityEngine;
 using NuclearOption.PhysicalHUD;
 
 namespace AH16N {
-    [BepInPlugin(Id,"AH-16N Little Owl • Flight deck","1.1.0.6")]
+    [BepInPlugin(Id,"AH-16N Little Owl • Flight deck","1.1.0.7")]
     [BepInDependency("com.nikkorap.blueprinter",BepInDependency.DependencyFlags.SoftDependency)]
     public sealed partial class LittleOwl:BaseUnityPlugin {
         const string Id="local.littleowl.flightdeck";
@@ -91,7 +91,7 @@ namespace AH16N {
         void OnDestroy(){
             Airborne.AirNetwork.Close();
             UnitRegistry.onUnitDisabled-=PilotRemoved;
-            Airborne.AirCargo.Purge();
+            Airborne.AirCargo.Shutdown();
             ForgetPilots();patches?.UnpatchSelf();BasketArt.Release();Hydra.Release();StingerArt.Release();
             Rider.ReleaseUniform();
             Sentry.ClearCoordination();
