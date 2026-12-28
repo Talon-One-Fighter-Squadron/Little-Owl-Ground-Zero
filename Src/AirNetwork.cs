@@ -17,7 +17,7 @@ namespace AH16N.Airborne {
         static readonly System.Reflection.FieldInfo hosted=AccessTools.Field(typeof(SteamLobby),"_hostedLobby");
         static readonly System.Reflection.MethodInfo data=AccessTools.Method(typeof(PlayerLobbyInstance),"GetData");
         const int MaxPayload=1100;
-        internal enum Kind:byte { Hello=1, Accept, Mission, Action, Ack, Team, Pose, Effect, Remove, Vehicle, Load, Area, Order }
+        internal enum Kind:byte { Hello=1, Accept, Mission, Action, Ack, Team, Pose, Effect, Remove, Vehicle, Load, Area, Order, Road }
         internal struct GZDatagram {
             internal Kind kind;
             internal ArraySegment<byte> bytes;
@@ -56,6 +56,7 @@ namespace AH16N.Airborne {
                     postfix:new HarmonyMethod(typeof(AirNetwork),method));
             }
             patch.Patch(AccessTools.Method(typeof(SteamLobby),"TryJoinLobby"),prefix:new HarmonyMethod(typeof(AirNetwork),nameof(Joining)));
+            if(!GameManager.IsHeadless)InstallBrowser(patch);
             After("OnServerStarted",nameof(Started));
             patch.Patch(AccessTools.Method(typeof(NetworkManagerNuclearOption),"HandleSceneReadyMessage"),
                 prefix:new HarmonyMethod(typeof(AirNetwork),nameof(Admit)));

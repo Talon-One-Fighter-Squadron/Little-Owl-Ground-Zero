@@ -298,7 +298,10 @@ namespace AH16N {
             // side impacts and by the start of bulkhead failure at 13 m/s.
             float upright=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.7f,.94f,a.transform.up.y));
             float landing=1f-Mathf.SmoothStep(0,1,Mathf.InverseLerp(8f,13f,rate));
-            float skidRate=rate/(1f+.15f*upright*landing);
+            float reserve=.15f;
+            if(GameManager.IsLocalAircraft(a)&&!a.disabled)
+                reserve+=.09f*SkidLanding.SlideWindow(Mathf.Sqrt(approach.x*approach.x+approach.z*approach.z));
+            float skidRate=rate/(1f+reserve*upright*landing);
             float skidLoad=Mathf.InverseLerp(5.5f,18.5f,skidRate);
             foreach(var piece in panels)if(piece.skid&&a.transform.up.y>.28f){
                 float ratio=Mathf.Clamp(1-piece.side*a.transform.right.y*2,.55f,1.52f);

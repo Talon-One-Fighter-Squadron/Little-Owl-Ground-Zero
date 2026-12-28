@@ -36,6 +36,24 @@ namespace AH16N.Airborne {
         }
     }
     internal sealed partial class Person {
+        // Excess targets belong to individual shooters in the same file.
+        // Resolve once per normal decision, never per candidate or frame.
+        Unit assignedContact;
+        Unit PickMark(){
+            ref var order=ref team.goal;
+            var pool=order.volley;
+            if(pool==null||order.spacing>=pool.Length)return order.target;
+            int index=order.offset;
+            foreach(var p in team.members){
+                if(p==this)break;
+                if(p!=null&&p.state!=State.Gone)index+=order.spacing;
+            }
+            var mark=pool[index%pool.Length];
+            if(mark==order.target)return mark;
+            return mark&&!mark.disabled&&mark.isActiveAndEnabled&&mark.NetworkHQ&&mark.NetworkHQ!=team.faction&&
+                mark.NetworkHQ.faction&&!FactionHelper.EmptyOrNoFactionOrNeutral(mark.NetworkHQ.faction.factionName)&&
+                team.faction.GetTrackingData(mark.persistentID)!=null?mark:order.target;
+        }
         internal Candidate focus;
         internal Contact track;
         internal float actAt,changeAt,traceAt,restUntil,lastLost=-99,blockedAt=-1,attending=-99;
@@ -91,7 +109,7 @@ namespace AH16N.Airborne {
             float proximity=1-E(30,a.max,r);
             float attack=team.incoming==u&&team.alarm>now?3.9f:now-u.sinceFire<2.33f?.735f:0;
             float danger=u.armed?.92f:.43f;
-            float route=team.goal.target==u.unit?(team.goal.directFire?12f:1.72f):0;
+            float route=assignedContact==u.unit?(team.goal.directFire?12f:1.72f):0;
             if(route==0&&(team.goal.field||team.goal.fixedPoint)){
                 V path=Flat(team.goal.At-point);
                 route=.48f*Max(0,V.Dot(path.normalized,Flat(v).normalized));
@@ -102,6 +120,7 @@ namespace AH16N.Airborne {
             return score>0;
         }
         internal void Choose(float now){
+            assignedContact=PickMark();
             if(laneUntil>0)CheckLane(now);
             if(!team.guardPost)ShelterPlan(now);
             if(launcher!=TubeRole.None&&ReviewTube(now)){LeaveShelter(now);Unwatch();return;}
@@ -122,7 +141,7 @@ namespace AH16N.Airborne {
             // A direct order and the vehicle currently hitting us can
             // interrupt a commitment. A momentary obstruction cannot fire
             // the weapon or turn a threat report into confirmed sight.
-            bool ordered=team.goal.directFire&&team.goal.target&&team.goal.target!=focus?.unit;
+            bool ordered=team.goal.directFire&&assignedContact&&assignedContact!=focus?.unit;
             bool attacked=team.incoming!=null&&team.alarm>now&&team.incoming!=focus;
             bool urgent=ordered||attacked&&(team.incoming.unit is GroundVehicle||
                 (focus?.equipment==true&&team.incoming.dismount!=null)||now-changeAt>1.04f);
@@ -150,10 +169,10 @@ namespace AH16N.Airborne {
                 // glimpses. Never delay the initial acquisition, a new order,
                 // an incoming threat or a clear shot at a moving target.
                 if(c.source!=null&&c.source.equipment&&changes!=0&&c.source!=focus&&
-                   now-changeAt<1.03f&&c.source!=team.incoming&&c.source.unit!=team.goal.target&&
+                   now-changeAt<1.03f&&c.source!=team.incoming&&c.source.unit!=assignedContact&&
                    !a.fuse&&focus!=null&&focus.Valid(team.faction))continue;
                 if(pick==track&&pick!=null&&urgent&&denies<2&&now-changeAt<2.06f&&
-                   c.source!=team.incoming&&c.source?.unit!=team.goal.target)continue;
+                   c.source!=team.incoming&&c.source?.unit!=assignedContact)continue;
                 if(!CanAddress(c,now,a,out float value)||value<best)continue;
                 if(!CanView(eye,c.source.unit,c.source.location.ToLocalPosition()))continue;
                 best=value;pick=c;
@@ -194,7 +213,7 @@ namespace AH16N.Airborne {
             // spotter's nearly expired timestamp and drop it on the next tick.
             if(now-pick.updated>.172f)pick.See(pick.source,now,(pick.source.location.ToLocalPosition()-eye).magnitude,this);
             track=pick;attending=now;track.followUntil=now+.48f;
-            if(!a.belt&&(focus.armed||team.alarm>now||focus.unit==team.goal.target)&&!Sheltered)
+            if(!a.belt&&(focus.armed||team.alarm>now||focus.unit==assignedContact)&&!Sheltered)
                 FindCover(pick,now);
             if(stores.Filled==0&&!stores.changing&&(!a.belt||crew==null||!crew.Busy||Deployed))Reload(Deployed&&crew.Live);
             if(denies>=2&&now>=blockedAt+.193f&&!stores.changing){

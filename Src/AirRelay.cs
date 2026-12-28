@@ -162,6 +162,7 @@ namespace AH16N.Airborne {
         static partial void Snapshot(Kind k,ref Input p){
             switch(k){
                 case Kind.Ack:Receipt(ref p);break;
+                case Kind.Road:ReadRoad(ref p);break;
                 case Kind.Order:Briefs(ref p);break;
                 case Kind.Team:
                     while(p.Left>=37){

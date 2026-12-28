@@ -205,9 +205,9 @@ namespace AH16N.Airborne {
             bool report=matches.Count>0||Time.unscaledTime<noticeUntil;
             hint.color=report&&issue?caution:lit;
             hint.text=report?message:pending==Directive.None?(!Any?"Square  friendly     Diamond  enemy":"Click a hostile to focus fire"):
-                pending==Directive.Fire?"Select a hostile · Hold position":
+                pending==Directive.Fire?(compact?"Click or drag\nover hostiles\nHold position":"Hold position · Click or drag on targets"):
                 pending==Directive.Pickup?"Select a landed transport":pending==Directive.Embark?"Select a parked carrier":
-                pending==Directive.Attack?"Select a contact or objective":"Select a position on the map";
+                pending==Directive.Attack?(compact?"Click a target\nor base, or drag\nover hostiles":"Click target or base · Drag over hostiles"):"Select a position on the map";
         }
         internal void Pick(Team team,bool add){
             if(!add)ClearSelection();

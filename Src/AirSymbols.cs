@@ -128,6 +128,20 @@ namespace AH16N.Airborne {
                     }
                 }
             }
+            if(!airPage&&!draw&&vehicles.Count!=0){
+                // The same single lead route used for squads. Never attach a
+                // line to a hidden enemy transform or an unconfirmed click.
+                foreach(var car in vehicles){
+                    if(!AirNetwork.RoadEnd(Flight.action,car,out var road))continue;
+                    P start=Project(car.GlobalPosition()),end=Project(road);
+                    var d=end-start;
+                    destination.anchoredPosition=end;
+                    routeLine.anchoredPosition=start+d*.5f;
+                    routeLine.sizeDelta=new P(1.4f,d.magnitude);
+                    routeLine.localRotation=Quaternion.Euler(0,0,Atan2(d.y,d.x)*Rad2Deg-90);
+                    draw=true;break;
+                }
+            }
             if(draw!=destination.gameObject.activeSelf){
                 routeLine.gameObject.SetActive(draw);destination.gameObject.SetActive(draw);
             }

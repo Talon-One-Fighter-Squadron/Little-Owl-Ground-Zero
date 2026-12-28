@@ -13,7 +13,9 @@ namespace AH16N.Airborne {
         internal Unit target;
         internal GlobalPosition marker;
         internal bool fixedPoint,priority,contested,directFire;
-        internal bool areaAttack;
+        internal bool areaAttack,shared;
+        internal Unit[] volley;
+        internal int offset,spacing;
         internal string missionTarget;
         // Never convert an airborne contact or a boat into a foot waypoint.
         // Use the last reported altitude. A three-dimensional live position

@@ -53,7 +53,7 @@ namespace AH16N.Airborne {
                 if(!Sentry.CanEngage(u)&&!c.Emplacement(team,now)||d<Sentry.Minimum*Sentry.Minimum||d>Sentry.Radius*Sentry.Radius||
                    !team.faction.IsTargetPositionAccurate(u,75)||Sentry.CoveredByOwl(team.faction,u))return false;
                 // Let the rifles work on a soft unarmed vehicle in reach.
-                if(c.tier<2&&!c.armed&&u!=team.goal.target&&team.incoming!=c&&d<725*725)return false;
+                if(c.tier<2&&!c.armed&&u!=assignedContact&&team.incoming!=c&&d<725*725)return false;
                 if(delta.y*delta.y>.51f*(delta.x*delta.x+delta.z*delta.z))return false;
             }
             return !raycast||CanView(Eye,u,center);
@@ -72,7 +72,7 @@ namespace AH16N.Airborne {
             if(selectedTube!=null){
                 var threat=team.incoming;
                 if(selectedTube.equipment&&threat?.unit is GroundVehicle&&team.alarm>now&&
-                    !(team.goal.directFire&&team.goal.target==selectedTube.unit)){
+                    !(team.goal.directFire&&assignedContact==selectedTube.unit)){
                     foreach(var mark in team.memory){
                         if(mark.source!=threat||now-mark.updated>.473f||mark.confidence<.32f||!TubeView(threat,now,true))continue;
                         StandDown();break;
@@ -92,7 +92,7 @@ namespace AH16N.Airborne {
                 var x=c.source;
                 if(x==null||x.flying!=manpad||now-c.updated>.473f||c.confidence<.32f||!TubeView(x,now,false))continue;
                 float r=(x.location-boots).sqrMagnitude;
-                float rank=1+(x==team.incoming&&team.alarm>now?(x.unit is GroundVehicle?10:6):0)+(team.goal.target==x.unit?(team.goal.directFire?20:3):0)+(x.armed?1:0)+
+                float rank=1+(x==team.incoming&&team.alarm>now?(x.unit is GroundVehicle?10:6):0)+(assignedContact==x.unit?(team.goal.directFire?20:3):0)+(x.armed?1:0)+
                     Min(x.tier,6)*.23f-r/(manpad?14500000f:1650000f);
                 if(rank>score&&CanView(Eye,x.unit,x.Point())){best=c;score=rank;}
             }

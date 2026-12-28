@@ -1,5 +1,5 @@
 AH-16N LITTLE OWL
-Ground Zero + Little Owl v1.1.0.7 for Nuclear Option 0.35.4
+Ground Zero + Little Owl v1.1.0.11 for Nuclear Option 0.35.4
 
 Aircraft controls for Ground Zero Infantry + Little Owl
 See Guide.md for team orders, transport and extraction.
@@ -114,6 +114,8 @@ Flight controls and skid sound
 Replace the two Little Owl files together. This uses the same aircraft
 ID as your existing Owl. Keep just one version in the game folder.
 The metallic scrape fades after the skids leave the surface.
+Upright sliding landings on ground and ship decks are more forgiving.
+Keep the aircraft level. Hard or sideways impacts can still break a skid.
 After startup, BepInEx/LogOutput.log should show these three messages.
 
   Adaptive cyclic and pedal response enabled.

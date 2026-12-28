@@ -48,6 +48,19 @@ namespace AH16N.Airborne {
             // A clicked track is a last known position. Only fresh observations
             // by this team can move the attack point after the command.
             if(goal.field)return;
+            // A box attack has a common ground destination. Individual
+            // firing preferences must never pull the formation apart.
+            if(goal.shared){
+                var u=goal.target;
+                if(u&&!u.disabled&&u.isActiveAndEnabled&&u.NetworkHQ&&u.NetworkHQ!=faction&&u.NetworkHQ.faction&&
+                   !FactionHelper.EmptyOrNoFactionOrNeutral(u.NetworkHQ.faction.factionName)&&
+                   faction.GetTrackingData(u.persistentID)!=null)return;
+                goal.target=Flight.NextMark(goal.volley,goal.offset,faction);
+                if(goal.target)return;
+                if(goal.priority)BeginOrder(Instruction.Hold,null,default);
+                else{goal.volley=null;goal.task=Directive.Defend;}
+                return;
+            }
             // An editor attack point is valid without a tracked object. If a
             // named section loses its lead, keep the order on its survivors.
             // Losing the whole target leaves the last known area to secure.

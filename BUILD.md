@@ -15,7 +15,7 @@ The build reads the local managed libraries and embeds the mod resources from `B
 
 For local testing, pair that file with `AH-16N Little Owl_1.0.6.nobp` from the same release. See the [install steps](README.md#install). Keep a separate backup before changing a working installation. Avoid installing two copies of the plugin.
 
-The multiplayer build references `Mirage.SocketLayer.dll` from the game's managed directory. Give each tester the same compiled DLL and blueprint. Compare the SHA-256 and `Ground Zero session build` on both PCs before testing. Separate builds can have the same display version but different module IDs. Keep test helpers and local profile data out of distributed packages.
+The multiplayer build references `Mirage.SocketLayer.dll` and `com.rlabrecque.steamworks.net.dll` from the game's managed directory. Give each tester the same compiled DLL and blueprint. Compare the SHA-256 and `Ground Zero session build` on both PCs before testing. Separate builds can have the same display version but different module IDs. Keep test helpers and local profile data out of distributed packages.
 
 ## Edit the AH-16N
 

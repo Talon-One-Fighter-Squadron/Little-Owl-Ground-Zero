@@ -8,7 +8,7 @@ using static UnityEngine.Mathf;
 
 namespace AH16N.Airborne {
     internal static partial class AirNetwork {
-        internal enum Command:byte { Field=1, Pilot, Board, Fire, Select, Lift, Escort, Release, Hoist }
+        internal enum Command:byte { Field=1, Pilot, Board, Fire, Select, Lift, Escort, Release, Hoist, Group }
         const int MaxOrder=192;
         internal static int confirmed,declined;
         internal static string response;
@@ -58,15 +58,15 @@ namespace AH16N.Airborne {
         static partial void PilotNotice(string message,bool ok);
         static partial void Orders(Peer peer,Player player,ref Input p){
             var kind=(Command)p.B();ushort id=(ushort)p.H();
-            if(!p.ok||kind<Command.Field||kind>Command.Hoist)return;
+            if(!p.ok||kind<Command.Field||kind>Command.Group)return;
             if((ushort)(id-peer.last)>32767&&peer.last!=0||id==peer.last)return;
             peer.last=id;
             bool ok=false;string note="Invalid order";
-            if(kind==Command.Field){
+            if(kind==Command.Field||kind==Command.Group){
                 if(Time.unscaledTime<peer.orderAfter)note="Wait for the previous order";
                 else{
                     peer.orderAfter=Time.unscaledTime+.085f;
-                    ok=FieldOrder(peer,ref p,out note);
+                    ok=kind==Command.Group?GroupRequest(peer,player,ref p,out note):FieldOrder(peer,player,ref p,out note);
                 }
             }else PilotOrder(peer,player,kind,ref p,ref ok,ref note);
             Answer(peer,id,ok,note);
@@ -104,8 +104,9 @@ namespace AH16N.Airborne {
             if(!Transport.Support(at,12200,out var hit,out _)||hit.y<=WaterManager.GetPositionOnWater(hit).y+.035f)return false;
             result=hit.ToGlobalPosition();return true;
         }
-        static bool FieldOrder(Peer g,ref Input p,out string note){
+        static bool FieldOrder(Peer g,Player player,ref Input p,out string note){
             note="Select available friendly units";
+            if(!player||!g.side||player.HQ!=g.side)return false;
             var task=(Directive)p.B();int focus=p.B();
             var at=p.At();uint field=p.U(),target=p.U();
             if(!p.ok||focus>1||task<Directive.Move||task>Directive.Embark||!ReadList(g,ref p))return false;
@@ -161,8 +162,8 @@ namespace AH16N.Airborne {
             }
             int drivers=0;
             if(g.orderCars.Count!=0&&!Flight.action)Flight.NewMap();
-            foreach(var v in g.orderCars)if(Flight.action.DirectVehicle(v,g.side,plan,drivers,true)){drivers++;n++;}
-            note=n==0?(task==Directive.Pickup?"Check landing, bay and space":task==Directive.Embark?"Check ramp, seats and range":"No eligible unit or route"):
+            foreach(var v in g.orderCars)if(Flight.action.DirectVehicle(v,g.side,plan,drivers,requester:player)){drivers++;n++;}
+            note=n==0?(plan.priority?"No firing unit available":task==Directive.Pickup?"Check landing, bay and space":task==Directive.Embark?"Check ramp, seats and range":"No eligible unit or route"):
                 (plan.priority?"FOCUS FIRE":task==Directive.Embark&&!plan.target?"UNLOAD":task.ToString().ToUpperInvariant())+"   "+n+" / "+total;
             return n>0;
         }

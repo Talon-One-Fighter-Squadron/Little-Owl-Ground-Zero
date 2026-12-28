@@ -7,9 +7,26 @@ namespace AH16N.Airborne {
         static void PassengerColor(UnitMapIcon __instance){
             Flight.Passenger(__instance.unit)?.MaskPassenger(__instance);
         }
-        static bool PassengerClick(UnitMapIcon __instance){
+        static bool PassengerClick(UnitMapIcon __instance,MapIcon.ClickSource __0){
             // A pointer may already have gone down before the boarding event.
-            return Flight.Passenger(__instance.unit)==null;
+            if(Flight.Passenger(__instance.unit)!=null)return false;
+            if(__0!=MapIcon.ClickSource.Mouse||!Flight.action)return true;
+            var page=Flight.action.page;
+            return page==null||!page.RouteVehicleClick(__instance);
+        }
+    }
+    internal sealed partial class ConsolePage {
+        // When a native icon wins the mouse raycast, Unity dispatches to that
+        // icon instead of our map surface. Keep an active vehicle order out of
+        // the pilot's weapon target list. Controller and normal map stay native.
+        internal bool RouteVehicleClick(UnitMapIcon icon){
+            if(vehicles.Count==0||airPage||!Visible||map!=DynamicMap.i||!icon.unit||
+               !map.TryGetIcon(icon.unit,out var bound)||bound!=icon)return false;
+            Vector2 at=Input.mousePosition;
+            if(!RectTransformUtility.RectangleContainsScreenPoint(surface,at))return false;
+            if(!DragActive&&!Input.GetKey(KeyCode.LeftAlt)&&!Input.GetKey(KeyCode.RightAlt))
+                Click(at,Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift));
+            return true;
         }
     }
     internal sealed partial class Flight {

@@ -219,7 +219,7 @@ namespace AH16N.Airborne {
                 e.Unbind();
                 if(e.member!=null)e.member.chute?.Remove();
             }
-            copies.Clear();units.Clear();
+            copies.Clear();units.Clear();roadView.Clear();
             if(Client)Flight.Clear();
             ClearExtras();
         }

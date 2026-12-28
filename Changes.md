@@ -1,3 +1,23 @@
+# Ground Zero Infantry + Little Owl v1.1.0.11
+
+## Group targeting
+
+On the **INF** map, select friendly infantry, ground vehicles or both. Choose **ATTACK** or **FIRE** and left-drag the orange box over up to 32 visible enemies. Release to split fire across those targets. For example, six armed vehicles facing three contacts will initially assign two vehicles to each.
+
+- **ATTACK** gives the group a shared approach toward ground contacts. Vehicles spread out at the destination. If every target is airborne or at sea, units stay in place.
+- **FIRE** keeps units in position. They can switch to another contact in the box if they lose their target. Range, line of sight, ammunition and weapon type still matter.
+
+## Fixes since v1.1.0.7
+
+- **Guest vehicle orders.** Players using INF from the cockpit can now direct friendly ground vehicles against air and ground contacts. Map orders stay separate from aircraft targeting. Guests also get route and target indicators.
+- **Little Owl APKWS.** Fixed a multiplayer issue where firing as a guest spent a rocket without launching it.
+- **Little Owl skids.** Upright sliding landings and rough touchdowns on terrain and decks are more forgiving for players. Hard impacts can still break the skids. Flight handling is unchanged.
+- **Lobby browser.** The browser hides stale listings and waits for Steam to confirm matching game, Blueprinter, blueprint and Ground Zero build information. Other plugins can differ. This check uses lobby metadata only. Private invites and password checks still work as before. **Dedicated servers without a Ground Zero build tag stay hidden.**
+
+**Multiplayer is VERY EXPERIMENTAL.** The host and every guest need the same v1.1.0.11 build. The APKWS fix was confirmed in multiplayer. The order, skid and browser changes passed local checks. A full two-PC playtest of this exact release is still pending. Please [report issues](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml) with the steps to reproduce, who hosted and what each player saw.
+
+[Download v1.1.0.11](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.1.0.11) · [Compare with v1.1.0.7](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/compare/v1.1.0.7...v1.1.0.11)
+
 # Ground Zero Infantry + Little Owl v1.1.0.7
 
 ## Mission Editor infantry placement

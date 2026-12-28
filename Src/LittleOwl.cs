@@ -7,7 +7,7 @@ using UnityEngine;
 using NuclearOption.PhysicalHUD;
 
 namespace AH16N {
-    [BepInPlugin(Id,"AH-16N Little Owl • Flight deck","1.1.0.7")]
+    [BepInPlugin(Id,"AH-16N Little Owl • Flight deck","1.1.0.11")]
     [BepInDependency("com.nikkorap.blueprinter",BepInDependency.DependencyFlags.SoftDependency)]
     public sealed partial class LittleOwl:BaseUnityPlugin {
         const string Id="local.littleowl.flightdeck";
@@ -54,6 +54,7 @@ namespace AH16N {
             RotorInflow.Install(patches,Logger);
             RotorBalance.Install(patches,Logger);
             FlightDeck.InstallScrapeGuard(patches);
+            SkidLanding.Install(patches);
             Patch(typeof(TurbineEngine),"UseFuel",nameof(RunningFuel));
             Patch(typeof(UnitCargo),"SetLimits",nameof(FitPod),true);
             Patch(typeof(CarriedUnit),"Deploy",nameof(SideRelease));

@@ -17,8 +17,11 @@ namespace AH16N.Airborne {
         internal readonly List<Plot> plots=new List<Plot>(96);
         readonly HashSet<Unit> directed=new HashSet<Unit>();
         readonly List<GroundVehicle> underCursor=new List<GroundVehicle>(6);
+        readonly List<Unit> boxedTargets=new List<Unit>(32);
         OrderSymbols contactGraphic;
         RectTransform selection;
+        Image selectionFill,selectionEdge;
+        bool TargetBox=>!airPage&&Any&&(pending==Directive.Attack||pending==Directive.Fire);
         float scanAt,oldScale;
         V oldCenter;
         int repeatVehicle;
@@ -40,8 +43,9 @@ namespace AH16N.Airborne {
             contactGraphic=tr.gameObject.AddComponent<OrderSymbols>();
             contactGraphic.raycastTarget=false;contactGraphic.items=plots;
             selection=Node("Selection",surface,1,1);
-            Tint(selection,new Color32(66,170,102,44));
-            Box(Node("Edge",selection,1,1),lit).raycastTarget=false;
+            selectionFill=Tint(selection,new Color32(66,170,102,44));
+            selectionEdge=Box(Node("Edge",selection,1,1),lit);
+            selectionEdge.raycastTarget=false;
             HideBox();
         }
         internal void HideBox(){if(selection)selection.gameObject.SetActive(false);}
@@ -55,8 +59,13 @@ namespace AH16N.Airborne {
         }
         internal void BoxDrag(P a,P b){
             Rect box=Region(a,b);
-            selection.SetAsLastSibling();
-            selection.gameObject.SetActive(true);
+            if(!DragActive){
+                bool targeting=TargetBox;
+                selectionFill.color=targeting?new Color32(225,99,47,44):new Color32(66,170,102,44);
+                selectionEdge.color=targeting?caution:lit;
+                selection.SetAsLastSibling();
+                selection.gameObject.SetActive(true);
+            }
             selection.anchoredPosition=box.center;
             selection.sizeDelta=((RectTransform)selection.GetChild(0)).sizeDelta=box.size;
         }
@@ -64,11 +73,28 @@ namespace AH16N.Airborne {
             HideBox();
             if(!Visible||!Flight.action)return;
             if((a-b).sqrMagnitude<100)return;
+            Rect rect=Region(a,b);
+            if(TargetBox){
+                // Refresh the displayed tracks once on release. Keep the
+                // selected friendlies and the armed directive for IssueGroup.
+                Decide(false);
+                PositionContacts(true);
+                boxedTargets.Clear();
+                foreach(var plot in plots){
+                    if(!plot.hostile||!rect.Contains(plot.at))continue;
+                    var unit=plot.icon.unit;
+                    if(boxedTargets.Contains(unit))continue;
+                    boxedTargets.Add(unit);
+                    if(boxedTargets.Count==32)break;
+                }
+                if(boxedTargets.Count>0)IssueGroup(boxedTargets);
+                else Show(compact?"No hostiles\nin box":"No hostile contacts in box",true);
+                return;
+            }
             Cancel();
             if(!add)ClearSelection();
             // Refresh both lists and their clusters before sampling. A single
             // +N badge represents every team in it, including later pages.
-            Rect rect=Region(a,b);
             PlaceSymbols();
             int first=-1;
             for(int i=0;i<cluster.Count;i++){
@@ -118,7 +144,10 @@ namespace AH16N.Airborne {
             plots.Clear();directed.Clear();
             var f=Flight.action;
             foreach(var t in chosen)if(t.goal.target)directed.Add(t.goal.target);
-            foreach(var car in vehicles)if(car&&f.marked.TryGetValue(car,out var target)&&target)directed.Add(target);
+            foreach(var car in vehicles)if(car){
+                var target=AirNetwork.RoadTarget(f,car);
+                if(target)directed.Add(target);
+            }
             foreach(var raw in map.mapIcons){
                 if(!(raw is UnitMapIcon icon)||!icon)continue;
                 var u=icon.unit;

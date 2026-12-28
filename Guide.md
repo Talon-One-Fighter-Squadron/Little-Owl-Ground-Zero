@@ -1,6 +1,6 @@
 # Ground Zero Infantry + Little Owl
 
-**v1.1.0.7 · Single-player and experimental Steam multiplayer** · [Installation and rollback](README.md#install) · [Little Owl pilot notes](Pilot-notes.txt)
+**v1.1.0.11 · Single-player and experimental Steam multiplayer** · [Installation and rollback](README.md#install) · [Little Owl pilot notes](Pilot-notes.txt)
 
 The Little Owl, Ibis, Tarantula and C-75 Mercator all carry Ground Zero troops. The same people can leave an aircraft, fight, board a ground vehicle and return to a helicopter. Ordinary AI traffic and vehicles leaving a depot start without these passengers. Your existing player loadout controls still apply.
 
@@ -16,7 +16,7 @@ The Little Owl, Ibis, Tarantula and C-75 Mercator all carry Ground Zero troops. 
 3. **Guest** opens **Multiplayer**, sets Server Type to **Hosted**, Max Distance to **Global** and Mission Type to **All**. Turn off **Hide Requires Password**, enter the lobby name and press **Refresh**. Select the row, click **Join** and supply the password if prompted.
 4. **For a private game**, set the lobby to Private and use a Steam invitation. Private lobbies do not appear in the public list. Our private tests used the game's Steam lobby join function and a password. We did not test the Steam overlay invitation screen.
 
-If a public lobby is missing, clear the search and check the filters, available seats, installed versions and whether the host is on your in-game block list. The game hides lobbies from blocked hosts. Seeing a lobby does not guarantee a compatible installation. Ground Zero checks its session build when joining a Ground Zero host.
+If a public lobby is missing, clear the search and check the filters, available seats, installed versions and whether the host is on your in-game block list. The game hides lobbies from blocked hosts. The browser compares the lobby’s advertised game and Blueprinter version, blueprint signature and Ground Zero build. A lobby may take a moment to appear while Steam supplies that information. Other plugins can differ. The filter uses lobby metadata and does not inspect anyone’s computer. Listings without a Ground Zero build tag, including current dedicated servers, stay hidden. Private invitations still use the usual join checks.
 
 ### Shared orders and reconnects
 
@@ -153,13 +153,17 @@ Click a team in the roster, its numbered badge, or a friendly vehicle square. Dr
 
 **Shift-click** adds or removes one selection. **Shift-drag** adds a group. **ALL** selects every infantry team across roster pages. **CLEAR** clears the selection and leaves existing orders in force. **Right-drag** pans the map without moving the camera or losing a pending order. **Alt-drag** still works. Right-click cancels a pending order or a box in progress. Closing INF restores the regular aircraft map controls.
 
+**Split fire across a group.** Select friendly infantry, vehicles or both. Choose **ATTACK** or **FIRE**, then hold the left mouse button and drag the orange box over up to 32 visible enemy contacts. Release to issue one group order. An empty box leaves your selection and order ready to try again.
+
+**ATTACK** uses a shared approach near the center of the ground contacts, with separate stopping points for vehicles. **FIRE** keeps units in position. An attack containing only airborne or sea contacts also holds position. Units can switch priority to another tracked contact in the box without replanning the approach. With six armed vehicles and three contacts, two vehicles initially prioritize each contact. Range, ammunition, weapon type and sight lines still determine who can shoot.
+
 **Click a red diamond to focus fire from here.** If markers overlap, use **FIRE** first to filter out friendlies, then check the contact and range with the arrows before pressing **CONFIRM**. The closest selected unit determines the displayed range. An accepted order sets a priority. A unit may wait for sight, range or a safe shot, or use a different weapon against an immediate threat. Choose **HOLD** to clear that priority.
 
 | Order | What to select |
 | --- | --- |
 | MOVE | Dry ground. Vehicles use separate stopping points and the game's pathfinding. |
-| ATTACK | A capturable base or a spotted ground contact to approach. Airborne and sea contacts get fire priority from here. |
-| FIRE | A hostile marker. Dismounted troops and armed vehicles hold position and prioritize the contact. |
+| ATTACK | A capturable base, a spotted ground contact or a group of contacts to approach. Airborne and sea contacts get fire priority from here. |
+| FIRE | Click a hostile marker or drag across several. Dismounted troops and armed vehicles hold position and prioritize those contacts. |
 | DEFEND | Ground for the group to hold after arrival |
 | HOLD | No second click. The team stops where it is. |
 | PICKUP | A friendly landed transport with a compatible troop deck and free places |

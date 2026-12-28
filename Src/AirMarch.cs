@@ -5,6 +5,24 @@ using static UnityEngine.Mathf;
 using static AH16N.Airborne.Person;
 
 namespace AH16N.Airborne {
+    internal sealed partial class Flight {
+        // Adjacent guides can share a long terrain probe for this order.
+        // The per-team obstacle solver and bridge steering remain independent.
+        GlobalPosition walkStart,walkEnd;
+        float walkUntil=-1;
+        FactionHQ walkSide;
+        internal bool ColumnPass(V from,V to,FactionHQ side,float now){
+            if(now<=walkUntil&&walkSide==side&&(walkEnd.ToLocalPosition()-to).sqrMagnitude<.01f){
+                var origin=walkStart.ToLocalPosition();
+                if((origin-from).sqrMagnitude<=16*16&&LandingRoutes.FootPass(from,origin))return true;
+            }
+            if(!LandingRoutes.FootPass(from,to))return false;
+            walkStart=from.ToGlobalPosition();walkEnd=to.ToGlobalPosition();
+            walkSide=side;walkUntil=now+.85f;
+            return true;
+        }
+    }
+
     internal sealed partial class Team {
         internal readonly Trail route=new Trail();
         internal bool formed,secured;
@@ -313,7 +331,7 @@ namespace AH16N.Airborne {
                 // A plain map point is also a valid cross-country order. Road
                 // access can be behind the section on an unobstructed hillside.
                 // Keep the road fallback for water, steep terrain and stalled legs.
-                if(!heldUp&&LandingRoutes.FootPass(start,aim)){
+                if(!heldUp&&(goal.shared?Flight.action.ColumnPass(start,aim,faction,now):LandingRoutes.FootPass(start,aim))){
                     road=false;return aim;
                 }
                 if(guide.body!=driverBody){

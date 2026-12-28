@@ -23,7 +23,8 @@ namespace AH16N.Airborne {
             internal readonly Dictionary<int,Brief> briefs=new Dictionary<int,Brief>(32);
             internal float nextBrief;
             partial void ClearExtra(){
-                last=0;nextBrief=orderAfter=0;briefs.Clear();orderTeams.Clear();chosen.Clear();cars.Clear();orderCars.Clear();
+                last=0;nextBrief=orderAfter=0;briefs.Clear();orderTeams.Clear();chosen.Clear();cars.Clear();orderCars.Clear();targets.Clear();
+                roadRevision=0;roadSource=null;
                 ClearCabins();
             }
             partial void ClearCabins();
@@ -32,6 +33,7 @@ namespace AH16N.Airborne {
             Cabins(g,player,now);
             if(now<g.nextBrief||!Flight.action)return;
             g.nextBrief=now+.20f;
+            RoadBrief(g,Flight.action);
             var m=g.changes.Begin(g.epoch);
             foreach(var team in Flight.action.groups){
                 if(team.faction!=g.side||!ConsolePage.Alive(team))continue;

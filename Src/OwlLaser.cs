@@ -81,7 +81,19 @@ namespace AH16N {
         }
         internal static void Bind(Aircraft a){
             if(!a||a.TryGetComponent<OwlLaser>(out _))return;
-            a.gameObject.AddComponent<OwlLaser>().owner=a;
+            var ctl=a.gameObject.AddComponent<OwlLaser>();
+            ctl.owner=a;
+            a.onRegisterMissile+=ctl.ReplicatedShot;
+        }
+        void OnDestroy(){
+            if(owner)owner.onRegisterMissile-=ReplicatedShot;
+        }
+        // Seeker initialization only runs on the server. The pilot learns
+        // about a guided shot when the game registers the replicated missile.
+        void ReplicatedShot(Missile m){
+            if(!owner.LocalSim||!m||m.IsServer||!Hydra.Owns(m.GetWeaponInfo())||
+                m.targetID==PersistentID.None||!UnitRegistry.TryGetUnit(m.targetID,out var target)||!target)return;
+            Committed(m,target);
         }
         // Let each game HUD size and colour its own ring. Adjust only the
         // APKWS angular radius before the stock scale and SHOOT cue are set.
@@ -168,8 +180,16 @@ namespace AH16N {
         // tick so a delayed round cannot chase a deselected or off-axis unit.
         static bool CheckLaunch(WeaponStation __instance,Unit __0,Unit __1){
             if(!Hydra.Owns(__instance.WeaponInfo))return true;
-            if(!(__0 is Aircraft a)||!a||!a.LocalSim||
-               !a.weaponManager||a.weaponManager.currentWeaponStation!=__instance||
+            if(!(__0 is Aircraft a)||!a||a.disabled)return false;
+            // LaunchMount also replays the pilot's native CmdLaunchMissile on
+            // the host and RpcLaunchMissile on observers. Only the pilot has
+            // trigger state. The native mount owns ammo and server spawning.
+            if(!a.LocalSim){
+                int slot=__instance.Number;
+                return a.networked&&LittleOwl.IsBird(a)&&__instance.OwnerUnit==a&&
+                    slot<a.weaponStations.Count&&ReferenceEquals(a.weaponStations[slot],__instance);
+            }
+            if(!a.weaponManager||a.weaponManager.currentWeaponStation!=__instance||
                __instance.SafetyIsOn(a)||!a.TryGetComponent<OwlLaser>(out var ctl))return false;
             if(ReferenceEquals(__1,null))
                 return !ctl.guidedPress&&ctl.lastFireFrame==Time.frameCount&&GameManager.IsLocalAircraft(a)&&
@@ -218,7 +238,9 @@ namespace AH16N {
             wm=owner?owner.weaponManager:null;
             var wi=wm?wm.currentWeaponStation?.WeaponInfo:null;
             ready.Clear();display.Clear();contacts.Clear();
-            if(!wm||!owner.LocalSim||owner.disabled||!owner.NetworkHQ){
+            // Mirror the pilot's laser priorities on the authoritative seeker
+            // using the game's replicated selection. Observers do no targeting.
+            if(!wm||(!owner.LocalSim&&!owner.IsServer)||owner.disabled||!owner.NetworkHQ){
                 if(designator)Restore();
                 history.Clear();airborne.Clear();eligible.Clear();return;
             }
