@@ -245,8 +245,12 @@ namespace AH16N {
             // The mount already includes the empty litter. Transfer its
             // weight to the side frame rather than charging for it twice.
             V support=V.Lerp(rb.worldCenterOfMass,top,.38f);
-            rb.AddForceAtPosition(cable*moving,support,ForceMode.Force);
-            rb.AddForce(-Physics.gravity*(Tare*moving+passenger*(moving-1)),ForceMode.Force);
+            loadVector=cable*moving;
+            loadBalance=Tare*moving+passenger*(moving-1);
+            if(!rb.isKinematic&&aircraft.LocalSim){
+                rb.AddForceAtPosition(loadVector,support,ForceMode.Force);
+                rb.AddForce(-Physics.gravity*loadBalance,ForceMode.Force);
+            }
             V desired=V.Slerp(V.up,(top-p).normalized,.8f);
             Draft=Wet?Max(0,floor.y-p.y+centre):0;
             Gap=Wet?Max(0,p.y-centre-floor.y+.268f):below?p.y-centre-deck:999;

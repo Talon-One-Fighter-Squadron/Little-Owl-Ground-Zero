@@ -28,10 +28,10 @@ namespace AH16N.Airborne {
         // Protect AI resupply from a preset that happens to contain troops.
         // No edits to the shared preset, editor, player or ordinary freight.
         static void RegularHangar(Player __0,ref Loadout __2){
-            if(__0==null&&GameManager.gameState==GameState.SinglePlayer)StripAutomatic(ref __2);
+            if(__0==null&&AirNetwork.Authority)StripAutomatic(ref __2);
         }
         static void RegularPilot(ref Loadout __result){
-            if(GameManager.gameState==GameState.SinglePlayer)StripAutomatic(ref __result);
+            if(AirNetwork.Authority)StripAutomatic(ref __result);
         }
         internal static void StripAutomatic(ref Loadout plan){
             if(plan==null)return;
@@ -91,7 +91,7 @@ namespace AH16N.Airborne {
             return false;
         }
         static void BeforeSortie(SavedAircraft __0,out bool __state){
-            __state=GameManager.gameState==GameState.SinglePlayer&&SelectedParty(__0);
+            __state=AirNetwork.Authority&&SelectedParty(__0);
             if(__state)Register(Cabin.Find(__0.type)??Cabin.Ibis);
         }
         static void AfterSortie(SavedAircraft __0,Player __1,Aircraft __2,bool __result,bool __state){

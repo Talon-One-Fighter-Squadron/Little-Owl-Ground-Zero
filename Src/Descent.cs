@@ -12,7 +12,7 @@ namespace AH16N {
         static void Rappel(MountedTroops __instance,Unit __0){
             if(!IsBird(__0 as Aircraft))return;
             var squad=__0.GetComponent<Transport>();
-            if(squad&&squad.team==__instance)squad.Request();
+            if(squad&&squad.team==__instance&&!Airborne.AirNetwork.Client)squad.Request();
         }
         static bool OnBoardOnly(MountedTroops __instance,Aircraft ___attachedAircraft){
             if(!IsBird(___attachedAircraft))return true;
@@ -22,6 +22,11 @@ namespace AH16N {
         static void SoldierSpawned(Container __instance){
             if(Airborne.Flight.creating)return;
             if(!__instance||!__instance.definition||__instance.definition.jsonKey!=Transport.GuardId)return;
+            if(Airborne.AirNetwork.Client){
+                var model=__instance.transform.Find("LB_Rider");
+                if(model)model.gameObject.SetActive(false);
+                return;
+            }
             var s=__instance.GetComponent<Sentry>();
             if(!s)s=__instance.gameObject.AddComponent<Sentry>();
             s.Bind(__instance);
@@ -125,7 +130,7 @@ namespace AH16N {
             // LAND only changes the camera. The fixed runners decide the exit.
             if(!deck)deck=air.GetComponent<FlightDeck>();
             if(!deck)return "KIT FAIL";
-            if(deck.RailsDown!=0||squad&&deck.BothSupported)return Parked()?"ON FOOT":"SETTLE";
+            if(deck.RailsDown!=0||squad&&(deck.BothSupported||RestingOnGround()))return Parked()?"ON FOOT":"SETTLE";
             if(nearSurface)return "SETTLE";
             return "READY";
         }
@@ -169,7 +174,7 @@ namespace AH16N {
         }
         internal void Request(){
             if(active||stowing||PickingUp||!Active||air.disabled||Time.time<lockout||team.ammo<=0)return;
-            if(GameManager.gameState==GameState.SinglePlayer&&!enlisted){
+            if(Airborne.AirNetwork.Authority&&!enlisted){
                 JoinFlight();
                 if(!enlisted){Deny("FORMING");return;}
             }

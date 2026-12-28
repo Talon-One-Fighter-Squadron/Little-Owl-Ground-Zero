@@ -39,22 +39,24 @@ namespace AH16N.Airborne {
                 need++;kg+=p.Weight;
             }
             if(need==0)return group.recall==this;
-            if(Vacant<need){
+            int room=PickupRoom;
+            if(room<need){
                 if(group.LiveSeats()!=need||group.recall||group.inbound!=null||group.truck!=null)return false;
-                need=group.Booking(Vacant);
+                need=group.Booking(room);
                 if(need<=0)return false;
                 int seatsToTake=group.BoardingMask(need,out _);
                 if(seatsToTake==0)return false;
                 kg=0;
                 for(int i=0;i<4;i++)if((seatsToTake&(1<<i))!=0)kg+=group.members[i].Weight;
             }
-            if(bay.currentMass+reservedKg+kg>cabin.kg+.01f)return false;
+            if(bay.currentMass+reservedKg+kg+5.5f*(PickupLimit-seats.Length)>cabin.kg+.01f)return false;
             return true;
         }
         internal bool Invite(Team group){
             if(owl)return InviteOwl(group);
             if(!SeatCheck(group,out int need,out _))return false;
             if(need==0)return true;
+            if(PickupLimit>seats.Length&&!ExtendSeats(PickupLimit,false))return false;
             if(need<TicketsNeeded(group)&&!group.SplitForSeats(need))return false;
             if(waiting==null)waiting=new Person[seats.Length];
             if(group.recall&&group.recall!=this)group.recall.Withdraw(group);

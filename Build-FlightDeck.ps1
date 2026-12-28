@@ -26,6 +26,7 @@ $target=Join-Path $Destination 'Ground_Zero_Infantry_Little_Owl.dll'
 # Give every checkout the same virtual path and keep local usernames private.
 $options=@('-nologo','-nostdlib+','-optimize+','-target:library','-langversion:latest','-deterministic+',"-pathmap:$PSScriptRoot=/_/LittleOwl","-out:$dll")
 foreach($file in $refs){$options+="-r:$($file.FullName)"}
+$options+="-r:$managed\Mirage.SocketLayer.dll"
 foreach($file in 'BepInEx','0Harmony','MonoMod.Utils'){$options+="-r:$core\$file.dll"}
 foreach($file in 'Core.Runtime','Universal.Runtime','Core.Runtime.Shared'){$options+="-r:$managed\Unity.RenderPipelines.$file.dll"}
 foreach($file in (Get-ChildItem -LiteralPath "$PSScriptRoot\Src" -Filter '*.cs' -File|Where-Object { !$_.Name.StartsWith('LB') }|Sort-Object Name)){

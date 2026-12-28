@@ -33,7 +33,7 @@ namespace AH16N.Airborne {
         bool jump=>mark.mode==Sortie.Jump;
         bool rope=>mark.mode==Sortie.Rope;
         bool Live=>air&&air.rb&&air.IsServer&&!air.disabled&&air.Player==null&&
-            GameManager.gameState==GameState.SinglePlayer&&(mapOrder?air.NetworkHQ==ownerSide:air.SavedUnit==saved);
+            AirNetwork.Authority&&(mapOrder?air.NetworkHQ==ownerSide:air.SavedUnit==saved);
         internal bool Owns(Pilot p)=>driving&&pilot==p&&Live&&p.currentState==state;
         internal bool OnFinal(Pilot p)=>Owns(p)&&!jump&&(descending||unloading);
         internal bool LandingCargo(Pilot p)=>fixedWing&&!jump&&pilot==p&&Live&&p.currentState==p.AILandingState;

@@ -20,6 +20,7 @@ namespace AH16N.Airborne {
         float tension,jerk,relief,pendulum;
         float bodyArc,legArc,bodyBank;
         V suspend;
+        internal Q canopy=>Q.FromToRotation(V.up,suspend)*facing;
         internal void Jump(V at,Q turn,V start,V gust){
             spoken=0;
             state=State.Freefall;

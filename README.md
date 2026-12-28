@@ -1,8 +1,11 @@
 # Ground Zero Infantry + Little Owl
 
-**First public release · v1.1.0.5 · Nuclear Option 0.35.4 · Windows x64 · Single-player only**
+**v1.1.0.6 · Nuclear Option 0.35.4 · Windows x64 · Single-player and Steam multiplayer**
 
-[**Download the install ZIP**](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.1.0.5/Little-Owl-Ground-Zero-v1.1.0.5.zip) · [Install or upgrade](#install) · [Player guide](Guide.md) · [Patch notes since the first beta](Changes.md) · [Report a bug](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml)
+> [!WARNING]
+> **Multiplayer is VERY EXPERIMENTAL. Expect bugs.** Start with a friend and back up your missions. [Report issues here](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml) so we can reproduce and fix them. Tell us who hosted, which factions you chose and what each player saw.
+
+[**Download the install ZIP**](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.1.0.6/Little-Owl-Ground-Zero-v1.1.0.6.zip) · [Install or upgrade](#install) · [Player guide](Guide.md) · [Patch notes](Changes.md) · [Report a bug](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml)
 
 Ground Zero brings infantry to Nuclear Option and includes the **AH-16N Little Owl**. Fly a squad in, direct the assault from the map, then land to pick up the survivors. You can also build both sides of a mission in the editor and let AI pilots handle the transport.
 
@@ -22,9 +25,9 @@ Ground Zero brings infantry to Nuclear Option and includes the **AH-16N Little O
 
 1. Close Nuclear Option. In Steam, choose **Nuclear Option → Manage → Browse local files**. This opens the folder containing `NuclearOption.exe`.
 2. Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) if needed. Start the game once, then close it. Put [Blueprinter 2.2.1](https://github.com/nikkorap/NOBlueprinter-Releases/releases/tag/2.2.1) in `BepInEx/plugins`. These are the versions used for testing.
-3. **Upgrading from the beta or standalone Little Owl?** Move the old `Little Owl` folder outside `BepInEx`. Check all plugin subfolders for older copies of `LittleOwl.dll`, `Ground_Zero_Infantry_Little_Owl.dll` and the AH-16N blueprint. Disable the separate Little Owl package in your mod manager if you use one.
-4. Extract **[Little-Owl-Ground-Zero-v1.1.0.5.zip](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.1.0.5/Little-Owl-Ground-Zero-v1.1.0.5.zip)** into the game folder. Merge the `BepInEx` folders. The two files should sit together as shown below.
-5. Start a single-player mission. Check for **AH-16N Little Owl** in the aircraft list and **Empty troop benches** under **Cabin**. The BepInEx log should show one copy of **AH-16N Little Owl • Flight deck 1.1.0.5**.
+3. **Upgrading from an older version or standalone Little Owl?** Move the old `Little Owl` folder outside `BepInEx`. Check all plugin subfolders for older copies of `LittleOwl.dll`, `Ground_Zero_Infantry_Little_Owl.dll` and the AH-16N blueprint. Disable the separate Little Owl package in your mod manager if you use one.
+4. Extract **[Little-Owl-Ground-Zero-v1.1.0.6.zip](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.1.0.6/Little-Owl-Ground-Zero-v1.1.0.6.zip)** into the game folder. Merge the `BepInEx` folders. The two files should sit together as shown below.
+5. Start a single-player mission. Check for **AH-16N Little Owl** in the aircraft list and **Empty troop benches** under **Cabin**. The BepInEx log should show one copy of **AH-16N Little Owl • Flight deck 1.1.0.6**.
 
 ```text
 BepInEx/
@@ -34,7 +37,15 @@ BepInEx/
         └── Ground_Zero_Infantry_Little_Owl.dll
 ```
 
-The aircraft blueprint keeps its existing filename. The plugin carries the release version. [Verify the ZIP with SHA-256](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.1.0.5/SHA256SUMS.txt).
+The aircraft blueprint keeps its existing filename. The plugin carries the release version. [Verify the ZIP with SHA-256](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.1.0.6/SHA256SUMS.txt).
+
+If security software flags a download, leave it blocked. [Report the warning](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml) with the exact filename, release link, security product and detection name. Redact personal information. Do not disable protection or add an exclusion.
+
+## Play with a friend
+
+Install the same release on both PCs. Open **Multiplayer → Create New Lobby** and choose a multiplayer mission. For a searchable game, use a public lobby and set a password if you want to control access. Search under **Hosted → Global** with **Hide Requires Password** off. Private lobbies stay out of search.
+
+[Hosting and joining](Guide.md#steam-multiplayer) · [Shared orders and reconnects](Guide.md#shared-orders-and-reconnects)
 
 ## First flight
 
@@ -54,15 +65,14 @@ The aircraft blueprint keeps its existing filename. The plugin carries the relea
 
 Open a copy of an older mission before saving. Reassign troops from old stock infantry slots in the main cargo bay. For older rooftop missions, reselect both the aircraft landing point and the troops’ destination on the roof.
 
-Crowded cover, blocked exits, steep ground and long routes can delay troops or prevent an AI delivery. Large battles can reduce frame rates, particularly at close range. Multiplayer is unsupported in this release.
+Crowded cover, blocked exits, steep ground and long routes can delay troops or prevent an AI delivery. Large battles can reduce frame rates, particularly at close range. Multiplayer testing covered two players in Steam player-hosted games. Dedicated servers and direct IP are unverified.
 
 To roll back, close the game, move the new plugin folder outside `BepInEx` and restore your previous folder and mission copies.
 
 ## Source and support
 
-[Release and checksums](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.1.0.5) · [Build from source](BUILD.md) · [Credits](CREDITS.md) · [Issue tracker](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues)
+[Release and checksums](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.1.0.6) · [Build from source](BUILD.md) · [Credits](CREDITS.md) · [Issue tracker](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues)
 
 When reporting a problem, include the map, vehicle, loadout, orders and steps to reproduce it. A short clip or a saved mission can help.
 
 **AI disclosure.** AI tools assisted with code, art, voice lines, builds and testing.
-

@@ -1,10 +1,30 @@
 # Ground Zero Infantry + Little Owl
 
-**v1.1.0.5 · Single-player** · [Installation and rollback](README.md#install) · [Little Owl pilot notes](Pilot-notes.txt)
+**v1.1.0.6 · Single-player and experimental Steam multiplayer** · [Installation and rollback](README.md#install) · [Little Owl pilot notes](Pilot-notes.txt)
 
-In single-player, the Little Owl, Ibis, Tarantula and C-75 Mercator all carry Ground Zero troops. The same people can leave an aircraft, fight, board a ground vehicle and return to a helicopter. Ordinary AI traffic and vehicles leaving a depot start without these passengers. Your existing player loadout controls still apply.
+The Little Owl, Ibis, Tarantula and C-75 Mercator all carry Ground Zero troops. The same people can leave an aircraft, fight, board a ground vehicle and return to a helicopter. Ordinary AI traffic and vehicles leaving a depot start without these passengers. Your existing player loadout controls still apply.
 
-[First flight](#first-flight) · [Mission Editor](#set-up-infantry-in-the-mission-editor) · [Aircraft loads](#build-a-manifest) · [Orders](#direct-teams-and-ground-vehicles) · [My helicopter](#pick-up-troops-in-your-helicopter) · [AI airlift](#call-an-ai-helicopter) · [Ground transport](#ground-transport) · [Troubleshooting](#troubleshooting)
+[Steam multiplayer](#steam-multiplayer) · [First flight](#first-flight) · [Mission Editor](#set-up-infantry-in-the-mission-editor) · [Aircraft loads](#build-a-manifest) · [Orders](#direct-teams-and-ground-vehicles) · [My helicopter](#pick-up-troops-in-your-helicopter) · [AI airlift](#call-an-ai-helicopter) · [Ground transport](#ground-transport) · [Troubleshooting](#troubleshooting)
+
+## Steam multiplayer
+
+> [!WARNING]
+> **Multiplayer is VERY EXPERIMENTAL. Expect bugs.** Start with a friend and back up your missions. [Report issues here](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml) so we can reproduce and fix them. Tell us who hosted, which factions you chose and what each player saw.
+
+1. **Both players** install the exact same combined ZIP, game build, Blueprinter version and aircraft files. Remove the standalone Owl and older copies. Check the `Ground Zero session build` line in each BepInEx log if the game reports a build mismatch. A locally compiled DLL can differ even when its version number matches.
+2. **Host** opens **Multiplayer → Create New Lobby**, chooses a multiplayer mission and sets the player limit. Start with two. A public lobby appears in search, even with a password. Anyone can attempt to join an unlocked public lobby.
+3. **Guest** opens **Multiplayer**, sets Server Type to **Hosted**, Max Distance to **Global** and Mission Type to **All**. Turn off **Hide Requires Password**, enter the lobby name and press **Refresh**. Select the row, click **Join** and supply the password if prompted.
+4. **For a private game**, set the lobby to Private and use a Steam invitation. Private lobbies do not appear in the public list. Our private tests used the game's Steam lobby join function and a password. We did not test the Steam overlay invitation screen.
+
+If a public lobby is missing, clear the search and check the filters, available seats, installed versions and whether the host is on your in-game block list. The game hides lobbies from blocked hosts. Seeing a lobby does not guarantee a compatible installation. Ground Zero checks its session build when joining a Ground Zero host.
+
+### Shared orders and reconnects
+
+Each player controls their own aircraft and map selection. Teammates can command the same friendly units. The last order the host accepts for a team wins. If you need to move different elements, select different teams. Select every team aboard before ordering a shared vehicle to drive. A split such as **01A** and **01B** can receive separate orders.
+
+If the guest disconnects, keep the host running. Rejoin the same mission and wait for the faction, roster and aircraft to appear. Reselect a reunited team if its highlight disappears. Enemy contacts can disappear when your faction loses sight of them.
+
+Testing covered two Windows PCs on one network using Steam player-hosted lobbies. Larger groups, dedicated servers, direct IP and high latency remain unverified. Keep passwords, Steam IDs and personal file paths out of public reports.
 
 ## First flight
 
@@ -104,6 +124,8 @@ On the **Ibis** or **Tarantula**, hover level over a clear patch of land and use
 The line pays out behind the open ramp. People descend in sequence, step away and make room for the next person. Pause and cancel work on the queue. Wait for the rope to clear before moving off. The Mercator uses a ground exit or a parachute drop.
 
 ### Parachute pass
+
+**The C-75 can drop troops away from capture points.** Select the troop cargo station, cycle to **Deploy** with **Link Guns** and tap **Fire** once. Allow time for the ramp to open and the team to reach it. A second tap while people are queued pauses the drop. Tap again to resume. **Continue** means the queue has restarted. A level pass at about 230 m radar altitude and 96 m/s worked in testing.
 
 If the exit holds, read the short cue. The check uses the physical opening and projected path. For a jump it also checks radar altitude (at least 88 m), relative airspeed (at most 132 m/s), descent (at most 12 m/s), bank and rotation. A hill ahead or an obstruction can still delay release. On the ground, stop and level the aircraft with clear space behind it.
 

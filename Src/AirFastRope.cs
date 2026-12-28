@@ -80,6 +80,12 @@ namespace AH16N.Airborne {
             eye.SetParent(post,false);eye.localPosition=hitch;
             eye.gameObject.layer=post.gameObject.layer;
         }
+        internal float Hinge=>hinge;
+        internal void DisplayOnly(Deck d,float angle){
+            if(!post)return;
+            post.localPosition=d.edge;
+            post.localRotation=Q.Euler(-110f*(1-Person.E(0,1,angle)),0,0);
+        }
         internal string Status(Deck d){
             string reason=Suitability(d);
             if(reason!=null)return reason;

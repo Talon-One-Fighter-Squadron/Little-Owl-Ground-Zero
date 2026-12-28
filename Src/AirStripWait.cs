@@ -17,7 +17,7 @@ namespace AH16N.Airborne {
         internal bool Tick(Pilot p){
             if(!air||air.Player!=null||air.disabled||air.SavedUnit!=saved||!air.IsServer||
                !pilot||pilot.dead||pilot!=p||pilot.currentState!=pilot.AITransportState||
-               GameManager.gameState!=GameState.SinglePlayer){
+               !AirNetwork.Authority){
                 Destroy(this);return false;
             }
             if(Time.time>=search){

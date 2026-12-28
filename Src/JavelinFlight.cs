@@ -28,6 +28,7 @@ namespace AH16N {
                 if(!shot.TryGetComponent(out JavelinFlight flight))flight=shot.gameObject.AddComponent<JavelinFlight>();
                 flight.Bind(shot,origin,forward,range);
                 flight.TrackTeam(owner,target);
+                Airborne.AirNetwork.AnnounceRound(shot,owner);
                 JavelinPuff.Emit(person.TubeRear,origin,forward);
             }catch(System.Exception ex){
                 LittleOwl.Log.LogWarning("Owl squad launch presentation: "+ex.Message);
@@ -53,6 +54,18 @@ namespace AH16N {
                 oldArc=(float)arc.GetValue(optic);seeker=optic;
                 arc.SetValue(optic,loft);
             }
+            Dress(origin,forward);
+        }
+        // Mirage already created and initialized this projectile. The remote
+        // instance only needs the visual parts, never guidance or a new motor.
+        internal static void Display(Missile shot){
+            if(!shot.TryGetComponent(out JavelinFlight flight))flight=shot.gameObject.AddComponent<JavelinFlight>();
+            if(flight.active)return;
+            flight.active=true;
+            flight.carrier=shot;
+            flight.Dress(shot.transform.position-shot.transform.forward*.34f,shot.transform.forward);
+        }
+        void Dress(V origin,V forward){
             if(!TryGetComponent(out MeshRenderer renderer))return;
             if(!skin)skin=JavelinPuff.Take(transform,out wings,out core);
             if(!skin)return;

@@ -50,7 +50,7 @@ namespace AH16N {
                 if(!t||!t.air||t.air==owner||!t.team||t.team.ammo<=0||!t.isActiveAndEnabled)continue;
                 V a=t.transform.position-start;
                 if((a-d*Clamp01(V.Dot(a,d)/sq)).sqrMagnitude>8.41f)continue;
-                if(!t.air.LocalSim||!t.air.IsServer||t.roster==null||t.riders==null||!t.air.rb)continue;
+                if(!t.air.LocalSim&&!t.RemoteAirframe||!t.air.IsServer||t.roster==null||t.riders==null||!t.air.rb)continue;
                 if(t.Repeated(shot))return blocked;
                 for(int i=0;i<t.riders.Length;i++){
                     var r=t.riders[i];
@@ -89,7 +89,7 @@ namespace AH16N {
             ReleaseSeat(i,velocity,direction,false);
         }
         internal void Crash(V approach,float speed){
-            if(speed<13||!Active||!air.LocalSim||!air.IsServer||roster==null||riders==null||team.ammo<=0)return;
+            if(speed<13||!Active||!air.LocalSim&&!RemoteAirframe||!air.IsServer||roster==null||riders==null||team.ammo<=0)return;
             V motion=V.ClampMagnitude(approach,46f);
             motion.y=Clamp(motion.y,-4f,2f);
             for(int i=0;i<riders.Length;i++){

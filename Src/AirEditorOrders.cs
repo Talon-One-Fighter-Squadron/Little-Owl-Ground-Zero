@@ -28,7 +28,7 @@ namespace AH16N.Airborne {
         // The order travels with the save. Never offer the tag as physical
         // cargo or let it enter the ship's deploy/transfer/weight loop.
         static void FilterCommands(ref SavedInventory __0,bool __result){
-            if(!__result||GameManager.gameState!=GameState.SinglePlayer||__0?.StoredList==null||
+            if(!__result||!AirNetwork.Authority||__0?.StoredList==null||
                 !__0.StoredList.Exists(MissionOrder.Tagged))return;
             var copy=new SavedInventory();
             foreach(var c in __0.StoredList)if(!MissionOrder.Tagged(c))copy.StoredList.Add(new UnitCount(c.UnitType,c.Count));

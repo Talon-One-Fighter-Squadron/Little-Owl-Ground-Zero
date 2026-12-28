@@ -15,6 +15,7 @@ namespace AH16N.Airborne {
     }
     internal static partial class AirCargo {
         internal static bool FriendlyPilot(Aircraft a,FactionHQ owner){
+            if(AirNetwork.Client)return Ready&&a&&a.rb&&owner&&a.NetworkHQ==owner&&!a.disabled&&a.Player==null&&AirNetwork.pilots.ContainsKey(a.NetId);
             if(!Ready||!owner||!a||!a.IsServer||!a.rb||a.disabled||a.Player!=null||
                a.NetworkHQ!=owner||a.pilots==null||a.pilots.Length==0)return false;
             Pilot p=a.pilots[0];
@@ -41,7 +42,7 @@ namespace AH16N.Airborne {
             return n;
         }
         internal static int AirRoom(Aircraft a,Deck d){
-            if(d)return d.owl?d.OpenBench():d.Vacant;
+            if(d)return d.owl?d.OpenBench():d.PickupRoom;
             var c=Cabin.Find(a);
             return c?.Limit??0;
         }

@@ -96,6 +96,7 @@ namespace AH16N {
             if(!waiting)return;
             waiting=false;
             if(footOwner!=null){
+                if(Airborne.AirNetwork.Host&&Airborne.AirNetwork.Guests!=0)broadcast=arms.pose;
                 footOwner.CommitStep(walk.lastY,walk.rising);
                 if(walk.feetOnly)PlaceOutside(walk.position,walk.goal.head);
                 else Place(walk.position,walk.goal.head);

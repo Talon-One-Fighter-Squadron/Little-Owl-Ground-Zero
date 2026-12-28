@@ -44,7 +44,9 @@ namespace AH16N {
         // doorway. Native textures remain in the game and are never mutated.
         readonly Dictionary<Renderer,Material[]> cabin=new Dictionary<Renderer,Material[]>();
         readonly Dictionary<Material,Color> fades=new Dictionary<Material,Color>();
+        float cabinFade;
         void SetCabinFade(float t){
+            cabinFade=t;
             if(t<=0)return;
             if(cabin.Count==0){
                 foreach(var r in p.GetComponentsInChildren<SkinnedMeshRenderer>(false)){

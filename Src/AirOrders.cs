@@ -45,6 +45,9 @@ namespace AH16N.Airborne {
         internal static Goal Choose(Aircraft plane){
             var entries=plane.weaponManager.GetTargetList();
             Unit target=entries!=null&&entries.Count>0?entries[0]:null;
+            return Mark(plane,target);
+        }
+        internal static Goal Mark(Aircraft plane,Unit target){
             if(target&&(target.NetworkHQ==plane.NetworkHQ||target.disabled))target=null;
             var plot=target?plane.NetworkHQ.GetTrackingData(target.persistentID):null;
             if(target&&plot==null)target=null;
@@ -169,6 +172,7 @@ namespace AH16N.Airborne {
         void LateUpdate(){
             icons.Update(people.Count);
             PageTick();
+            if(AirNetwork.Client){ReceiveFrame();return;}
             if(people.Count==0&&sound==null){
                 if(directions.Count!=0||slow.Count!=0)Crossings(Time.time);
                 return;

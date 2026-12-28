@@ -41,12 +41,16 @@ namespace AH16N.Airborne {
         // Track only flights created by map orders, including after leaving the HELI page.
         internal void PlotLandingZones(Flight flight){
             var list=flight.liftOrders;
-            if(list.Count==0&&pinCount==0)return;
+            if(list.Count==0&&pinCount==0&&AirNetwork.pilots.Count==0)return;
             int used=0;
+            if(AirNetwork.Client)foreach(var v in AirNetwork.pilots.Values)if(v.marker)Place(v.mark);
             for(int i=list.Count-1;i>=0;i--){
                 var job=list[i];
                 if(!job){list.RemoveAt(i);continue;}
                 if(job.ownerSide!=side||!job.TryMarker(out var at))continue;
+                Place(at);
+            }
+            void Place(GlobalPosition at){
                 var pin=used<pins.Count?pins[used]:AddZone();
                 if(used==0)zones.position=map.mapBackground.rectTransform.position;
                 var tr=map.mapImage.transform;

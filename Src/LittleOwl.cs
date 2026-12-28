@@ -7,7 +7,7 @@ using UnityEngine;
 using NuclearOption.PhysicalHUD;
 
 namespace AH16N {
-    [BepInPlugin(Id,"AH-16N Little Owl • Flight deck","1.1.0.5")]
+    [BepInPlugin(Id,"AH-16N Little Owl • Flight deck","1.1.0.6")]
     [BepInDependency("com.nikkorap.blueprinter",BepInDependency.DependencyFlags.SoftDependency)]
     public sealed partial class LittleOwl:BaseUnityPlugin {
         const string Id="local.littleowl.flightdeck";
@@ -33,6 +33,7 @@ namespace AH16N {
                 new ConfigDescription("Smoothing time in milliseconds for small collective movements. Big steps and both stops stay immediate. Zero turns it off.",
                     new AcceptableValueRange<int>(0,70)));
             patches=new Harmony(Id);
+            Airborne.AirNetwork.Install(patches);
             TerrainVoice.Install(patches);
             GauDrive.PatchReports(patches);
             gauAssist=Config.Bind("Handling","Gau19AimAssist",true,
@@ -88,6 +89,7 @@ namespace AH16N {
             Log.LogInfo("Installed Little Owl avionics and skid support. Adaptive cyclic and pedal response enabled.");
         }
         void OnDestroy(){
+            Airborne.AirNetwork.Close();
             UnitRegistry.onUnitDisabled-=PilotRemoved;
             Airborne.AirCargo.Purge();
             ForgetPilots();patches?.UnpatchSelf();BasketArt.Release();Hydra.Release();StingerArt.Release();

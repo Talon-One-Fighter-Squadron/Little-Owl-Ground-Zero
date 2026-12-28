@@ -37,8 +37,11 @@ namespace AH16N.Airborne {
         // entries, or make our handles available to logistics / AI spawners.
         static List<INetworkDefinition> indexed;
         static int indexStart;
+        static GameObject footTemplates;
         static void ReleaseFootIndex(){
             FootMarker.ReleasePreviews();
+            if(footTemplates)U.Destroy(footTemplates);
+            footTemplates=null;
             if(indexed==null)return;
             var list=indexed;
             indexed=null;
@@ -55,9 +58,17 @@ namespace AH16N.Airborne {
             if(ReferenceEquals(pool,indexed))return true;
             Register(Cabin.Ibis);
             if(!model||!Encyclopedia.Lookup.TryGetValue("Truck2-L",out var origin)||!(origin is VehicleDefinition template))return false;
+            // The editor needs a GroundVehicle for selection and SavedVehicle
+            // records. Never hand out the stock truck as an infantry prefab.
+            // Strip only private instances, before Awake, LOD or batching can
+            // see them. The inactive parent keeps the templates off the map.
+            if(!footTemplates){
+                footTemplates=new GameObject("Ground Zero editor templates"){hideFlags=HideFlags.HideAndDontSave};
+                footTemplates.SetActive(false);
+            }
             foreach(var f in FootRoster.Types){
-                if(f.definition)continue;
-                var d=f.definition=U.Instantiate(template);
+                var d=f.definition;
+                if(!d)d=f.definition=U.Instantiate(template);
                 d.name=d.jsonKey=f.id;d.unitName=d.bogeyName=f.label;
                 d.hideFlags=HideFlags.HideAndDontSave;
                 d.code="INF";d.description="Ground Zero infantry";
@@ -65,6 +76,19 @@ namespace AH16N.Airborne {
                 d.mapIcon=d.friendlyIcon=d.hostileIcon=SquadBadge();
                 d.IsObstacle=false;d.width=.6f;d.length=.45f;d.height=1.7f;d.spawnOffset=V.zero;
                 d.value=0;d.manpower=f.size;d.captureCapacity=f.size;d.captureStrength=f.size;
+                var go=U.Instantiate(template.unitPrefab,footTemplates.transform,false);
+                go.name=f.id;
+                go.GetComponent<GroundVehicle>().definition=d;
+                foreach(var group in go.GetComponentsInChildren<LODGroup>(true))group.enabled=false;
+                foreach(var mesh in go.GetComponentsInChildren<MeshFilter>(true))mesh.sharedMesh=null;
+                foreach(var draw in go.GetComponentsInChildren<Renderer>(true)){
+                    if(draw is SkinnedMeshRenderer skin)skin.sharedMesh=null;
+                    draw.enabled=false;draw.forceRenderingOff=true;
+                }
+                foreach(var col in go.GetComponentsInChildren<Collider>(true))col.enabled=false;
+                foreach(var audio in go.GetComponentsInChildren<AudioSource>(true))audio.enabled=false;
+                go.AddComponent<FootMarker>();
+                d.unitPrefab=go;
             }
             indexStart=pool.Count;
             foreach(var f in FootRoster.Types){
@@ -170,22 +194,27 @@ namespace AH16N.Airborne {
             }
             enabled=waiting;
         }
+        // Some editor tools instantiate a preview directly, outside SpawnUnit.
+        // Let the normal placement callbacks set the actual loadout first.
+        void Start(){
+            if(figures!=null||!MissionEditor.i||!TryGetComponent<GroundVehicle>(out var unit))return;
+            var f=FootRoster.Find(unit.definition.jsonKey);
+            if(f!=null)Create(gameObject,f,f.initial,MissionEditor.i.stickyFaction,true);
+        }
         internal static void Create(GameObject go,FootRoster spec,string row,string faction,bool ghost){
             var unit=go.GetComponent<GroundVehicle>();
             if(!unit)return;
             unit.definition=spec.definition;
             unit.SetUnitName();unit.maxRadius=.86f;
-            foreach(var group in go.GetComponentsInChildren<LODGroup>(true))group.enabled=false;
-            foreach(var draw in go.GetComponentsInChildren<Renderer>(true))draw.forceRenderingOff=true;
-            foreach(var col in go.GetComponentsInChildren<Collider>(true))col.enabled=false;
-            foreach(var audio in go.GetComponentsInChildren<AudioSource>(true))audio.enabled=false;
             if(unit.rb){unit.rb.useGravity=false;unit.rb.isKinematic=true;}
-            var marker=go.AddComponent<FootMarker>();
-            marker.figures=new Rider[spec.size];
-            if(!ghost)marker.picks=new BoxCollider[spec.size];
-            if(!ghost)for(int i=0;i<spec.size;i++){
-                var b=marker.picks[i]=go.AddComponent<BoxCollider>();
-                b.size=new V(.72f,1.69f,.61f);
+            var marker=go.GetComponent<FootMarker>();
+            if(marker.figures==null)marker.figures=new Rider[spec.size];
+            if(!ghost&&marker.picks==null){
+                marker.picks=new BoxCollider[spec.size];
+                for(int i=0;i<spec.size;i++){
+                    var b=marker.picks[i]=go.AddComponent<BoxCollider>();
+                    b.size=new V(.72f,1.69f,.61f);
+                }
             }
             marker.Show(row,faction);
         }

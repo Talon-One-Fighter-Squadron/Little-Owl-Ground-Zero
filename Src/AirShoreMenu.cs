@@ -28,7 +28,7 @@ namespace AH16N.Airborne {
         // player's destination and the native unload, change only the final run.
         static void BeachApproach(LandingCraftAI __instance,Ship ___ship,UnitStorage ___unitStorage,
                                   ref Vector3 ___shoreDirection,ref GlobalPosition ___destination){
-            if(__instance.state!=ShipAI.ShipAIState.landing||GameManager.gameState!=GameState.SinglePlayer||
+            if(__instance.state!=ShipAI.ShipAIState.landing||!AirNetwork.Authority||
                !___ship||!___ship.IsServer||!___ship.LocalSim||___ship.disabled||!___unitStorage||
                !HasParty(___unitStorage.GetStoredList())||Landing(___unitStorage)!=___ship)return;
             var command=___ship.UnitCommand.GetCommandCached();
@@ -74,7 +74,7 @@ namespace AH16N.Airborne {
             // Work at the game's 5 Hz steering cadence. Only take throttle
             // away, never override the pilot's stop or collision avoidance.
             if(__instance.state!=ShipAI.ShipAIState.landing||___lastSteeringUpdate!=Time.timeSinceLevelLoad||
-               GameManager.gameState!=GameState.SinglePlayer||!___ship||!___ship.IsServer||!___ship.LocalSim||
+               !AirNetwork.Authority||!___ship||!___ship.IsServer||!___ship.LocalSim||
                !___unitStorage||___inputs.throttle<0f||!HasParty(___unitStorage.GetStoredList()))return;
             float remaining=(___destination-___ship.GlobalPosition()).magnitude-(___ship.maxRadius+159f);
             if(remaining>260f)return;
@@ -92,7 +92,7 @@ namespace AH16N.Airborne {
         static bool DeckSpace(UnitStorage __instance,UnitDefinition __0,ref bool __result){
             if(!IsPrivate(__0))return true;
             __result=Get(__0)?.cabin==Cabin.Shore&&Landing(__instance)&&
-                (GameManager.gameState==GameState.Editor||GameManager.gameState==GameState.SinglePlayer);
+                (GameManager.gameState==GameState.Editor||AirNetwork.Playing);
             return false;
         }
         static bool IsShore(string id)=>id!=null&&id.StartsWith("LB_Air_LandingCraft1_",StringComparison.Ordinal);
@@ -169,7 +169,7 @@ namespace AH16N.Airborne {
             var list=__instance.GetStoredList();
             if(!HasParty(list))return true;
             var vessel=Landing(__instance);
-            if(!vessel||!vessel.IsServer||!vessel.LocalSim||vessel.disabled||GameManager.gameState!=GameState.SinglePlayer)return false;
+            if(!vessel||!vessel.IsServer||!vessel.LocalSim||vessel.disabled||!AirNetwork.Authority)return false;
             Register(Cabin.Shore);
             if(!Ready||!Encyclopedia.Lookup.ContainsKey(Transport.GuardId)){
                 LittleOwl.Log.LogWarning("Landing craft retained infantry. Missing squad model or unit definition.");

@@ -1,3 +1,33 @@
+# Ground Zero Infantry + Little Owl v1.1.0.6
+
+> [!WARNING]
+> **Multiplayer is VERY EXPERIMENTAL. Expect bugs.** Start with a friend and back up your missions. [Report issues here](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml) so we can reproduce and fix them. Tell us who hosted, which factions you chose and what each player saw.
+
+## Play together over Steam
+
+- Host a mission from **Multiplayer → Create New Lobby**. Join the same faction to share command of friendly squads or take opposite sides. The host runs infantry AI, combat, passenger assignments and objective progress.
+- Give teams separate orders on the INF map. When both players order the same team, the last order accepted by the host takes effect. Enemy squads cannot receive your orders.
+- Coordinate vehicle pickups, AI helicopter landings and escorts, rappelling, C-75 drops, beach landings and Little Owl rescues. Passengers keep their equipment and ammunition when changing rides.
+- Rejoin a running game and recover the current squads, orders, passengers and rescue status. Both players need the **same release ZIP**.
+
+## Fixes in this update
+
+- **Mission Editor** — Placing infantry could show an MSV flatbed. All 12 infantry types now use dedicated previews that keep the truck mesh out, even after the editor refreshes visibility. The ordinary MSV is still available.
+- **Soldiers and equipment** — Fixed a material issue that could turn fallen soldiers pink after the other side lost contact. Corrected remote soldier positions, weapon effects and rope and parachute displays.
+- **Boarding and deployment** — Fixed an inherited Fire input that could send Little Owl riders out on spawn. Corrected split-team labels and passenger state after reconnecting. Fixed stale cargo prompts and repeated freight after a vehicle had already unloaded.
+- **Rescue and resupply** — Restored the Little Owl rescue count after reconnecting and checked that replenishing seated troops charges the AMMO truck only once for the same expenditure.
+
+## What to expect
+
+We tested two Windows PCs on the same network through Steam. Each hosted in turn. Both players joined from the in-game browser in separate tests, once with a password and once without. We also tested private passworded sessions. Dedicated servers, direct IP, large lobbies and high-latency play are unverified.
+
+- A split team can lose its selection when it reunites after a reconnect. Click the combined team again.
+- Vehicles and infantry can land far apart on a mixed C-75 drop. Allow time for the vehicle to reach the team or issue a movement order.
+
+[Player guide](Guide.md#steam-multiplayer) · [Download v1.1.0.6](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.1.0.6)
+
+---
+
 # Ground Zero Infantry + Little Owl v1.1.0.5
 
 **First public release · Single-player · Windows x64**
@@ -59,6 +89,6 @@ These notes cover changes since [v1.1.0.4-beta.1](https://github.com/Talon-One-F
 - The editor checks landing sites when you assign them and saves alternatives. Live map orders check the requested site when clicked. A short traffic check can redirect the pilot if the approach becomes blocked.
 - Distant occupants of closed cabins reuse their seated pose until needed. The Owl’s exposed gunners remain active. Player pickup searches run on command. Pickup controls are created when a pilot opens the helicopter page. Passenger resupply checks run at intervals while stopped.
 - Keep a backup when loading older missions. Reassign stock troop slots in the main bay and set both rooftop positions again if necessary. Disable standalone Little Owl before loading the combined release.
-- Blocked routes, crowded cover and difficult terrain can still delay movement or prevent a delivery. Large battles remain demanding. Multiplayer is unsupported.
+- Blocked routes, crowded cover and difficult terrain can still delay movement or prevent a delivery. Large battles remain demanding. Version 1.1.0.5 supports single-player only.
 
 [Download v1.1.0.5](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.1.0.5) · [Full source comparison](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/compare/v1.1.0.4-beta.1...v1.1.0.5) · [Report an issue](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml)

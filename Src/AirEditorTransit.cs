@@ -55,7 +55,7 @@ namespace AH16N.Airborne {
         static void EditorCar(SavedVehicle __0,GroundVehicle __1,bool __result){
             if(!__result||!__1||__0?.inventory?.StoredList==null||GameManager.gameState==GameState.Editor)return;
             int n=EditorLoad.RoadSeats(__0,MotorLayout.Match(__0.type),out int kit);
-            bool custom=GameManager.gameState==GameState.SinglePlayer&&MissionOrder.HasRoute(__0);
+            bool custom=AirNetwork.Authority&&MissionOrder.HasRoute(__0);
             if((n==0&&!custom)||__1.GetComponent<EditorDispatch>())return;
             var item=__1.gameObject.AddComponent<EditorDispatch>();
             item.car=__1;item.seats=n;item.kit=kit;
@@ -65,7 +65,7 @@ namespace AH16N.Airborne {
         static bool SavedRoadOrders(GroundVehicle __instance,SavedVehicle __0){
             // A stock waypoint would immediately race a scripted pickup,
             // clear Hold, or issue the last of several waypoints first.
-            return GameManager.gameState!=GameState.SinglePlayer||__0?.inventory==null||
+            return !AirNetwork.Authority||__0?.inventory==null||
                 !__instance.GetComponent<EditorDispatch>()||!MissionOrder.HasRoute(__0);
         }
         static void EditorShip(SavedShip __0,Ship __1,bool __result){
@@ -89,7 +89,7 @@ namespace AH16N.Airborne {
                 int delay=7+(GetInstanceID()&7);
                 while(delay-->0)yield return null;
                 Unit unit=car?(Unit)car:boat;
-                if(!unit||unit.disabled||!unit.IsServer||GameManager.gameState!=GameState.SinglePlayer)yield break;
+                if(!unit||unit.disabled||!unit.IsServer||!AirNetwork.Authority)yield break;
                 for(int k=0;k<240&&unit&&(!unit.NetworkHQ||!Orders||!unit.rb);k++)yield return null;
                 if(!unit||unit.disabled||!unit.NetworkHQ||!Orders||!unit.rb)yield break;
                 if(boat){

@@ -151,6 +151,7 @@ namespace AH16N.Airborne {
             if(vehicles.Count!=0&&(what==Directive.Embark||what==Directive.Pickup))return;
             if(pending==what){Cancel();return;}
             if(what==Directive.Embark&&Riding()){
+                if(AirNetwork.Client){Issue(new Goal{task=what});return;}
                 int unloaded=0;
                 foreach(var g in chosen)if(g.truck!=null&&g.truck.Command(g,new Goal{task=Directive.Embark}))unloaded++;
                 Cancel();Show(unloaded>0?"Unloading when stopped":"No team aboard",unloaded==0);
@@ -215,6 +216,10 @@ namespace AH16N.Airborne {
             int accepted=0,total=0;
             bool unavailable=false,footFinish=false;
             if(!Visible||!Flight.action||!GameManager.GetLocalHQ(out var hq)||hq!=side)return;
+            if(AirNetwork.Client){
+                bool sent=AirNetwork.Issue(point,chosen,vehicles);
+                Cancel();Show(sent?"Order sent":"Check selection and connection",!sent);return;
+            }
             if(point.task==Directive.Move||point.task==Directive.Attack||point.task==Directive.Defend){
                 foreach(var s in chosen){
                     if(s.truck==null)continue;

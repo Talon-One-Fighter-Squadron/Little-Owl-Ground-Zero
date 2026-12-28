@@ -84,6 +84,7 @@ namespace AH16N {
             joints[h]=M.TRS(poseP[h],poseR[h],new V(1-.54f*curl,depth,1-.54f*curl))*inverse[h];
         }
         internal void AirPose(ref Posture p,PosePass work=null){
+            if(AirNetwork.Host&&AirNetwork.Guests!=0)broadcast=p;
             waitForSight=unpresented=false;
             arms.full=false;
             PoseCore(ref p,work,false);

@@ -11,14 +11,28 @@ body:
     attributes:
       label: Versions
       description: Include the mod release, Nuclear Option, Blueprinter and BepInEx versions.
-      placeholder: "1.1.0.5 / 0.35.4 / 2.2.1 / 5.4.23.5"
+      placeholder: "1.1.0.6 / 0.35.4 / 2.2.1 / 5.4.23.5"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where did this happen?
+      options:
+        - Single-player
+        - Mission Editor
+        - Multiplayer host
+        - Multiplayer guest
+        - Both players
+        - Download or installation
+        - Other
     validations:
       required: true
   - type: textarea
     id: setup
     attributes:
       label: Mission and setup
-      description: Which map, objective, vehicle, team size and loadout did you use? List other mods if relevant.
+      description: Which map, objective, vehicle, team size and loadout did you use? For multiplayer, include both factions, player count, lobby visibility, other mods and whether the builds matched. Never share passwords or Steam IDs.
   - type: textarea
     id: reproduce
     attributes:
@@ -30,7 +44,7 @@ body:
     id: result
     attributes:
       label: Expected and actual result
-      description: What should have happened and what did you see? A short clip or a cropped screenshot can help.
+      description: What should have happened and what did you see? For multiplayer, compare the host and guest screens. For download warnings, include the release link, filename, security product and detection name. Redact personal details.
     validations:
       required: true
   - type: textarea
@@ -38,4 +52,3 @@ body:
     attributes:
       label: Optional diagnostics
       description: For frame drops include CPU, GPU, graphics settings, unit count and camera distance. For errors paste a short, redacted log excerpt.
-

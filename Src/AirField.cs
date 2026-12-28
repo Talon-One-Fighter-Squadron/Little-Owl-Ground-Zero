@@ -88,6 +88,7 @@ namespace AH16N.Airborne {
             if(rig.Root){
                 var pair=crew;
                 bool atGun=pair!=null&&state==State.Field&&stationKeeping&&pair.stand!=null&&pair.elapsed>.705f;
+                if(AirNetwork.Host)AirNetwork.Fell(this,force,atGun?pair:null);
                 if(collect!=null&&collect.tube!=TubeRole.None)collect.AbandonTube(Time.time);
                 Flight.action?.LeaveTube(this);
                 if(pair!=null)pair.Lost(this);

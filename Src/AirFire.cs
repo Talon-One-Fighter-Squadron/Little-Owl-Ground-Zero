@@ -134,6 +134,7 @@ namespace AH16N.Airborne {
             bank.emitter.SetPositionAndRotation(at,Q.LookRotation(travel));
             simulation.AddBullet(bank.emitter,travel,0,a.timeOut,trace,a.light?.055f:a.lob?.098f:a.fuse?.127f:.082f,a.color,0,near);
             bank.fired++;bank.light.Start(this,a);
+            if(AirNetwork.Host)AirNetwork.Gunshot(this,at,travel,trace);
             lastBurst=at;reportAt=now;
             gripFire=now+a.gap-.0011f;
             punch=Deployed?.519f:role==Job.Marksman?1:a.light?.37f:.826f;

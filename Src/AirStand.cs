@@ -13,7 +13,7 @@ namespace AH16N.Airborne {
         readonly Transform slide,cap;
         readonly Transform[] legs=new Transform[3],ends=new Transform[3];
         readonly Transform[] wheelsL,tongue,trail,prongs;
-        readonly V[] pad=new V[3];
+        internal readonly V[] pad=new V[3];
         internal readonly float[] travel=new float[2];
         readonly float[] bearing={0,112,-112};
         internal float halfTrack;

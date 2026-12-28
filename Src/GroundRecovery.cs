@@ -6,7 +6,7 @@ namespace AH16N {
     // Automatic rescue for this local aircraft only. The regular winch is
     // independent; no winch, cable or weapon input is used on a ground pickup.
     [DefaultExecutionOrder(75)]
-    internal sealed class GroundRecovery:MonoBehaviour {
+    internal sealed partial class GroundRecovery:MonoBehaviour {
         enum Phase {Parked,Approach,Board}
         internal RescuePilot rider;
         Phase state;
@@ -20,7 +20,7 @@ namespace AH16N {
         internal int Saved{get;private set;}
         internal bool Busy=>rider!=null;
         void Awake(){
-            air=GetComponent<Aircraft>();deck=GetComponent<FlightDeck>();
+            air=GetComponent<Aircraft>();deck=GetComponent<FlightDeck>();hoist=GetComponent<RescueWinch>();
             // A shallow bank at the aft bulkhead leaves the door clear without
             // toggling visible equipment while a pilot passes through.
             var rack=transform.Find("LB_MissionRack");
@@ -34,9 +34,8 @@ namespace AH16N {
         }
         bool Available(out bool hoist){
             hoist=false;
-            if(!air||!deck||!air.rb||air.disabled||!air.IsServer||!air.LocalSim||air.simplePhysics||
-              air.rb.isKinematic||!GameManager.IsLocalAircraft(air)||!air.NetworkHQ||
-              !deck.Settled||transform.up.y<.969f||air.rb.linearVelocity.sqrMagnitude>.1225f||
+            if(!air||!deck||!air.rb||air.disabled||!air.IsServer||!air.NetworkHQ||!AtRest()||
+              transform.up.y<.969f||air.rb.linearVelocity.sqrMagnitude>.1225f||
               air.rb.angularVelocity.sqrMagnitude>.0225f)return false;
             var w=GetComponent<RescueWinch>();hoist=w&&w.Equipped;
             if(hoist&&!w.ParkedBasket)return false;
@@ -48,7 +47,8 @@ namespace AH16N {
             if(!success&&rider!=null)rider.CancelOnFoot();
             rider=null;state=Phase.Parked;elapsed=stable=0;next=Time.time+1.24f;
         }
-        void OnDisable(){End(false);}
+        void OnEnable(){Airborne.AirNetwork.AddRescue(this);}
+        void OnDisable(){Airborne.AirNetwork.DropRescue(this);StopVisual();End(false);}
         void FixedUpdate(){
             if(!Available(out bool mounted)){
                 if(Busy)End(false);stable=0;return;
@@ -86,6 +86,7 @@ namespace AH16N {
             }
         }
         void LateUpdate(){
+            if(Airborne.AirNetwork.Client){DisplaySurvivor();return;}
             if(rider==null||!rider.Valid)return;
             float t=state==Phase.Board?Clamp01((elapsed-Time.fixedDeltaTime+Clamp(Time.time-Time.fixedTime,0,Time.fixedDeltaTime))/rider.EntryTime):0;
             rider.BoardOnFoot(t);

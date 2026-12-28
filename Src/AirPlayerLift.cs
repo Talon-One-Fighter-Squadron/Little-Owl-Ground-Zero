@@ -8,7 +8,7 @@ namespace AH16N.Airborne {
         // or update. The button and trigger share the actual boarding checks.
         internal static Aircraft MyLift(FactionHQ faction){
             if(!Ready||!faction||!GameManager.GetLocalAircraft(out var a)||!a||a.Player==null||
-               a.NetworkHQ!=faction||!a.IsServer||!a.LocalSim||a.disabled||!a.rb)return null;
+               a.NetworkHQ!=faction||!a.IsServer&&!AirNetwork.Client||!a.LocalSim||a.disabled||!a.rb)return null;
             var cabin=Cabin.Find(a);
             if(cabin==Cabin.Ibis||cabin==Cabin.Tarantula)return a;
             return LittleOwl.IsBird(a)&&a.TryGetComponent<Transport>(out var owl)&&owl.squad?a:null;
@@ -34,6 +34,12 @@ namespace AH16N.Airborne {
         internal static bool CallRiders(Aircraft a,HashSet<Team> selected,out string note){
             note="Select your troop helicopter";
             if(!a||a!=MyLift(a.NetworkHQ))return false;
+            if(AirNetwork.Client)return AirNetwork.AskBoard(a,selected,out note);
+            return BoardPilot(a,selected,out note);
+        }
+        internal static bool BoardPilot(Aircraft a,HashSet<Team> selected,out string note){
+            note="Select your troop helicopter";
+            if(!AirNetwork.Authority||!a||!a.IsServer||a.disabled||!a.rb||a.Player==null)return false;
             bool auto=selected==null;
             if(!auto&&selected.Count==0){note="Select a team first";return false;}
             int free=OpenAirSeats(a,out bool parked);

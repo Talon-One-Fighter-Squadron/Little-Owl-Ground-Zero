@@ -119,7 +119,7 @@ namespace AH16N {
         }
         internal bool Owns(Sentry s)=>s&&roster!=null&&s.seat>=0&&s.seat<8&&
             roster[s.seat].outside==s&&riders!=null&&riders[s.seat]==null;
-        bool ValidKit=>Active&&air.IsServer&&air.LocalSim&&!air.disabled&&air.rb&&
+        bool ValidKit=>Active&&air.IsServer&&(air.LocalSim||RemoteAirframe)&&!air.disabled&&air.rb&&
             hp!=null&&hp.part&&!hp.part.IsDetached()&&hp.part.hitPoints>0&&team.isActiveAndEnabled;
         bool CanBoard=>ValidKit&&deck&&Parked()&&air.transform.up.y>.98f;
         bool CloseEnough(Sentry s){

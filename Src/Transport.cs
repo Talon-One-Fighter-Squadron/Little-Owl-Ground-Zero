@@ -135,6 +135,10 @@ namespace AH16N {
         void LateUpdate(){
             if(!Active){Unfit();return;}
             if(!enlisted)JoinFlight();
+            if(Airborne.AirNetwork.Client&&air.networked){
+                RemoteOwl();
+                return;
+            }
             if(enlisted)GroundDamping(air.Player==null&&air.LocalSim&&!air.disabled&&air.rb&&
                 air.radarAlt<(groundTrim?.68f:.32f)&&air.rb.linearVelocity.sqrMagnitude<(groundTrim?5f:2.56f));
             UpdateBench();

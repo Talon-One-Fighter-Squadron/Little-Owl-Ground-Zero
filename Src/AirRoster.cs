@@ -119,7 +119,7 @@ namespace AH16N.Airborne {
             foreach(var p in g.members)if(p!=null&&p.state!=State.Gone&&p.remainingTubes>0){
                 at|=p.launcher==TubeRole.Javelin;aa|=p.launcher==TubeRole.Stinger;
             }
-            var text=g.pair==null?"Rifles":g.pair.cart?"Cannon":"HMG";
+            var text=g.pair==null?(g.remoteGun==1?"HMG":g.remoteGun==2?"Cannon":"Rifles"):g.pair.cart?"Cannon":"HMG";
             return at&&aa?text+" + AT/AA":at?text+" + AT":aa?text+" + AA":text;
         }
         internal static int Aggregate(Team group,out int field,out int seated,out int boarding,out int rounds,out int antiAir,out int antiGround){
@@ -135,11 +135,12 @@ namespace AH16N.Airborne {
                 if(p.launcher==TubeRole.Javelin)antiGround+=p.remainingTubes;
                 if(p.launcher==TubeRole.Stinger)antiAir+=p.remainingTubes;
             }
+            if(group.remoteRounds>=0)rounds=group.remoteRounds;
             return live;
         }
         bool Riding(){
             if(chosen.Count==0)return false;
-            foreach(var g in chosen)if(g.truck==null)return false;
+            foreach(var g in chosen)if(g.truck==null&&!g.remoteRide)return false;
             return true;
         }
         internal void Rejoin(Team lead){
@@ -178,7 +179,7 @@ namespace AH16N.Airborne {
                 r.size.text=compact?live+"/4":live.ToString();r.size.color=live<4?caution:normal;
                 r.load.text=Load(g);
                 r.fill.color=mark?on:new Color(.13f,.31f,.19f,(j&1)==0?.21f:.11f);
-                string state=g.truck!=null?g.Activity:seats==live?(g.assigned?g.landing.task+" set":"Aboard"):inbound>0?"Boarding":
+                string state=g.truck!=null||g.remoteRide?g.Activity:seats==live?(g.assigned?g.landing.task+" set":"Aboard"):inbound>0?"Boarding":
                     field==0?"Deploying":field!=live?"Regrouping":g.Activity;
                 r.status.text=state;r.status.color=g.heldUp&&field>0?caution:mark?lit:normal;
             }

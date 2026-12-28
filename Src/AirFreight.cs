@@ -156,6 +156,23 @@ namespace AH16N.Airborne {
             internal CarriedUnit unit;
             internal V position;
         }
+        // On a late join, stock ApplyDroppedCargo replays the count of
+        // previously unloaded freight against the original loadout. Let it
+        // remove the same rear items and mass while retaining the troop rack.
+        static bool RestoreFreight(UnitCargo __instance,ref int __0){
+            if(KeepRig(__instance))return true;
+            if(!AirNetwork.Client||__0<=0)return false;
+            var cargo=physical(__instance);
+            if(cargo==null||cargo.Count<2||!cargo[0]||Get(cargo[0].GetDefinition())==null)return false;
+            float front=cargo[0].transform.localPosition.z;
+            int safe=0;
+            for(int i=1;i<cargo.Count;i++){
+                var item=cargo[i];
+                if(item&&item.transform.localPosition.z<front&&Get(item.GetDefinition())==null)safe++;
+            }
+            __0=Min(__0,safe);
+            return __0>0;
+        }
         static bool ReleaseFreight(UnitCargo __instance,out Release __state){
             __state=default;
             if(KeepRig(__instance))return true;
@@ -217,8 +234,14 @@ namespace AH16N.Airborne {
                 s.SetSeat(this,i);s.SitStill(Time.time,sway);
             }
         }
+        string freightNotice;
+        void FinishFreight(){
+            if(!bay||AirCargo.Occupied(bay))return;
+            if(status==freightNotice)Notify("Clear · "+aboard+" aboard",false);
+            freightNotice=null;
+        }
         internal bool ServiceFreight(){
-            if(AirCargo.Occupied(bay)){Notify("Ramp in use");return true;}
+            if(AirCargo.Occupied(bay)){Notify(freightNotice="Ramp in use");return true;}
             var freight=AirCargo.NextFreight(bay);
             if(!freight){
                 if(AirCargo.physical(bay).Count<2)return false;
@@ -226,7 +249,7 @@ namespace AH16N.Airborne {
             }
             if(!Grounded&&!freight.IsAirdroppable){Notify("Land to unload "+freight.code);return true;}
             if(!plane.IsServer)return true;
-            Notify("Unload "+freight.code+" · "+aboard+" seated");
+            Notify(freightNotice="Unload "+freight.code+" · "+aboard+" seated");
             bay.ServerCargoDrop();
             return true;
         }

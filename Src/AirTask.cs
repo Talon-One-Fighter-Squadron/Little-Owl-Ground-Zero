@@ -81,8 +81,9 @@ namespace AH16N.Airborne {
         }
         internal string Activity {
             get {
-                if(order==Instruction.Recall&&recall)return "Returning";
-                if(inbound!=null)return "Pickup en route";
+                if(order==Instruction.Recall&&(recall||AirNetwork.Client))return "Returning";
+                if(inbound!=null||remoteInbound)return "Pickup en route";
+                if(remoteRide&&truck==null)return dismount?"Unloading":OnRoad?"Riding":"Boarding";
                 if(truck!=null)return truck.Label(this);
                 if(working)return "Engaging";
                 if(heldUp)return "Path blocked";
@@ -96,7 +97,7 @@ namespace AH16N.Airborne {
                 if(secured)return rolling?"Regrouping":"Secured";
                 if(moving)return "Advancing";
                 if(goal.task==Directive.Move)return "In position";
-                if(goal.field&&goal.field.CurrentHQ!=faction)return "Capturing";
+                if(goal.@field&&goal.@field.CurrentHQ!=faction)return "Capturing";
                 return "Defending";
             }
         }

@@ -9,7 +9,7 @@ namespace AH16N {
         FlightDeck deck;
         bool walking;
         bool Parked()=>deck&&air.rb.linearVelocity.sqrMagnitude<.36f&&air.rb.angularVelocity.sqrMagnitude<.04f&&
-            (deck.Settled||squad&&deck.BoardingSurface&&Abs(air.rb.linearVelocity.y)<.12f);
+            (deck.Settled||squad&&(deck.BoardingSurface||RestingOnGround())&&Abs(air.rb.linearVelocity.y)<.12f);
 
         // Vacate the ends first. The two cabin seats use the freed port rear
         // and starboard front passages. Preserve fore/aft order at the posts.

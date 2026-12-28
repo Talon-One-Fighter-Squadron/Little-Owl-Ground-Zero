@@ -15,6 +15,8 @@ The build reads the local managed libraries and embeds the mod resources from `B
 
 For local testing, pair that file with `AH-16N Little Owl_1.0.6.nobp` from the same release. See the [install steps](README.md#install). Keep a separate backup before changing a working installation. Avoid installing two copies of the plugin.
 
+The multiplayer build references `Mirage.SocketLayer.dll` from the game's managed directory. Give each tester the same compiled DLL and blueprint. Compare the SHA-256 and `Ground Zero session build` on both PCs before testing. Separate builds can have the same display version but different module IDs. Keep test helpers and local profile data out of distributed packages.
+
 ## Edit the AH-16N
 
 The aircraft mesh, materials, rig and cockpit are built from `Model` and `Paint`. The existing geometry in `Baked/Aircraft.bin` can be used directly when packaging the aircraft. To regenerate the Blender scene and geometry, work in a copy. This rewrites generated assets.
@@ -51,4 +53,3 @@ Run `python Art/build.py` only when you want to regenerate equipment, textures a
 ## Audio and testing
 
 `Art/Audio` holds seven sound reels and two voice sessions. Run `python Art/sound.py` with NumPy, SciPy and SoundFile to regenerate the infantry PCM files. The plugin embeds the supplied resources. After a change, test a deployment, an INF order, boarding, extraction and a second deployment in single-player. Check the BepInEx log for duplicate loads before reporting a bug.
-

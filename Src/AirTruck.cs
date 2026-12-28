@@ -38,7 +38,7 @@ namespace AH16N.Airborne {
         }
         internal bool OnRoad {
             get {
-                if(truck==null||dismount)return false;
+                if(truck==null&&!remoteRide||dismount)return false;
                 bool any=false;
                 foreach(var p in members){
                     if(p==null||p.state==State.Gone)continue;
@@ -201,7 +201,7 @@ namespace AH16N.Airborne {
         internal string Label(Team g)=>g.dismount?"Unloading":g.OnRoad?
             (gunWait?"Guns busy":blocked?"Stopped":advancing?(roadEnd?"To drop-off":"En route"):driving?(queueBridge?"Crossing":"Waiting"):passengerLabel):"Boarding";
         internal static bool CanOffer(GroundVehicle v){
-            if(!v||v.disabled||!v.definition||!v.rb||!v.IsServer||v.IsSlung()||!v.UnitCommand)return false;
+            if(!v||v.disabled||!v.definition||!v.rb||v.IsSlung()||(!v.IsServer||!v.UnitCommand)&&!AirNetwork.Client)return false;
             var code=v.definition.jsonKey;
             return MotorLayout.Match(code)!=null;
         }

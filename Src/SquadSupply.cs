@@ -42,7 +42,9 @@ namespace AH16N {
         void ServiceSquad(){
             float now=Time.time;
             if(now<nextSupplyCheck&&!truck)return;
-            if(stowing||collecting||roster==null||team.ammo<=0||!deck||!deck.Settled||!CanBoard){
+            // The remote pilot owns skid physics. CanBoard still requires a
+            // stopped aircraft and checks the ground under both rails here.
+            if(stowing||collecting||roster==null||team.ammo<=0||!deck||(!deck.Settled&&!RemoteAirframe)||!CanBoard){
                 ResetSupply();
                 nextSupplyCheck=now+.25f;
                 return;

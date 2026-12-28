@@ -248,11 +248,12 @@ namespace AH16N.Airborne {
             lastHint=Time.time;
             AircraftActionsReport.i?.ReportText(text,2.3f);
         }
-        internal void SwitchOrder(){
+        internal void SwitchOrder()=>ChooseOrder(null);
+        internal void ChooseOrder(Goal? reported){
             if(returning)return;
             if(stopped&&queued+inTransit>0){StandDown();return;}
             order=(Instruction)(((int)order+1)%5);
-            selected=Goal.Choose(plane);
+            selected=reported??Goal.Choose(plane);
             Notify(order==Instruction.Advance?"Advance · "+selected.Name:order==Instruction.Dispatch?"Deploy · "+aboard+" aboard":
                 order==Instruction.Hold?"Hold position":order==Instruction.Ride?"Use nearby transport":"Recall to ramp");
         }
@@ -266,17 +267,23 @@ namespace AH16N.Airborne {
                 Command();return;
             }
             if(!allRequested&&Time.time-pressed>.56f&&order==Instruction.Dispatch&&queued>0&&!stopped){
-                allRequested=true;queued=Max(0,aboard-inTransit);
-                if(lanesSet)PrepareFile();
-                Notify("All teams · "+(queued+inTransit));
+                SendAll();
             }
         }
-        internal void Command(){
+        internal bool SendAll(){
+            if(order!=Instruction.Dispatch||queued<=0||stopped||allRequested||returning)return false;
+            allRequested=true;queued=Max(0,aboard-inTransit);
+            if(lanesSet)PrepareFile();
+            Notify("All teams · "+(queued+inTransit));
+            return true;
+        }
+        internal void Command()=>PilotCommand(null);
+        internal void PilotCommand(Goal? reported){
             if(!live||!plane||disposed||station==null)return;
             if(returning)return;
             if(order==Instruction.Dispatch&&Receiving){Notify("Boarding · "+aboard+" aboard");return;}
             if(order!=Instruction.Dispatch){
-                selected=Goal.Choose(plane);
+                selected=reported??Goal.Choose(plane);
                 int moved=Flight.Order(this,order,selected);
                 Notify(moved==0?"No available team":moved+(moved==1?" team · ":" teams · ")+order);return;
             }
@@ -287,7 +294,7 @@ namespace AH16N.Airborne {
                 Notify(stopped?"Hold · Link guns to cancel":"Continue");return;
             }
             if(aboard==0){Notify("Deck clear");return;}
-            selected=brief=Goal.Deploy(plane);
+            selected=brief=reported??Goal.Deploy(plane);
             walkOut=Grounded;roping=HoverDrop;nextJump=roping?0:nextJump;signal=Time.time;decision=0;lanesSet=false;streaming=false;
             stopped=false;queued=Min(aboard,manifest.SeatsPerPass);
             KeepOpen();Notify((walkOut?"Unload ":roping?"Fast rope ":"Drop ")+queued+" · "+brief.Name);
@@ -341,6 +348,7 @@ namespace AH16N.Airborne {
                 if(reserved>0)Withdraw();
                 return;
             }
+            if(freightNotice!=null)FinishFreight();
             if(roping||lowering!=null)Lines(dt);
             if(reserved>0)ReturnFile(now);
             if(Flight.action)Flight.action.sound?.DeckMix(this,ramp.IsOpen()?1:queued+inTransit>0?Person.E(0,2.34f,now-signal):0);

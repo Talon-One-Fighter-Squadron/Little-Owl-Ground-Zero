@@ -9,8 +9,10 @@ namespace AH16N.Airborne {
         // These orders are kept outside the native HUD and target list.
         // Occupied carriers are always commanded through their passengers.
         internal bool AvailableCar(GroundVehicle v,FactionHQ side){
-            if(!v||v.disabled||!v.isActiveAndEnabled||!v.definition||!v.rb||!v.IsServer||
-               v.NetworkHQ!=side||!v.UnitCommand||v.IsSlung()||Incoming(v)!=null)return false;
+            if(!v||v.disabled||!v.isActiveAndEnabled||!v.definition||!v.rb||!v.IsServer&&!AirNetwork.Client||
+                v.NetworkHQ!=side||!v.UnitCommand&&!AirNetwork.Client||v.IsSlung()||Incoming(v)!=null)return false;
+            if(AirNetwork.Client&&v.NetId!=0)foreach(var t in groups)
+                if(t.remoteCar==v.NetId&&ConsolePage.Alive(t))return false;
             foreach(var t in trucks)if(t.mount==v)return false;
             return true;
         }

@@ -19,7 +19,7 @@ namespace AH16N {
             lift.Fit(a,go);
         }
     }
-    // Private single-player station. Pilots remain game-owned, with their
+    // The host owns rescue contacts. Pilots remain game-owned, with their
     // original faction, damage state and mission identity, until Capture.
     [DefaultExecutionOrder(72)]
     internal sealed partial class RescueWinch:MonoBehaviour {
@@ -78,6 +78,7 @@ namespace AH16N {
             if(active)Remove();
             if(!BasketArt.Ready())return;
             air=a;mount=item;active=true;enabled=true;
+            GetComponent<GroundRecovery>()?.UseWinch(this);
             var rack=transform.Find("LB_MissionRack");
             if(rack&&rack.gameObject.activeSelf){hidden.Add(rack.gameObject);rack.gameObject.SetActive(false);}
             manager=a.weaponManager?a.weaponManager:a.GetComponentInChildren<WeaponManager>(true);
@@ -108,9 +109,9 @@ namespace AH16N {
             lastFire=-10;hold=0;Saved=0;
             LittleOwl.Log.LogInfo("Rescue winch fitted to the starboard cabin.");
         }
-        bool Live=>Equipped&&air.rb&&!air.disabled&&air.IsServer&&air.LocalSim&&!air.simplePhysics&&!air.rb.isKinematic;
+        bool Live=>Equipped&&air.rb&&!air.disabled&&air.IsServer&&(air.LocalSim&&!air.simplePhysics&&!air.rb.isKinematic||Airborne.AirNetwork.RemotePilot(air)&&!air.HasEjected());
         void Enter(Phase next){state=next;timer=0;if(next==Phase.Docked){wake?.Dispose();wake=null;}}
-        bool HoistSelected(){
+        internal bool HoistSelected(){
             var station=manager.currentWeaponStation;
             if(station==null)return false;
             var info=station.WeaponInfo;
@@ -124,7 +125,16 @@ namespace AH16N {
             return hoistInfo;
         }
         void Trigger(){
-            if(!Live||!manager||!GameManager.IsLocalAircraft(air)||!HoistSelected())return;
+            if(!manager||!GameManager.IsLocalAircraft(air)||!HoistSelected())return;
+            if(Airborne.AirNetwork.Client){
+                var now=Time.time;bool edge=now-lastFire>=.28f;lastFire=now;
+                if(edge&&Equipped)Airborne.AirNetwork.Hoist(air,manager.currentWeaponStation.Number);
+                return;
+            }
+            if(!Live)return;
+            HandleFire();
+        }
+        void HandleFire(){
             float elapsed=Time.time-lastFire;lastFire=Time.time;
             if(elapsed<.28f)return;
             if(state==Phase.Docked){
@@ -148,6 +158,7 @@ namespace AH16N {
         void FixedUpdate(){
             if(!active)return;
             if(!Equipped){Remove();return;}
+            if(Airborne.AirNetwork.Client){RemoteForce();return;}
             if(!Live){
                 if(state!=Phase.Docked)Cancel();
                 else cable.StopDocked();
@@ -226,6 +237,7 @@ namespace AH16N {
         void LateUpdate(){
             if(!Equipped){if(active)Remove();return;}
             foreach(var plate in plates)if(plate&&plate.enabled)plate.enabled=false;
+            if(Airborne.AirNetwork.Client){ShowHoist();UpdateWinchSound();UpdateGuide();return;}
             UpdateWinchSound();
             if(state==Phase.Docked){cable.DrawDocked();UpdateGuide();return;}
             cable.Draw();
@@ -245,7 +257,7 @@ namespace AH16N {
             QuietWinch();
             ReleaseGuide();
             if(!active)return;
-            active=false;
+            active=false;visiblePilot=null;remoteStamp=0;
             if(manager)manager.OnStationFiring-=Trigger;
             ReleasePilot();
             wake?.Dispose();wake=null;

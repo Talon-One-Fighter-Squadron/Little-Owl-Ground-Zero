@@ -12,7 +12,8 @@ namespace AH16N.Airborne {
         internal Team remnant,leadPair;
         int previousCall;
         string call;
-        internal int MapKey=>((leadPair??this).id+1)*3+(leadPair!=null?2:detached?1:0);
+        internal int remoteMapKey;
+        internal int MapKey=>remoteMapKey!=0?remoteMapKey:((leadPair??this).id+1)*3+(leadPair!=null?2:detached?1:0);
         internal static string TeamName(int key)=>(key/3).ToString("00")+(key%3==2?"B":key%3==1?"A":"");
         internal string Callsign{
             get{
@@ -143,6 +144,8 @@ namespace AH16N.Airborne {
             if(!CanOffer(v))return 0;
             int n=MotorLayout.Match(v.definition.jsonKey).count;
             var f=Flight.action;
+            if(f&&AirNetwork.Client&&v.NetId!=0)
+                foreach(var t in f.groups)if(t.remoteCar==v.NetId&&ConsolePage.Alive(t))return t.remoteSlots;
             if(f&&f.Incoming(v)!=null)return 0;
             if(f)foreach(var w in f.trucks)if(w.mount==v){
                 if(w.Trip||w.door!=null&&w.door.Failed)return 0;

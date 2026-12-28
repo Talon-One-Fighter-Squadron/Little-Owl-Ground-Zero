@@ -46,7 +46,11 @@ namespace AH16N.Airborne {
                hit.point.y<=WaterManager.GetPositionOnWater(hit.point).y+.24f){
                 Show("Select dry, level ground",true);return true;
             }
-            bool accepted=SortiePilot.Route(flyer,side,hit.point.ToGlobalPosition(),airPick!=3,airPick==1,out string note,chosen);
+            string note="Order sent";
+            bool accepted=AirNetwork.Client?
+                AirNetwork.DirectPilot(airPick,flyer,hit.point.ToGlobalPosition(),chosen,vehicles):
+                SortiePilot.Route(flyer,side,hit.point.ToGlobalPosition(),airPick!=3,airPick==1,out note,chosen);
+            if(AirNetwork.Client&&!accepted)note="Check flight availability";
             if(accepted)airPick=0;
             Show(note,!accepted);
             return true;
@@ -59,6 +63,10 @@ namespace AH16N.Airborne {
                 airPick=airPick==k?0:k;noticeUntil=0;Refresh();return;
             }
             airPick=0;
+            if(AirNetwork.Client){
+                bool sent=AirNetwork.DirectPilot(k,flyer,default,chosen,vehicles);
+                Show(sent?"Order sent":"Check selection and connection",!sent);return;
+            }
             switch(k){
                 case 4:
                     var boarding=flyer.GetComponent<SortiePilot>();
@@ -86,20 +94,15 @@ namespace AH16N.Airborne {
             var own=AirCargo.MyLift(side);
             if(!flyer&&!pilotOnly&&own){ShowMyLift(own);return;}
             MyControls(false);
-            var d=flyer?AirCargo.LiftDeck(flyer):null;
-            int cargo=flyer?AirCargo.FreightCount(AirCargo.BayOf(flyer)):0;
-            int aboard=d?d.aboard:0;
-            bool capable=flyer&&AirCargo.LiftCapable(flyer);
-            int available=capable?AirCargo.AirRoom(flyer,d):0;
-            bool free=flyer&&!shownFlight&&!shownEscort;
-            bool mapping=shownFlight&&shownFlight.mapOrder;
-            bool collecting=mapping&&shownFlight.collectingFlight;
-            bool load=collecting&&shownFlight.CanLoad;
+            var view=AirNetwork.ViewPilot(flyer,shownFlight,shownEscort);
+            int cargo=view.freight,aboard=view.aboard,available=view.room;
+            bool free=flyer&&!view.busy,capable=view.capable;
+            bool mapping=view.mapping,collecting=view.collecting,load=view.canLoad;
             int ng=chosen.Count+vehicles.Count;
-            summary.text=flyer?flyer.definition.code+"   "+(shownEscort?"Escort":shownFlight?shownFlight.phase:"Available"):"AIRLIFT / ESCORT";
-            string next=collecting&&shownFlight.hasNext?" · DROP SET":"";
+            summary.text=flyer?flyer.definition.code+"   "+(view.escort?"Escort":view.busy?view.phase:"Available"):"AIRLIFT / ESCORT";
+            string next=collecting&&view.hasNext?" · DROP SET":"";
             readout.text=!flyer?"Click a friendly AI helicopter":
-                shownEscort?shownEscort.label:capable?aboard+" IN   "+available+" FREE"+
+                view.escort?view.phase:capable?aboard+" IN   "+available+" FREE"+
                 (compact?"\n":"    ")+(cargo>0?cargo+" CARGO":(ng+" SEL"+next)):"Combat helicopter";
             for(int i=1;i<orders.Length;i++){
                 var b=orders[i];var label=b.GetComponentInChildren<TMP_Text>();
@@ -107,7 +110,7 @@ namespace AH16N.Airborne {
                 bool selected=airPick==i;
                 b.interactable=i<3?free&&capable&&available>0:i==3?collecting||free&&aboard>0:
                     i==4?load&&available>0&&chosen.Count>0&&vehicles.Count==0:
-                    i==5?(free||shownEscort)&&ng==1:i==6?mapping||shownEscort:flyer||own;
+                    i==5?(free||view.escort)&&ng==1:i==6?mapping||view.escort:flyer||own;
                 var img=(Image)b.targetGraphic;
                 img.fillCenter=selected;img.color=selected?lit:normal;
                 label.color=selected?Color.black:b.interactable?lit:weak;
@@ -119,20 +122,23 @@ namespace AH16N.Airborne {
                 airPick!=0&&cargo>0?"Set pickup LZ · Unloads cargo first":
                 airPick==1?"Set LZ · Auto-board within 100 m":
                 airPick==2?(chosen.Count>0?"Set LZ · Selected teams walk in":"Set LZ · Manual boarding"):
-                shownEscort?"Select a new escort target or release":
-                collecting&&shownFlight.incomplete?"Pickup incomplete · BOARD or DROP":
-                collecting&&shownFlight.noSafeSite?"No safe objective LZ · DROP to choose":
-                collecting&&shownFlight.onwardAt>0&&!shownFlight.hasNext?"Auto capture in "+Max(0,CeilToInt(shownFlight.onwardAt-Time.time))+"s · DROP to override":
+                view.escort?"Select a new escort target or release":
+                collecting&&view.incomplete?"Pickup incomplete · BOARD or DROP":
+                collecting&&view.unsafeZone?"No safe objective LZ · DROP to choose":
+                collecting&&view.onward>0&&!view.hasNext?"Auto capture in "+Max(0,CeilToInt(view.onward-Time.time))+"s · DROP to override":
                 load?"Select teams + BOARD · DROP for next LZ":
                 collecting?"DROP to set destination · RELEASE to end":
-                shownFlight?"Active flight":
+                view.busy?"Active flight":
                 ng==1?"ESCORT selected unit or set an LZ":
                 capable?"AUTO pickup · LAND for manual boarding":"Select one team or vehicle to escort";
         }
         bool FlightLine(){
             if(!flyer)return false;
             GlobalPosition point;
-            if(shownFlight&&shownFlight.mapOrder){
+            if(AirNetwork.Client){
+                if(!AirNetwork.pilots.TryGetValue(flyer.NetId,out var v)||!v.marker&&!v.escort)return false;
+                point=v.mark;
+            }else if(shownFlight&&shownFlight.mapOrder){
                 if(!shownFlight.TryMarker(out point))return false;
             }else if(shownEscort)point=shownEscort.anchor;
             else return false;

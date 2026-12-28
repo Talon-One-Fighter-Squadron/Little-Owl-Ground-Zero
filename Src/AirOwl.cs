@@ -15,7 +15,7 @@ namespace AH16N {
         // single-player update. Replace its display-only riders once.
         void JoinFlight(){
             if(squad){Muster();return;}
-            if(!air.networked||!air.IsServer||GameManager.gameState!=GameState.SinglePlayer||
+            if(!air.networked||!AirNetwork.Playing||
                 Time.time<retryKit||active||roster==null||riders==null||team.ammo!=(emptyKit?0:8))return;
             retryKit=Time.time+.5f;
             var preview=riders;
@@ -31,11 +31,12 @@ namespace AH16N {
         static readonly Job[] benchRoles={Job.Scout,Job.Grenadier,Job.Marksman,Job.Grenadier,
                                         Job.Gunner,Job.Marksman,Job.Assistant,Job.Automatic};
         bool FieldKit(){
-            if(GameManager.gameState!=GameState.SinglePlayer)return false;
+            if(!AirNetwork.Playing)return false;
             AirCargo.Register(Airborne.Cabin.Ibis);
             if(!AirCargo.Ready)return false;
             Deck d=squad=team.gameObject.AddComponent<Deck>();
             d.enabled=false;d.owl=this;d.plane=air;d.live=true;
+            if(AirNetwork.Host&&air.networked)AirNetwork.TrackDeck(d);
             d.seats=new Person[8];d.aboard=emptyKit?0:8;d.floor=hp.part;d.station=hp;
             if(d.aboard==0){
                 for(int i=0;i<8;i++)roster[i].rounds=0;
@@ -71,7 +72,7 @@ namespace AH16N {
         void BriefOwl(){
             Muster();
             if(!enlisted)return;
-            var goal=Goal.Deploy(air);
+            var goal=reportedGoal??Goal.Deploy(air);reportedGoal=null;
             squad.signal=Time.time;
             squad.Notify("Deploying · "+squad.aboard+" aboard",false);
             for(int i=0;i<8;i++){

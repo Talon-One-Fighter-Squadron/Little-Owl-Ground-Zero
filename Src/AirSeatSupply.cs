@@ -56,7 +56,7 @@ namespace AH16N.Airborne {
             }
         }
         internal void Tick(float now,Unit carrier,Deck deck,Truck truck,bool stopped){
-            if(!stopped||!carrier||carrier.disabled||!carrier.IsServer||GameManager.gameState!=GameState.SinglePlayer){
+            if(!stopped||!carrier||carrier.disabled||!carrier.IsServer||!AirNetwork.Authority){
                 source=null;return;
             }
             if(now<poll)return;

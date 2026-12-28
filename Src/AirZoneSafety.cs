@@ -73,7 +73,7 @@ namespace AH16N.Airborne {
                     if(air.rb&&c.attachedRigidbody==air.rb||c.transform.IsChildOf(air.transform))continue;
                     // A pod may be mounted on a separately simulated fuselage
                     // part. Exclude only attached parts of this aircraft.
-                    if(traffic||valid||GameManager.gameState==GameState.SinglePlayer){
+                    if(traffic||valid||AirNetwork.Authority){
                         var part=c.GetComponentInParent<UnitPart>();
                         if(part&&part.parentUnit==air&&!part.IsDetached())continue;
                     }

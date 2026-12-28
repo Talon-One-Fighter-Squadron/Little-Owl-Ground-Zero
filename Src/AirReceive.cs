@@ -45,6 +45,7 @@ namespace AH16N.Airborne {
             return null;
         }
         internal static int OpenAirSeats(Aircraft a,out bool stopped){
+            if(AirNetwork.Client&&AirNetwork.RemoteSeats(a,out stopped,out int open))return open;
             stopped=a&&!a.disabled&&a.rb&&a.radarAlt<1.25f&&a.IsLanded()&&
                 a.rb.linearVelocity.sqrMagnitude<2.56f&&a.transform.up.y>.972f;
             if(!stopped)return 0;
@@ -57,7 +58,7 @@ namespace AH16N.Airborne {
             var bay=BayOf(a);
             if(!bay)return FreeBay(a,cabin)?cabin.Limit:0;
             if(Occupied(bay))return 0;
-            if(Deck.Find(bay,out var d))return d.CanReceive?d.Vacant:0;
+            if(Deck.Find(bay,out var d))return d.CanReceive?d.PickupRoom:0;
             return bay.currentMass<=.01f&&physical(bay).Count==0&&bay.GetCargoDefinitions().Count==0?cabin.Limit:0;
         }
         internal static bool MayBoard(Team group,Aircraft a,out UnitCargo bay,out Deck deck){
@@ -89,7 +90,7 @@ namespace AH16N.Airborne {
         // accept a partial lift after seeing the vacancy on the order panel.
         internal static bool CollectComplete(Team group,Aircraft a){
             if(!MayBoard(group,a,out var bay,out var rack))return false;
-            if(rack&&(rack.owl?rack.OpenBench():rack.Vacant)<rack.TicketsNeeded(group))return false;
+            if(rack&&(rack.owl?rack.OpenBench():rack.PickupRoom)<rack.TicketsNeeded(group))return false;
             return LoadChosen(group,a,bay,rack);
         }
         internal static bool Collect(Team group,Aircraft a){
@@ -97,9 +98,16 @@ namespace AH16N.Airborne {
             return LoadChosen(group,a,bay,d);
         }
         static bool LoadChosen(Team group,Aircraft a,UnitCargo bay,Deck d,bool announce=true){
-            if(!d){
+            if(!d&&!PrepareEmpty(a,bay,out d))return false;
+            bool accepted=group.Send(Instruction.Recall,d,default);
+            if(accepted&&announce)d.Notify("Pickup · "+d.reserved+" inbound");
+            return accepted;
+        }
+        internal static bool PrepareEmpty(Aircraft a,UnitCargo bay,out Deck d){
+                d=null;
                 if(fittingEmpty||updateCargo==null)return false;
                 var cabin=Cabin.Find(a);
+                if(cabin==null||bay&&(bay.currentMass>.01f||physical(bay).Count!=0||bay.GetCargoDefinitions().Count!=0))return false;
                 Register(cabin);
                 var fit=At(cabin,cabin.Limit,Detail.Mixed);
                 if(fit==null)return false;
@@ -120,10 +128,7 @@ namespace AH16N.Airborne {
                 }
                 updateCargo.Invoke(bay,null);
                 slotOf(bay)?.AccountAmmo();
-            }
-            bool accepted=group.Send(Instruction.Recall,d,default);
-            if(accepted&&announce)d.Notify("Pickup · "+d.reserved+" inbound");
-            return accepted;
+                return true;
         }
     }
     internal sealed partial class Person {

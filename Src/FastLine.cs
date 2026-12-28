@@ -37,9 +37,10 @@ namespace AH16N {
         public V Floor{get;private set;}
         public V Tip=>p[n];
         public V Top=>p[0];
-        internal FastLine(Transform anchor,float length,int side,Material fabric){
+        internal const int DisplaySteps=24;
+        internal FastLine(Transform anchor,float length,int side,Material fabric,bool observer=false){
             guide=anchor;sign=side;
-            full=Clamp(length+.85f,1.88f,MaxLength);n=Clamp(CeilToInt(full/.088f),24,274);
+            full=Clamp(length+.85f,1.88f,MaxLength);n=observer?DisplaySteps:Clamp(CeilToInt(full/.088f),24,274);
             offset=new V[n+1];speed=new V[n+1];yaw=new float[n+1];yawRate=new float[n+1];
             p=new V[n+1];
             for(int i=0;i<=n;i++)p[i]=guide.position+V.down*(i*.003f);
@@ -181,6 +182,22 @@ namespace AH16N {
                 Bow=Max(Bow,Flat(p[i]-top).magnitude);
                 Stretch=Max(Stretch,V.Distance(p[i],p[i-1])-paid/n);
             }
+            Draw(top,dt);
+        }
+        // Remote observers reuse the tube renderer with host samples in aircraft space.
+        // Never run the terrain, wind or line-load solver on a second machine.
+        internal void DisplayCopy(V[] previous,V[] current,float t){
+            var q=guide.rotation;
+            var origin=guide.position;
+            float length=0;
+            for(int i=0;i<=n;i++){
+                p[i]=origin+q*V.LerpUnclamped(previous[i],current[i],t);
+                if(i!=0)length+=V.Distance(p[i],p[i-1]);
+            }
+            paid=length;
+            Draw(p[0],Time.deltaTime);
+        }
+        void Draw(V top,float dt){
             display.transform.position=p[0];display.SetActive(paid>.058f);
             roll+=.2f*dt;
             for(int i=0;i<curve.Length;i++)curve[i]=Sample(paid*i/(curve.Length-1))-p[0];

@@ -51,7 +51,7 @@ namespace AH16N.Airborne {
             return badge;
         }
         internal static Transform model;
-        internal static bool Ready=>GameManager.gameState==GameState.SinglePlayer&&model;
+        internal static bool Ready=>AirNetwork.Playing&&model;
         static bool CanPack=>Ready||GameManager.gameState==GameState.Editor&&model;
         internal static void Install(Harmony h){
             void Hook(Type owner,string entry,string name,bool post=false){
@@ -101,16 +101,19 @@ namespace AH16N.Airborne {
             Hook(typeof(UnitCargo),"DeployNext",nameof(ContinueLane),true);
             Hook(typeof(GroundVehicle),"DeployFromRamp",nameof(RampVehicle),true);
             Hook(typeof(GroundVehicle),"RpcAirdrop",nameof(ChuteVehicle),true);
+            Hook(typeof(Pilot),"Fire",nameof(AllowPilotFire));
             Hook(typeof(WeaponManager),"Fire",nameof(Trigger));
             Hook(typeof(WeaponManager),"ToggleGunsLinked",nameof(Switch));
             Hook(typeof(UnitCargo),"SetAmmoLevel",nameof(KeepRig));
-            Hook(typeof(UnitCargo),"RemoveUnitsWithoutDeploy",nameof(KeepRig));
+            Hook(typeof(UnitCargo),"RemoveUnitsWithoutDeploy",nameof(RestoreFreight));
+            InstallRampGuard(h);
             InstallShore(Hook);
             InstallRoster(Hook);
             InstallSorties(h,Hook);
             InstallFoot(h);
         }
         internal static void Purge(){
+            AirNetwork.MapCleared();
             pilotStationId=0;pressFrame=-100;boardingPress=false;
             ReleaseFootIndex();
             foreach(var f in FootRoster.Types)if(f.definition)UObject.Destroy(f.definition);
@@ -129,13 +132,13 @@ namespace AH16N.Airborne {
             hardware=null;
         }
         static void Prepare(Aircraft __0){
-            if(GameManager.gameState!=GameState.SinglePlayer)return;
+            if(!AirNetwork.Playing)return;
             var c=Cabin.Find(__0);if(c!=null)Register(c);
         }
         // Editor selectors have no aircraft reference. Filter only their UI lists
         // (including the optional mixed-selection prefix), never global hardpoints.
         static bool OldBench(WeaponMount m)=>m&&!Transport.HasBenches(m)&&(m.Troops||m.info&&m.info.troops);
-        static bool LocalLoadout=>GameManager.gameState==GameState.Editor||GameManager.gameState==GameState.SinglePlayer;
+        static bool LocalLoadout=>GameManager.gameState==GameState.Editor||AirNetwork.Playing;
         static void SquadOptions(TMPro.TMP_Dropdown ___dropdown,
             List<WeaponMount> ___getCache,System.Collections.IList ___dropdownOptions){
             if(!LocalLoadout||!___dropdown||___dropdownOptions.Count!=___dropdown.options.Count)return;
@@ -160,7 +163,7 @@ namespace AH16N.Airborne {
             if(LocalLoadout&&OldBench(__0))__0=null;
         }
         static void Configure(UnitCargo __instance,CargoLimits __0,UnitPart __1){
-            if(!__1||GameManager.gameState!=GameState.SinglePlayer&&GameManager.gameState!=GameState.Editor)return;
+            if(!__1||!AirNetwork.Playing&&GameManager.gameState!=GameState.Editor)return;
             var c=Cabin.Find(__0);
             if(c!=null&&c==Cabin.Find(__1.parentUnit as Aircraft))Register(c);
         }
@@ -317,10 +320,42 @@ namespace AH16N.Airborne {
             }
             return null;
         }
+        // PilotPlayerState polls a held Fire every frame. A button that was
+        // already down in the inventory must not empty the first station on
+        // gaining control. Let normal weapon stations and AI pilots through.
+        static WeaponStation playerPress;
+        static int playerFrame=-1;
+        static bool AllowPilotFire(Pilot __instance){
+            if(!AirNetwork.Playing||menu.Count==0)return true;
+            var a=__instance.aircraft;
+            if(!a||!GameManager.IsLocalAircraft(a)||!a.weaponManager)return true;
+            var station=a.weaponManager.currentWeaponStation;
+            if(station==null)return true;
+            var item=station.Weapons.Count>0?station.Weapons[0]:null;
+            if(item is MountedTroops){
+                if(!LittleOwl.IsBird(a))return true;
+            }else if(item is UnitCargo bay){
+                if(!Selected(station)&&(bay.currentMass>.01f||!PassengerAircraft(a)))return true;
+            }else if(!a.TryGetComponent<RescueWinch>(out var hoist)||!hoist.Equipped||!hoist.HoistSelected())return true;
+            var input=GameManager.playerInput;
+            if(input==null||!input.GetButton("Fire"))return true;
+            int frame=Time.frameCount;
+            if((station!=playerPress||frame-playerFrame>1)&&!input.GetButtonDown("Fire"))return false;
+            playerPress=station;playerFrame=frame;
+            return true;
+        }
         static bool Trigger(WeaponManager __instance,Aircraft ___aircraft){
             var station=__instance.currentWeaponStation;
             Deck d=Selected(station);
             if(PickupPress(___aircraft,station,d))return false;
+            if(AirNetwork.Client&&___aircraft&&station!=null&&GameManager.IsLocalAircraft(___aircraft)){
+                if(!d&&station.Weapons.Count>0&&station.Weapons[0] is MountedTroops team&&
+                    ___aircraft.TryGetComponent<Transport>(out var owl)&&owl.team==team)d=owl.squad;
+                if(d){
+                    if(!station.SafetyIsOn(___aircraft)&&!___aircraft.disabled)d.PilotTrigger(station);
+                    return false;
+                }
+            }
             if(!d)return true;
             if(!__instance.currentWeaponStation.SafetyIsOn(d.plane)&&!d.plane.disabled)d.Trigger();
             return false;
@@ -328,10 +363,12 @@ namespace AH16N.Airborne {
         static bool Switch(WeaponManager __instance){
             Deck d=Selected(__instance.currentWeaponStation);
             if(!d)return true;
+            if(AirNetwork.Client){AirNetwork.Press(d.plane,__instance.currentWeaponStation,true,false);return false;}
             d.SwitchOrder();return false;
         }
         static bool Request(UnitCargo __instance,Unit owner,WeaponStation weaponStation){
             if(KeepRig(__instance))return true;
+            if(AirNetwork.Client||AirNetwork.Host&&owner is Aircraft aircraft&&aircraft.Player!=null&&!GameManager.IsLocalAircraft(aircraft))return false;
             if(Ready&&Deck.Find(__instance,out var deck)){
                 if(deck.plane&&deck.plane.Player==null&&deck.plane.SavedUnit is NuclearOption.SavedMission.SavedAircraft)
                     deck.AutomaticDrop();

@@ -18,7 +18,7 @@ namespace AH16N.Airborne {
         readonly List<Manifest> cargo=new List<Manifest>(12);
         readonly List<Deck> ranks=new List<Deck>(12);
         Transform hull;
-        float start,next,signal,empty,level,hinge,tip,rise,grade;
+        float start,next,signal,empty,level,hinge,tip,rise,grade,rampReport;
         bool dispatch,mixed;
         Q slope;
         internal bool Begin(Ship vessel,UnitStorage store,List<UnitCount> inventory){
@@ -40,7 +40,7 @@ namespace AH16N.Airborne {
             for(int i=0;i<cargo.Count;i++)bay.AddOrRemoveUnit(cargo[i].definition,-1);
             mixed=inventory.Count>0;
             BeginEscortWatch();
-            working=enabled=true;start=next=Time.time;
+            working=enabled=true;start=next=Time.time;rampReport=0;
             dispatch=false;sent=0;
             // Closed deck, before opening. This reference plane is used only
             // inside the hull. Re-measure the hinge after the panels lock.
@@ -118,6 +118,12 @@ namespace AH16N.Airborne {
         void LateUpdate(){
             if(!working)return;
             if(!ship||!bay||ship.disabled||!ship.LocalSim||!ship.NetworkHQ){Finish(false);return;}
+            if(AirNetwork.Host&&Time.time>=rampReport){
+                if(bay.DoorsNotClosed()){
+                    AirNetwork.OpenRamp(ship);
+                    rampReport=Time.time+.55f;
+                }else rampReport=Time.time+.06f;
+            }
             if(mixed)ObserveUnload();
             if(AirCargo.Busy(bay)){start=Time.time;return;}
             float now=Time.time;

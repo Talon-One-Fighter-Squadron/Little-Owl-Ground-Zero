@@ -27,7 +27,7 @@ namespace AH16N {
         const float BearingRange=500f;
 
         bool GuideSelected(){
-            if(!Live||!manager||!air.Ignition||air.HasEjected()||!GameManager.IsLocalAircraft(air)||
+            if(!(Live||Equipped&&Airborne.AirNetwork.Client&&!air.disabled)||!manager||!air.Ignition||air.HasEjected()||!GameManager.IsLocalAircraft(air)||
                (state!=Phase.Docked&&state!=Phase.Lowering&&state!=Phase.Ready&&state!=Phase.Approach))return false;
             var view=CameraStateManager.i;
             if(!view||view.followingUnit!=air||CameraStateManager.cameraMode!=CameraMode.cockpit)return false;
@@ -75,7 +75,7 @@ namespace AH16N {
                     V v=p.rb.position-origin;
                     float d=v.x*v.x+v.z*v.z;
                     if(d<=(GuideRange+10)*(GuideRange+10))survivors.Add(p);
-                    else if(!parked&&d<=range2&&RescuePilot.Eligible(air,p,out _)){
+                    else if(!parked&&d<=range2&&GuideCandidate(p)){
                         far=p;range2=d;
                     }
                 }
@@ -103,9 +103,9 @@ namespace AH16N {
             float outside=float.PositiveInfinity;
             Vector2 bearing=default;
             bool validRoute=false;
-            int n=locked?(rider!=null&&rider.Valid?1:0):survivors.Count;
+            int n=locked?(rider!=null&&rider.Valid||visiblePilot?1:0):survivors.Count;
             for(int i=0;i<n;i++){
-                var p=locked?rider.p:survivors[i];
+                var p=locked?(rider!=null?rider.p:visiblePilot):survivors[i];
                 if(!p||!p.rb)continue;
                 V delta=p.rb.position-origin;
                 var xy=new Vector2(V.Dot(delta,right),V.Dot(delta,forward));
@@ -113,9 +113,9 @@ namespace AH16N {
                 if(d>BearingRange*BearingRange||(parked&&d>GuideRange*GuideRange))continue;
                 if(!locked){
                     if(refresh){
-                        if(!RescuePilot.Eligible(air,p,out _))continue;
+                        if(!GuideCandidate(p))continue;
                         eligible.Add(p);
-                    }else if(!eligible.Contains(p)||!RescuePilot.Available(air,p))continue;
+                    }else if(!eligible.Contains(p)||!GuideCandidate(p))continue;
                 }
                 // The ring is calibrated to 40 m. With the cable out and
                 // nobody on scale, show one edge bearing and its true range.

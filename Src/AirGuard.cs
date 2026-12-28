@@ -65,7 +65,10 @@ namespace AH16N {
             var look=person.TubeLook;
             V muzzle=person.TubeEnd,ray=look*V.forward;
             var shot=Spawner.i.SpawnMissile(Round(),muzzle+ray*SpawnOffset,look,velocity+ray*32f,contact,owner);
-            if(shot)ShoulderRound.Show(shot,muzzle,velocity);
+            if(shot){
+                ShoulderRound.Show(shot,muzzle,velocity);
+                AH16N.Airborne.AirNetwork.AnnounceRound(shot,owner);
+            }
             return shot;
         }
     }
@@ -89,8 +92,7 @@ namespace AH16N {
         void WatchSky(){
             var left=roster[2];var right=roster[5];
             if(stowing||PickingUp||team.ammo<=0||left.rounds<=0&&right.rounds<=0||
-                air.disabled||!air.IsServer||!air.LocalSim||
-                air.simplePhysics||!air.rb||air.radarAlt<1.5f||air.IsLanded()||!air.NetworkHQ){
+                air.disabled||!air.IsServer||(!air.LocalSim||air.simplePhysics)&&!RemoteAirframe||!air.rb||air.radarAlt<1.5f||air.IsLanded()||!air.NetworkHQ){
                 DropTrack(left);DropTrack(right);
                 return;
             }

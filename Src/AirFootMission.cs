@@ -14,7 +14,7 @@ namespace AH16N.Airborne {
             var spec=FootRoster.Find(row.type);
             if(spec==null)return true;
             __1=null;__result=false;
-            if(GameManager.gameState!=GameState.SinglePlayer)return false;
+            if(!AirNetwork.Authority)return false;
             Register(Cabin.Ibis);
             if(!Ready||!Encyclopedia.Lookup.TryGetValue(Transport.GuardId,out var def)||!def||!def.unitPrefab){
                 LittleOwl.Log.LogWarning("Missing infantry model for "+row.UniqueName);
