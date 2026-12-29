@@ -78,6 +78,9 @@ namespace AH16N.Airborne {
                 if(bay.GetCargoDefinitions().Count!=0||physical(bay).Count!=0||bay.currentMass>.01f)return false;
                 if(cabin!=Cabin.Find(bay.CargoLimits))return false;
             }else if(!FreeBay(a,cabin))return false;
+            // Do not fit an empty cabin just to discover all usable seats
+            // are being held for a walker or this file cannot be separated.
+            if(group.Booking(cabin.Limit-PassengerSeats.Held(a))==0)return false;
             var doors=a.weaponManager.hardpointSets[cabin.slot].hardpoints[0].bayDoors;
             if(doors==null||!Array.Exists(doors,d=>d is CargoRamp r&&r&&r.gameObject.activeInHierarchy))return false;
             foreach(var s in group.members){
@@ -90,7 +93,8 @@ namespace AH16N.Airborne {
         // accept a partial lift after seeing the vacancy on the order panel.
         internal static bool CollectComplete(Team group,Aircraft a){
             if(!MayBoard(group,a,out var bay,out var rack))return false;
-            if(rack&&(rack.owl?rack.OpenBench():rack.PickupRoom)<rack.TicketsNeeded(group))return false;
+            int need=rack?rack.TicketsNeeded(group):group.LiveSeats();
+            if(AirRoom(a,rack)-PassengerSeats.Held(a)<need)return false;
             return LoadChosen(group,a,bay,rack);
         }
         internal static bool Collect(Team group,Aircraft a){
@@ -133,7 +137,7 @@ namespace AH16N.Airborne {
     }
     internal sealed partial class Person {
         internal bool AbleToBoard(Aircraft a,Cabin cabin){
-            if(on||state!=State.Field||!body||body.disabled||collect!=null||
+            if(on||state!=State.Field||!body||body.disabled||collect!=null||!FieldMedical.Ready(this)||
                 (point-a.transform.position).sqrMagnitude>450*450&&(team==null||!team.HomeLift(a)))return false;
             // The folded wheeled carriage doesn't clear the narrow Ibis aisle.
             if(cabin==Cabin.Ibis&&(role==Job.Cannon||role==Job.Loader)&&crew!=null&&crew.cart&&crew.Live)return false;

@@ -58,6 +58,7 @@ namespace AH16N.Airborne {
             return true;
         }
         internal void Capture(bool active){
+            if(active&&FieldMedical.Wounded(this))active=false;
             if(capturing==active)return;
             if(body&&body.IsServer)body.ModifyCaptureStrength(active?1:-1);
             if(lookout)lookout.activated=active&&lookout.IsOperational();
@@ -109,7 +110,10 @@ namespace AH16N.Airborne {
             if(state==State.StepDown){ExitStep(now);return;}
             if(state==State.Freefall||state==State.Canopy){Falling(now,dt);return;}
             if(state==State.Clearing||state==State.Landing){Settle(now,dt);return;}
-            if(state==State.Field)March(now,dt);
+            if(state==State.Field){
+                if(directControlled&&!FieldMedical.Wounded(this)&&FieldControl.Drive(this,now,dt))return;
+                March(now,dt);
+            }
         }
         void Ground(V floor,V move,float speed){
             fallSpeed=speed;relax=0;
@@ -303,7 +307,7 @@ namespace AH16N.Airborne {
                 return;
             }
             V start=point;
-            Avoid(ref heading,ref speed,dt);
+            Avoid(ref heading,ref speed,dt,clock);
             bool alongHull=hullUntil>0&&hullUntil>clock;
             if(alongHull)ClearHull(ref heading,ref speed);
             if(skirtUntil>clock){
@@ -381,7 +385,7 @@ namespace AH16N.Airborne {
                 var pass=refreshing?null:Flight.action.fieldSolves;
                 if(pass!=null&&(state!=State.Field||cacheFooting||pace<=.11f||ride||van!=null||
                    stationKeeping||collect!=null||selectedTube!=null||pull>0||ready>0||knee!=0||managedKnee||
-                   hullLevel>0||prone>0||lean!=0||Signalling(now)||
+                   hullLevel>0||prone>0||lean!=0||Signalling(now)||FieldMedical.Busy(this)||
                    Sheltered||coverBlend>0||raiseBlend>0||turnIntoCover!=0||stores.changing||
                    wantShoulder||punch>0||settle>0||response!=0||shouldering>0))pass=null;
                 V move=stationKeeping||CrossStep||now<freeAfter?travelDir:direction;
@@ -399,8 +403,25 @@ namespace AH16N.Airborne {
             if(state==State.Field&&collect==null&&Signalling(now))SignalPose(ref p,now,dt);
             if(pull>0)PresentTube(ref p);
             if(prone>0)LowPose(ref p,ref h);
+            if(assisting!=null)FieldMedical.AssistPose(this,ref p,h,now);
+            else if(injury!=null)InjuredPose(ref p,now,ref h);
             if(managedKnee||hullLevel>0)FitPost();
-            if(lean!=0)p.lean-=12.6f*lean;
+            if(lean!=0){
+                if(!directControlled&&state==State.Field&&(Sheltered||coverBlend>0)){
+                    // Load the outside knee with the hips between the soles.
+                    // Leave both planted goals to the ordinary leg solver.
+                    float edgeWeight=guardAmount;
+                    p.shift.x+=.041f*lean*edgeWeight;
+                    p.shift.z+=.03f*Abs(lean)*edgeWeight;
+                    p.pitch+=5.4f*Abs(lean)*edgeWeight;
+                    p.lean-=6.2f*lean;
+                }else p.lean-=12.6f*lean;
+                if(directControlled){
+                    // The pelvis shares the reach. Preserve planted feet below.
+                    p.shift.x+=.101f*lean;
+                    p.shift.y-=.018f*lean*lean;
+                }
+            }
             if(ride||van!=null)priorDeck=p;
             V center=point+V.up*h;
             if(p.shift.z!=0||p.shift.x!=0){
@@ -420,9 +441,17 @@ namespace AH16N.Airborne {
             // Keep the same-frame barrier before any camera or next scan runs.
             bool workerSafe=selectedTube==null&&pull<=0&&
                 (focus==null||!observe||!wantShoulder||ready<.998f||now<actAt||now<restUntil||now<gripFire);
-            rig.FieldPose(ref p,center,facing,passive,immediate?null:Flight.action.fieldSolves,workerSafe);
+            var visualFacing=facing;
+            if(injury!=null&&towEnd>now&&!EvacWalking&&!injury.basket){
+                float left=TowRemaining(now);
+                center+=towOffset*left;
+                visualFacing=Q.Slerp(facing,towTurn,left);
+            }
+            rig.FieldPose(ref p,center,visualFacing,passive,immediate?null:Flight.action.fieldSolves,workerSafe);
         }
         void March(float now,float dt){
+            if(injury!=null){PatientStep(now,dt);return;}
+            if(assisting!=null&&!directControlled){AssistStep(now,dt);return;}
             stores.Tick(this,dt);
             Eject(now);
             if(vaulting||collect!=null||stationKeeping||ride||van!=null)coastDebt=0;

@@ -48,8 +48,9 @@ namespace AH16N.Airborne {
             if(air.radarAlt<.1f&&input.throttle<limit)input.throttle=limit;
             finalPower=Mathf.Min(.55f,input.throttle);
         }
-        bool Busy=>deck?deck.queued!=0||deck.inTransit!=0:owl&&owl.active;
+        bool Busy=>(deck?deck.queued!=0||deck.inTransit!=0:owl&&owl.active)||seats&&seats.PassengerBlocked;
         int Aboard=>deck?deck.aboard:owl&&owl.team?owl.team.ammo:0;
+        int DispatchLeft=>rope&&seats?seats.RopeCount:jump&&seats?seats.FlyingCount:Aboard;
         struct Cyclic {
             PID instance;
             float savedP,savedD;
@@ -95,7 +96,7 @@ namespace AH16N.Airborne {
         // The long Mercator door can reach the runway before the
         // actuator reaches its stop. Ease only its last few degrees
         // during an assigned unloading. Keep the real hinge and load.
-        void OnDestroy(){EndCalls();if(mapOrder&&Flight.action)Flight.action.liftOrders.Remove(this);if(mapOrder&&seats)seats.mapBoarding=false;ApproachHold(false);pitch.Restore();roll.Restore();survey?.Clear();}
+        void OnDestroy(){if(mapOrder)PassengerSeats.Clear(air);EndCalls();if(mapOrder&&Flight.action)Flight.action.liftOrders.Remove(this);if(mapOrder&&seats)seats.mapBoarding=false;ApproachHold(false);pitch.Restore();roll.Restore();survey?.Clear();}
         void Start(){if(phase==null)Begin();}
         internal void Begin()=>StartCoroutine(Delivery());
         IEnumerator Delivery(){
@@ -150,7 +151,7 @@ namespace AH16N.Airborne {
                 while(Live&&pilot&&!pilot.dead&&pilot.currentState==state){
                     // Manifest count reaches zero as the last passenger takes
                     // the line. Stay overhead until the line is fully stowed.
-                    if(unloading&&!Busy&&Aboard==0&&(!deck||deck.lowering==null)){
+                    if(unloading&&!Busy&&DispatchLeft==0&&(!deck||deck.lowering==null)){
                         if(clearSince<0)clearSince=Time.time;
                         if(jump||Time.time-clearSince>(rope?.6f:2.6f)){Depart(true);yield break;}
                     }else clearSince=-1;
@@ -281,6 +282,7 @@ namespace AH16N.Airborne {
         }
         void Send(){
             if(Aboard==0||Busy)return;
+            if(DispatchLeft==0){unloading=true;return;}
             if(deck)deck.AutomaticDrop();else if(owl)owl.Request();
             unloading|=Busy;
         }
@@ -335,7 +337,7 @@ namespace AH16N.Airborne {
                 float error=along-Clamp(air.speed*3.85f,280f,500f);
                 if(deck.approachFile)
                     deck.overZone=Abs(error)<=releaseWidth&&lateral<230*230;
-                if(Aboard>0&&(!unloading?along< -100:!Busy||error< -releaseWidth-32)){
+                if(DispatchLeft>0&&(!unloading?along< -100:!Busy||error< -releaseWidth-32)){
                     deck.overZone=false;
                     if(Busy&&!deck.returning)deck.StandDown();
                     deck.approachFile=unloading=false;

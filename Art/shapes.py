@@ -81,13 +81,23 @@ class Shape:
             # Use a bounded projection within one physical swatch.
             def tex(t):
                 m=t.mean()
-                return .5+(t-m)*min(3.0,.78/max(float(np.ptp(t)),.001))+.025*sin(m*97)
+                density=13.5 if col==33 and getattr(self,'near_finish',False) else 3.0
+                return .5+(t-m)*min(density,.78/max(float(np.ptp(t)),.001))+.025*sin(m*97)
             uv=np.array([tex(p[:,a]),tex(p[:,b])]).T
         ids=[]
         for pos,normal,st in zip(p,ns,uv):
             u=(col%4+.06+.88*max(0,min(1,st[0])))*.25
             v=(col//4+.06+.88*max(0,min(1,st[1])))*.125
-            if col>=16:
+            if col>=35:
+                lo,hi=((17,222),(239,358),(379,488))[col-35]
+                u=(lo+(hi-lo)*max(0,min(1,st[0])))/1024
+                v=.5+(3*128+11+105*max(0,min(1,st[1])))/2048
+            elif col>=32:
+                # Tern stock, upper and hand-stipple share panel seven.
+                lo,hi=((12,200),(216,410),(424,499))[col-32]
+                u=(512+lo+(hi-lo)*max(0,min(1,st[0])))/1024
+                v=.5+(3*128+11+105*max(0,min(1,st[1])))/2048
+            elif col>=16:
                 i=col-16
                 u=((i%2)*512+12+487*max(0,min(1,st[0])))/1024
                 v=((i//2)*128+11+105*max(0,min(1,st[1])))/2048+.5

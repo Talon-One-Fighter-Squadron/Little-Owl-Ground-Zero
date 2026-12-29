@@ -164,7 +164,7 @@ namespace AH16N {
             float size=Rider.Size(seat);
             if(boardAt>0){
                 if((feet-gate).sqrMagnitude>.15f){StandDown();return;}
-                boardAt=Min(1,boardAt+dt/1.05f);
+                boardAt=Min(1,boardAt+dt/Transport.BenchClimbSeconds);
                 pickup.Climb(seat,person,feet,walkHeading,boardAt);
                 if(boardAt>=1&&!pickup.Receive(this))StandDown();
                 return;

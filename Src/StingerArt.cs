@@ -497,7 +497,7 @@ namespace AH16N {
             void Aperture(float z,float radius,float thickness){
                 float x=Eyepiece.x,y=Eyepiece.y;
                 float inside=radius-thickness;
-                int n=near?24:8;
+                int n=near?48:8;
                 Strip(Part.Ridge,z-.003f,inside,z-.003f,radius,x,y,n);
                 Strip(Part.Steel,z-.003f,radius,z+.003f,radius,x,y,n);
                 Strip(Part.Ridge,z+.003f,radius,z+.003f,inside,x,y,n);
@@ -516,10 +516,7 @@ namespace AH16N {
                 Box(Part.Black,-.025f,.116f,.175f,.064f,.039f,.049f,.008f);
                 Box(Part.Hood,-.053f,.114f,.157f,.031f,.023f,.042f,.005f);
                 if(medium){
-                    Aperture(.159f,.0175f,.004f);
-                    Aperture(.48f,.027f,.003f);
-                    Shield(8);
-                    Box(Part.Ridge,Eyepiece.x,.078f,.48f,.0023f,.031f,.004f);
+                    OpenSight();
                     Box(Part.Steel,.002f,.05f,.254f,.032f,.032f,.077f);
                 }
                 if(!near)return;
@@ -547,35 +544,28 @@ namespace AH16N {
                 Box(Part.Steel,-.008f,.122f,.338f,.048f,.005f,.264f,.002f);
                 Box(Part.Steel,-.058f,.109f,.149f,.013f,.02f,.013f,.003f);
                 PanelFastener(-.065f,.109f,.149f);
-                Aperture(.159f,.0175f,.004f);
-                Aperture(.48f,.027f,.003f);
-                Box(Part.Ridge,Eyepiece.x,.078f,.48f,.0023f,.031f,.004f);
-                Box(Part.Ink,Eyepiece.x,.092f,.48f,.003f,.003f,.0043f);
-                Shield(16);
+                OpenSight();
                 Box(Part.Hood,-.019f,.032f,.272f,.044f,.018f,.027f,.003f);
                 Box(Part.Steel,-.034f,.033f,.277f,.008f,.033f,.014f,.003f);
                 Rib(Part.Alloy,-.035f,.052f,.268f,.006f,.293f,.002f,.002f);
                 Rib(Part.Alloy,-.035f,.006f,.293f,.003f,.331f,.002f,.002f);
             }
-            void Shield(int segments){
-                // Clear shield rim behind the two open apertures.
-                // Join each section of the rim to its neighbours so it has
-                // thickness even when viewed along its edge.
-                for(int j=0;j<=segments;j++){
-                    float t=j*(PI/segments);
-                    V p=new V(-.095f+.039f*Cos(t),.11f-.041f*Sin(t),.146f);
-                    V radial=new V(.041f*Cos(t),-.039f*Sin(t),0).normalized;
-                    int start=vertices.Count;
-                    for(int i=0;i<4;i++){
-                        float a=(i+.5f)*(PI/2);
-                        V n=radial*Cos(a)+V.forward*Sin(a);
-                        Point(p+.00205f*n,n,Part.Alloy,(float)j/segments,i/3f);
-                        if(j==0)continue;
-                        int u=start+i,v=start+(i+1)%4;
-                        Tri(u-4,v-4,v);Tri(u-4,v,u);
-                    }
+            void OpenSight(){
+                // One peep under a folded impact guard. The narrow post
+                // stays on the same sight line without a second ring.
+                Aperture(.159f,.0181f,.0046f);
+                Box(Part.Hood,-.095f,.113f,.163f,.082f,.010f,.021f,.002f);
+                Box(Part.Ridge,-.133f,.099f,.162f,.009f,.032f,.019f,.002f);
+                Box(Part.Steel,-.134f,.084f,.158f,.013f,.010f,.016f,.002f);
+                if(near){
+                    Strip(Part.Steel,.147f,.005f,.153f,.005f,-.134f,.084f,12);
+                    Strip(Part.Black,.147f,0,.147f,.005f,-.134f,.084f,12);
+                    Strip(Part.Hood,.1468f,0,.1468f,.0029f,-.134f,.084f,6);
                 }
-                Box(Part.Steel,-.095f,.110f,.146f,.080f,.003f,.003f);
+                Box(Part.Hood,-.0695f,.055f,.48f,.088f,.007f,.014f,.0015f);
+                Box(Part.Steel,Eyepiece.x,.064f,.48f,.006f,.015f,.008f);
+                Box(Part.Ridge,Eyepiece.x,.081f,.48f,.00165f,.022f,.003f);
+                Box(Part.Ink,Eyepiece.x,.092f,.48f,.0026f,.0026f,.004f);
             }
             internal Mesh Build(){
                 Body();Stock();Optic();

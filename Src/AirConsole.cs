@@ -15,7 +15,7 @@ namespace AH16N.Airborne {
         // discover whether any friendly aircraft can cover ground vehicles.
         static void OnFlightMap(){
             if(!Ready||Flight.action||!DynamicMap.mapMaximized||!GameManager.GetLocalHQ(out var owner)||!owner)return;
-            if(MyLift(owner)||Flight.AnyPilot(owner))Flight.NewMap();
+            if(MyLift(owner)||Flight.AnyPilot(owner)||FieldGunner.Available(owner))Flight.NewMap();
         }
     }
     internal sealed partial class Flight {
@@ -39,7 +39,7 @@ namespace AH16N.Airborne {
                 if(!GameManager.GetLocalHQ(out var side)||!side)return;
                 bool show=false;
                 for(int i=0;i<groups.Count;i++)if(groups[i].faction==side&&ConsolePage.Alive(groups[i])){show=true;break;}
-                if(show||AirCargo.MyLift(side)||AnyPilot(side))page=ConsolePage.Install(DynamicMap.i,side);
+                if(show||AirCargo.MyLift(side)||AnyPilot(side)||FieldGunner.Available(side))page=ConsolePage.Install(DynamicMap.i,side);
             }
             page?.Tick();
             page?.PlotLandingZones(this);
@@ -122,6 +122,8 @@ namespace AH16N.Airborne {
             if(zones)UnityEngine.Object.Destroy(zones.gameObject);
         }
         internal void Close(){
+            if(open&&chosen.Count!=0)QuickPilot.Remember(chosen);
+            resumeMember=null;GunnerClose();HideFieldMenu();
             airPage=false;flyer=null;airPick=0;pilotOnly=false;myHeli=null;closeWithMap=false;
             if(surface)surface.gameObject.SetActive(false);
             if(display&&screen&&current(display)==screen){
@@ -156,6 +158,11 @@ namespace AH16N.Airborne {
                 refresh=Time.unscaledTime+.19f;
                 Refresh();
             }
+            if(resumeMember!=null){
+                var p=resumeMember;resumeMember=null;
+                if(p.state!=State.Gone&&p.health>0&&p.team!=null&&p.team.faction==side&&
+                    visible.Contains(p.team)&&System.Array.IndexOf(p.team.members,p)>=0)Pick(p.team,false);
+            }
             PlaceSymbols();
         }
     }
@@ -165,25 +172,25 @@ namespace AH16N.Airborne {
         static bool PanKey=>Input.GetKey(KeyCode.LeftAlt)||Input.GetKey(KeyCode.RightAlt);
         public void OnPointerDown(PointerEventData e){
             if(e.button!=PointerEventData.InputButton.Left)return;
-            armed=page!=null&&page.Visible&&!PanKey;
+            armed=page!=null&&page.Visible&&!PanKey&&!QuickWheel.Busy;
             add=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
             dragged=false;
         }
         public void OnDrag(PointerEventData e){
-            if(!armed||e.button!=PointerEventData.InputButton.Left||!page.Visible)return;
+            if(!armed||e.button!=PointerEventData.InputButton.Left||!page.Visible||QuickWheel.Busy)return;
             if(!dragged&&(e.pressPosition-e.position).sqrMagnitude<100)return;
             dragged=true;e.eligibleForClick=false;
             page.BoxDrag(e.pressPosition,e.position);
         }
         public void OnEndDrag(PointerEventData e){
             if(e.button!=PointerEventData.InputButton.Left)return;
-            if(armed&&dragged&&page.Visible)page.BoxFinish(e.pressPosition,e.position,add);
+            if(armed&&dragged&&page.Visible&&!QuickWheel.Busy)page.BoxFinish(e.pressPosition,e.position,add);
             Stop();
         }
         public void Stop(){armed=dragged=rightHeld=panning=false;page?.HideBox();}
         void OnDisable()=>Stop();
         public void OnPointerClick(PointerEventData e){
-            if(!armed||dragged||!page.Visible||e.button!=PointerEventData.InputButton.Left||
+            if(!armed||dragged||!page.Visible||QuickWheel.Busy||e.button!=PointerEventData.InputButton.Left||
                 (e.pressPosition-e.position).sqrMagnitude>=100)return;
             armed=false;
             page.Click(e.position,add);
@@ -192,6 +199,11 @@ namespace AH16N.Airborne {
         internal static bool Controls(DynamicMap __instance,ref bool ___isPointerDown,ref bool ___isDragging){
             var page=Flight.action?Flight.action.page:null;
             if(page==null||page.map!=__instance||!page.Visible)return true;
+            if(QuickWheel.Busy){
+                ___isPointerDown=___isDragging=false;
+                page.gestures.Stop();
+                return false;
+            }
             // MapControls also reads the pointer directly. Clear its pan latch
             // before it consumes the second frame of a selection gesture.
             if(!PanKey||page.DragActive){___isPointerDown=false;___isDragging=false;}

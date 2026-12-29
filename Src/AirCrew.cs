@@ -8,11 +8,15 @@ namespace AH16N.Airborne {
     internal enum CrewMode:byte { Pack, Join, Open, Set, Fold, Hitch, Move, Unhitch, Recover }
     internal sealed partial class Crew {
         internal Team owner;
+        // Deployment, mission placement and approach planning share both feet.
+        internal static readonly V GunStation=new V(-.103f,0,-.488f);
+        internal static readonly V HelperStation=new V(.72f,0,-.412f);
         internal static readonly V Spare=new V(-.187f,.025f,.136f);
         internal static readonly V LoaderGrip=new V(.073f,-.013f,.011f);
         internal Person gun;
         internal Person hand;
         internal readonly bool cart;
+        internal V Fulcrum=>new V(cart?-.080f:0,.033f,.192f);
         internal GunStand stand;
         internal CrewMode mode;
         internal float mount,grasp,grounded,opened,low,height=.78f,rolling;
@@ -25,7 +29,8 @@ namespace AH16N.Airborne {
         internal Q baseYaw,heading;
         internal V pivot,barL,barR,sweep;
         internal Q swing;
-        internal bool Live=>gun!=null&&gun.state==State.Field&&hand!=null&&hand.state==State.Field;
+        internal bool Live=>gun!=null&&gun.state==State.Field&&hand!=null&&hand.state==State.Field&&
+            !FieldMedical.Busy(gun)&&!FieldMedical.Busy(hand);
         internal bool Busy=>mode!=CrewMode.Pack;
         internal bool CanFire=>mode==CrewMode.Set&&mount>.999f;
         internal bool Walk=>mode==CrewMode.Move||mode==CrewMode.Hitch||mode==CrewMode.Unhitch;
@@ -37,11 +42,11 @@ namespace AH16N.Airborne {
             gun.crew=mate.crew=this;
         }
         internal bool Deploy(V spot,V dir,bool high,float now){
-            if(Busy||Missing||now<next||!Live||dir.sqrMagnitude<.01f||hand.stores.changing)return false;
+            if(Busy||Missing||now<next||!Live||hand.directControlled||dir.sqrMagnitude<.01f||hand.stores.changing)return false;
             if(!GunStand.At(spot,out V lower,out _))return false;
             var yaw=Q.LookRotation(Flat(dir).normalized);
-            V left=lower+yaw*new V(-.103f,0,-.488f);
-            V right=lower+yaw*new V(.594f,0,-.041f);
+            V left=lower+yaw*GunStation;
+            V right=lower+yaw*HelperStation;
             if(!GunStand.At(left,out left,out _)||!GunStand.At(right,out right,out _))return false;
             if(Abs(left.y-right.y)>.172f)return false;
             if(stand==null){
@@ -99,8 +104,8 @@ namespace AH16N.Airborne {
             Change(CrewMode.Unhitch,now);
             baseYaw=heading;
             V c=center.ToLocalPosition();
-            firstFoot=(c+heading*new V(-.103f,0,-.488f)).ToGlobalPosition();
-            mateFoot=(c+heading*new V(.594f,0,-.041f)).ToGlobalPosition();
+            firstFoot=(c+heading*GunStation).ToGlobalPosition();
+            mateFoot=(c+heading*HelperStation).ToGlobalPosition();
         }
         internal void Unattended(float now){
             if(!Busy)return;
@@ -153,8 +158,10 @@ namespace AH16N.Airborne {
             if(mode==CrewMode.Open||mode==CrewMode.Fold){
                 float last=elapsed;
                 elapsed=Clamp01(elapsed+dt*(mode==CrewMode.Open?1f:-1.19f)/(cart?2.83f:2.212f));
-                if(last<.36f&&elapsed>=.36f||last>.36f&&elapsed<=.36f)hand.Foley(Noise.Tripod,.42f,42);
-                if(last<.685f&&elapsed>=.685f)hand.Foley(Noise.Foot,.467f,38);
+                if(last<.36f&&elapsed>=.36f||last>.36f&&elapsed<=.36f)
+                    hand.Foley(cart?Noise.CarriageOpen:Noise.StandOpen,.42f,42);
+                if(last<.685f&&elapsed>=.685f)
+                    hand.Foley(cart?Noise.CarriageSet:Noise.StandSet,.467f,38);
                 if(last<.899f&&elapsed>=.899f||last>.899f&&elapsed<=.899f)gun.Foley(Noise.Lock,.424f,27);
                 if(mode==CrewMode.Open&&elapsed>=1){Change(CrewMode.Set,now);deployments++;}
                 if(mode==CrewMode.Fold&&elapsed<=0){folds++;Change(CrewMode.Pack,now);return;}
@@ -164,9 +171,11 @@ namespace AH16N.Airborne {
             float target=cart?Lerp(.741f,.522f,rolling):Lerp(.808f,.754f,low);
             height=MoveTowards(height,target,dt*.49f);
             pivot=center.ToLocalPosition()+V.up*height;
-            mount=E(.622f,.959f,elapsed);
+            // The cart stays compact until it is clear of the loader's left
+            // side. The gun comes down onto the locked carriage from above.
+            mount=E(cart?.785f:.622f,.959f,elapsed);
             grasp=E(.027f,.243f,elapsed);
-            opened=E(.216f,.786f,elapsed);
+            opened=cart?E(.46f,.78f,elapsed):E(.216f,.786f,elapsed);
             grounded=E(.374f,.772f,elapsed);
             var drag=Walk?E(0,.87f,rolling):0;
             V dir=heading*V.forward;
@@ -241,14 +250,15 @@ namespace AH16N.Airborne {
             // Begin and end outside the footprint of the wheels, trading places
             // only while the folding legs are clear of the ground.
             float bend=Sin(PI*u);
-            V a=V.Lerp(new V(-.103f,0,-.488f),new V(-.459f,0,.736f),u);
-            V b=V.Lerp(new V(.594f,0,-.041f),new V(.459f,0,.736f),u);
+            V a=V.Lerp(GunStation,new V(-.459f,0,.736f),u);
+            V b=V.Lerp(HelperStation,new V(.459f,0,.736f),u);
             a.x-=bend*.398f;b.x+=bend*.159f;
             firstFoot=center+heading*a;
             mateFoot=center+heading*b;
         }
         internal void Show(){
             if((mode==CrewMode.Pack&&!leftBehind)||stand==null)return;
+            stand.GunView(gun);
             // Locate the planted stand from its footing, even during the first frame with a new loader.
             if(mode==CrewMode.Recover||leftBehind||mode==CrewMode.Set){
                 AirObjects.Set(stand.head,true);
@@ -281,7 +291,7 @@ namespace AH16N.Airborne {
         }
         internal bool HasSupport(float now){
             var p=sectionAT;
-            return p!=null&&p.state==State.Field&&!p.on&&!p.vaulting&&p.body&&!p.body.disabled&&
+            return p!=null&&!FieldMedical.Busy(p)&&p.state==State.Field&&!p.on&&!p.vaulting&&p.body&&!p.body.disabled&&
                 p.remainingTubes>0&&now>=p.readyAgain&&!p.stores.changing&&p.collect==null&&
                 p.team.order!=Instruction.Ride&&p.team.order!=Instruction.Recall&&
                 (p.team==this||pair!=null&&(p.boots-pair.gun.boots).sqrMagnitude<=38*38);
@@ -302,6 +312,7 @@ namespace AH16N.Airborne {
                 if(s.role==Job.Loader||s.role==Job.Assistant)holder=s;
             }
             if(gun!=null&&holder!=null)pair=new Crew(this,gun,holder);
+            FieldMedical.Assign(this);
         }
     }
     internal sealed partial class Person {

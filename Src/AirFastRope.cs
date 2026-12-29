@@ -16,7 +16,7 @@ namespace AH16N.Airborne {
         }
         void Lines(float dt){
             bool active=roping&&(queued+inTransit>climbing)&&!returning;
-            if(!active&&lowering==null)return;
+            if(!active&&lowering==null){roping=false;return;}
             if(!active&&lowering!=null&&lowering.Free){lowering.haul=true;}
             if(active&&lowering!=null&&lowering.haul&&lowering.Free)ReleaseLine();
             if(lowering==null){
@@ -24,7 +24,10 @@ namespace AH16N.Airborne {
                 lowering=new TailLine(this);
             }
             KeepOpen();
-            if(!lowering.Tick(this,dt))ReleaseLine();
+            if(!lowering.Tick(this,dt)){
+                ReleaseLine();
+                if(!active)roping=false;
+            }
         }
     }
 
@@ -59,10 +62,16 @@ namespace AH16N.Airborne {
             }
         }
         internal static readonly V hitch=new V(0,1.914f,-.862f);
-        internal static string Suitability(Deck d){
+        // Before the first opening there is no measured ramp position.
+        // Preview the extended lip only for the prompt and initial order.
+        // Payment, stepping onto the line and touchdown use the live rig.
+        internal static string Preview(Deck d)=>SuitabilityAt(d,d.endZ<d.cabin.sill?d.edge:
+            new V(0,d.cabin.deck-1f,d.cabin.sill-d.cabin.run*.94f));
+        internal static string Suitability(Deck d)=>SuitabilityAt(d,d.edge);
+        static string SuitabilityAt(Deck d,V edge){
             var air=d.plane;
             if(!air||!air.rb||air.disabled||air.IsLanded())return "Hover clear of ground";
-            var w=air.transform.TransformPoint(d.edge+hitch);
+            var w=air.transform.TransformPoint(edge+hitch);
             V speed=air.rb.GetPointVelocity(w);
             if(speed.sqrMagnitude>11.56f||Abs(speed.y)>1.75f||air.rb.angularVelocity.sqrMagnitude>.135f)return "Hold hover";
             if(air.transform.up.y<.975f)return "Level aircraft";

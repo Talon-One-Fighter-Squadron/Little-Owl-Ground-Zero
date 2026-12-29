@@ -17,7 +17,7 @@ namespace AH16N.Airborne {
             count=0;
             for(int i=0;i<roster.Count;i++){
                 var p=roster[i];
-                if(p.on||!p.capturing||p.state==State.Gone)continue;
+                if(p.on||!p.capturing&&!p.EvacWalking||p.state==State.Gone)continue;
                 p.sample=p.boots;
                 p.cellX=FloorToInt(p.sample.x/side);p.cellZ=FloorToInt(p.sample.z/side);
                 int key=Key(p.cellX,p.cellZ);
@@ -108,12 +108,15 @@ namespace AH16N.Airborne {
         // Clamp only the inward component of the final, turned stride. A
         // predicted steering vector alone cannot stop two mid-turn crossings.
         internal float OpenStride(V axis,float stride,bool forced=false){
-            if(!forced&&!closeStep||stride<=.00001f||!capturing||!Flight.action)return stride;
+            if(!forced&&!closeStep||stride<=.00001f||!capturing&&!EvacWalking||!Flight.action)return stride;
             var scan=Flight.action.space.Near(boots,1.44f);
             while(scan.Take(out var other)){
-                if(other==this||!other.capturing||other.on||other.state==State.Gone)continue;
+                if(other==this||!other.capturing&&!other.EvacWalking||other.on||other.state==State.Gone)continue;
                 V dif=other.boots-boots;
-                if(other.prone>.024f)dif-=other.direction*Clamp(V.Dot(dif,other.direction),-.68f,.68f)*other.prone;
+                if(other.prone>.024f){
+                    V axisOther=other.direction;
+                    dif-=axisOther*Clamp(V.Dot(dif,axisOther),-.68f,.68f)*other.prone;
+                }
                 if(Abs(dif.y)>.73f)continue;
                 dif.y=0;
                 float ahead=V.Dot(dif,axis);
@@ -365,9 +368,9 @@ namespace AH16N.Airborne {
             heading=escape.normalized;
             return true;
         }
-        void Avoid(ref V heading,ref float speed,float dt){
+        void Avoid(ref V heading,ref float speed,float dt,float now){
             closeStep=false;
-            if(!Flight.action||!capturing)return;
+            if(!Flight.action||!capturing&&!EvacWalking)return;
             V forward=heading.sqrMagnitude>.0001f?heading:direction;
             var query=Flight.action.space.Near(boots,2.48f);
             float lateral=0,brake=1,closest=1.72f;
@@ -397,14 +400,13 @@ namespace AH16N.Airborne {
                 // Cull distant cell members first. Keep the engine's vector
                 // arithmetic at the contact and avoidance thresholds.
                 float dist=x*x+z*z;
-                if(dist>6.151f)continue;
+                if(dist>6.15f)continue;
                 V deltaFlat=new V(x,0,z);
                 if(dist<1.56f)closeStep=true;
                 if(dist<gapB){
                     if(dist<gapA){gapB=gapA;nearB=nearA;gapA=dist;nearA=deltaFlat;}
                     else {gapB=dist;nearB=deltaFlat;}
                 }
-                if(dist>6.15f)continue;
                 float ahead=V.Dot(deltaFlat,forward);
                 if(ahead<-.08f&&!room)continue;
                 float off=V.Dot(deltaFlat,right);
@@ -418,10 +420,10 @@ namespace AH16N.Airborne {
                 }
                 if(dist<closest&&ahead>.015f&&other.pace<.18f&&Abs(off)<.86f&&
                     state==State.Field&&speed>.24f&&!stationKeeping&&!ride&&van==null&&
-                    !CrossStep&&collect==null&&!managedKnee&&approachOver<=UnityEngine.Time.time){
+                    !CrossStep&&collect==null&&!managedKnee&&approachOver<=now){
                     closest=dist;planted=other;shoulder=deltaFlat;
                     if(dist<1.12f&&advancing&&ahead>.15f&&Abs(off)<.68f)
-                        squeezeUntil=UnityEngine.Time.time+.57f;
+                        squeezeUntil=now+.57f;
                 }
                 // Share the existing neighbour query. Ease apart while moving
                 // together in the open. Keep the close-contact brake, doorway
@@ -452,7 +454,11 @@ namespace AH16N.Airborne {
                 }
                 if(ahead<-.08f)continue;
                 V relative=motion-other.travelDir*other.pace;
-                float crossing=Clamp(V.Dot(deltaFlat,relative)/Max(.01f,relative.sqrMagnitude),0,.49f);
+                // A receding or parallel neighbour has crossing time zero.
+                // Queue and formation steering above still use that neighbour.
+                float closing=V.Dot(deltaFlat,relative);
+                if(closing<=0&&dist>1.18f)continue;
+                float crossing=Clamp(closing/Max(.01f,relative.sqrMagnitude),0,.49f);
                 float clearance=(deltaFlat-relative*crossing).sqrMagnitude;
                 if(clearance>1.18f)continue;
                 float tension=1-E(.21f,1.18f,clearance);
@@ -466,16 +472,15 @@ namespace AH16N.Airborne {
             }
             if(file>=2&&frontSpace<2.38f&&advancing&&state==State.Field&&
                !ride&&van==null&&!regaining&&!stationKeeping&&!CrossStep&&!Sheltered&&
-               collect==null&&team.moving&&team.distanceLeft>8f&&approachOver<=UnityEngine.Time.time){
+               collect==null&&team.moving&&team.distanceLeft>8f&&approachOver<=now){
                 // Leave another stride in front. A physical obstruction
                 // still uses the existing shoulder and capsule checks below.
                 brake=Min(brake,.29f+.71f*E(.92f,2.38f,frontSpace));
-                compressedUntil=UnityEngine.Time.time+.63f;
+                compressedUntil=now+.63f;
             }
             steer=MoveTowards(steer,Clamp(lateral,-1.6f,1.6f),dt*5.38f);
             if(Abs(steer)>.01f&&speed>.035f)heading=(forward+right*steer).normalized;
             if(planted!=null){
-                float now=UnityEngine.Time.time;
                 if(passUntil<now||passingId!=planted.id){
                     float off=V.Dot(shoulder,right);
                     passSign=Abs(off)>.064f?(off>0?-1:1):Abs(steer)>.17f?Sign(steer):id<planted.id?-1:1;
@@ -493,9 +498,9 @@ namespace AH16N.Airborne {
             }
             if(gapA<.530f&&state==State.Field&&speed>.18f&&!stationKeeping&&
                !ride&&van==null&&!CrossStep&&!managedKnee&&collect==null&&!Sheltered&&
-               approachOver<=UnityEngine.Time.time){
+               approachOver<=now){
                 if(!Alongside(forward,ref heading,nearA,nearB)){
-                    if(advancing)squeezeUntil=UnityEngine.Time.time+.57f;
+                    if(advancing)squeezeUntil=now+.57f;
                     speed=0;
                     return;
                 }

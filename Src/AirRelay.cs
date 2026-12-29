@@ -16,14 +16,20 @@ namespace AH16N.Airborne {
             internal int slot,row,splitKey;
             internal State state;
             internal Job job;
+            internal byte medical;
+            internal bool claimed;
             internal TubeRole tube;
-            internal int remaining,hp;
+            internal int remaining,hp,assistingId;
             internal bool Same(in Roster s)=>side==s.side&&team==s.team&&body==s.body&&carrier==s.carrier&&origin==s.origin&&
-                ride==s.ride&&splitKey==s.splitKey&&row==s.row&&slot==s.slot&&state==s.state&&job==s.job&&tube==s.tube&&remaining==s.remaining&&hp==s.hp;
+                ride==s.ride&&splitKey==s.splitKey&&row==s.row&&slot==s.slot&&state==s.state&&job==s.job&&tube==s.tube&&remaining==s.remaining&&hp==s.hp&&medical==s.medical&&assistingId==s.assistingId&&claimed==s.claimed;
             internal void Put(Packet m,int id,int revision,Person seed){
                 m.U((uint)id);m.H(revision);
                 m.U(side);m.U(team);m.U(body);m.U(carrier);m.U(origin);m.U(ride);
-                m.B(slot+1);m.B(row|(splitKey==0?0:128));m.B((int)state|(seed!=null?128:0));m.B((int)job);m.B((int)tube);m.B(remaining);m.B(hp);
+                m.B(slot+1);m.B(row|(claimed?64:0)|(splitKey==0?0:128));m.B((int)state|(seed!=null?128:0));
+                // Eight weapon jobs leave five bits for the friendly medical
+                // state. Changes are reliable, including the initial snapshot.
+                m.B((int)job|(medical<<3));m.B((int)tube);m.B(remaining);m.B(hp);
+                if((medical&Triage.Helping)!=0)m.U((uint)assistingId);
                 if(splitKey!=0)m.U((uint)splitKey);
                 // A reliable roster entry may arrive a frame ahead of the first
                 // pose. Seed the map at the real location, never at map zero.
@@ -34,7 +40,11 @@ namespace AH16N.Airborne {
             }
             internal void Get(ref Input p,out V initial){
                 side=p.U();team=p.U();body=p.U();carrier=p.U();origin=p.U();ride=p.U();
-                slot=p.B()-1;row=p.B();int flags=p.B();state=(State)(flags&127);job=(Job)p.B();tube=(TubeRole)p.B();remaining=p.B();hp=p.B();
+                slot=p.B()-1;row=p.B();claimed=(row&64)!=0;row&=~64;int flags=p.B();state=(State)(flags&127);
+                int role=p.B();job=(Job)(role&7);medical=(byte)(role>>3);
+                if(!Triage.Fits(medical))p.ok=false;
+                tube=(TubeRole)p.B();remaining=p.B();hp=p.B();
+                if((medical&Triage.Helping)!=0)assistingId=(int)p.U();
                 if((row&128)!=0){
                     row&=127;splitKey=(int)p.U();
                     if(splitKey<4||splitKey%3==0)p.ok=false;
@@ -73,7 +83,8 @@ namespace AH16N.Airborne {
             if(p.team.faction==side)return true;
             // Do not send the opposing commander positions of hidden units,
             // reserved seats, team orders, or passengers travelling in vehicles.
-            return p.body&&!p.body.disabled&&!p.on&&p.state!=State.Road&&side.GetTrackingData(p.body.persistentID)?.Observed()==true;
+            return p.body&&!p.body.disabled&&!p.on&&p.state!=State.Road&&(p.medical&Triage.Sling)==0&&
+                side.GetTrackingData(p.body.persistentID)?.Observed()==true;
         }
         static Roster Describe(Person s,bool own){
             var t=s.team;
@@ -85,8 +96,9 @@ namespace AH16N.Airborne {
                 side=Ref(t.faction),team=(uint)t.id,body=Ref(s.body),row=r,
                 splitKey=own&&(t.detached||t.leadPair!=null)?t.MapKey:0,
                 origin=own?Ref(t.origin):0,carrier=!d?0u:d.plane?d.plane.NetId:d.shore?Ref(d.shore.ship):0u,
-                ride=own&&rider!=null?Ref(rider.mount):0u,
-                state=s.state,slot=d?s.slot:-1,job=s.role,tube=s.launcher,
+                ride=own&&rider!=null?Ref(rider.mount):own&&s.injury!=null&&s.injury.basket?s.injury.basket.MedicalId:0u,
+                state=s.state,slot=d?s.slot:-1,job=s.role,tube=s.launcher,medical=own?s.medical:(byte)0,
+                assistingId=own?(s.assisting?.patient.id??0):0,claimed=own&&(s.directControlled||FieldPassenger.Viewing(s)),
                 remaining=own?Clamp(s.remainingTubes,0,255):0,hp=own?RoundToInt(Clamp01(s.health)*255):255
             };
         }
@@ -100,8 +112,14 @@ namespace AH16N.Airborne {
             var moves=g.poses.Begin(g.epoch);moves.F(clock);
             g.credit=Min(28000,g.credit+7400);
             int next=-1;
-            var viewer=player.Aircraft;
-            V camera=viewer?viewer.transform.position:V.zero;
+            var viewer=FieldGunner.Viewer(player);
+            if(!viewer)viewer=player.Aircraft;
+            var passenger=FieldPassenger.Viewer(player);
+            var driver=FieldControl.Viewer(player)??passenger;
+            V camera=driver!=null?driver.point:viewer?viewer.transform.position:V.zero;
+            // Boots still point at the pickup until touchdown. Keep the
+            // existing near-field sample budget centred on the actual rider.
+            if(passenger!=null&&passenger.rig.Exists)passenger.rig.ReadTransform(out camera,out _);
             if(g.cursor>=length)g.cursor=0;
             for(int n=0;n<length;n++){
                 int index=g.cursor+n;if(index>=length)index-=length;
@@ -121,12 +139,13 @@ namespace AH16N.Airborne {
                     // its brief even if the orders match the last time it existed.
                     if(own&&(!mem.linked||mem.info.team!=v.team))g.briefs.Remove((int)v.team);
                     mem.linked=true;mem.info=v;mem.revision=++g.serial;
-                    if(updates.Space<(v.splitKey==0?49:53)){updates.Post(g.connection,Kind.Team);updates.Begin(g.epoch);}
+                    int required=37+(seed!=null?12:0)+(v.splitKey==0?0:4)+((v.medical&Triage.Helping)!=0?4:0);
+                    if(updates.Space<required){updates.Post(g.connection,Kind.Team);updates.Begin(g.epoch);}
                     v.Put(updates,s.id,mem.revision,seed);
                     mem.due=0;
                 }
                 if(now<mem.due)continue;
-                if(g.credit<0&&!first){
+                if(g.credit<0&&!first&&s!=passenger){
                     if(next<0)next=index;
                     continue;
                 }
@@ -136,7 +155,7 @@ namespace AH16N.Airborne {
                     moves.Begin(g.epoch);moves.F(clock);
                 }
                 int start=moves.used;
-                float dist=WriteSample(moves,mem,s,camera,viewer!=null,now);
+                float dist=WriteSample(moves,mem,s,camera,driver!=null||viewer!=null,now);
                 g.credit-=moves.used-start;
                 mem.due=now+dist;
             }
@@ -157,6 +176,12 @@ namespace AH16N.Airborne {
                 updates.Post(g.connection,Kind.Remove);g.obsolete.Clear();
             }
             SendExtras(g,player,now);
+            FieldControl.Frame(g,player,now);
+            FieldSignals.Frame(g,player,now);
+            FieldBarricade.Frame(g);
+            FieldStand.Frame(g);
+            FieldMedical.Frame(g,player,now);
+            FieldGunner.Frame(g,player,now);
         }
         static partial void SendExtras(Peer g,Player player,float now);
         static partial void Snapshot(Kind k,ref Input p){

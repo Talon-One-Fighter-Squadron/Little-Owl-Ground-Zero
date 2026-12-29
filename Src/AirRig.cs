@@ -14,7 +14,7 @@ namespace AH16N {
         internal float line,handheld,observe,slingOut,onCord;
         internal Q eyeFrame,restBore;
         internal float seating,kickBack;
-        internal float waist,advance;
+        internal float waist,advance,casualty;
         internal V inHand,cheek,shift;
         internal Q aim;
         internal Stores exchange;
@@ -84,6 +84,7 @@ namespace AH16N {
             joints[h]=M.TRS(poseP[h],poseR[h],new V(1-.54f*curl,depth,1-.54f*curl))*inverse[h];
         }
         internal void AirPose(ref Posture p,PosePass work=null){
+            CabinExposure();
             if(AirNetwork.Host&&AirNetwork.Guests!=0)broadcast=p;
             waitForSight=unpresented=false;
             arms.full=false;
@@ -119,7 +120,7 @@ namespace AH16N {
                 neck=V.Lerp(neck,pivot,stock*Person.E(.23f,1f,p.line));
                 V eyeAt=pivot+p.eyeFrame*(right?StockEye:ViewSocket);
                 V pad=new V(0,kit.job==Job.Marksman?.0325f:kit.job==Job.Grenadier?.022f:.029f,
-                    kit.heavy?-.196f:kit.job==Job.Marksman?-.217f:kit.job==Job.Grenadier?-.175f:-.201f);
+                    kit.heavy?-.196f:kit.tern?-.221f:kit.job==Job.Marksman?-.217f:kit.job==Job.Grenadier?-.208f:-.229f);
                 V pocket=pelvis+torso*new V(.108f,.442f,.113f);
                 V shift=Q.Inverse(p.restBore)*(eyeAt-pocket)+pad-kit.sight;
                 // Keep the sight axis lined up during holds. An axial gap is
@@ -175,8 +176,13 @@ namespace AH16N {
                     float load=kit.heavy?.93f:kit.job==Job.Marksman?.7f:.39f;
                     float roll=-7-9*load+p.stride*1.7f;
                     float dip=22+7*load-p.motion*4+1.9f*Sin(p.time*1.88f)+p.stride*2;
-                    var relaxed=torso*Q.Euler(dip,-44-load*7+p.stride*3+4*Sin(.7f*p.time),roll);
-                    V pivot=pelvis+torso*new V(.103f,.196f+.031f*load+.016f*p.stride,.226f+.027f*load);
+                    // A pair of shoulder bows needs clearance on both sides.
+                    // Carry by the two spades rather than across the chest.
+                    bool twin=kit.job==Job.Cannon;
+                    var relaxed=torso*(twin?Q.Euler(dip-15.5f,-7+p.stride*2,-2+p.stride):
+                        Q.Euler(dip,-44-load*7+p.stride*3+4*Sin(.7f*p.time),roll));
+                    V pivot=pelvis+torso*(twin?new V(.08f,.225f+.012f*p.stride,.418f):
+                        new V(.103f,.196f+.031f*load+.016f*p.stride,.226f+.027f*load));
                     if(p.trail>=1){gun=pivot;rot=relaxed;}
                     else{
                         gun=V.Lerp(gun,pivot,p.trail)+torso*V.forward*(.043f*Sin(p.trail*PI));
@@ -222,6 +228,12 @@ namespace AH16N {
                 var arc=Sin(PI*p.secure);
                 gun=V.Lerp(gun,fixedP,p.secure)+torso*new V(.036f,.021f,.061f)*arc;
                 rot=Q.Slerp(rot,fixedR,p.secure)*Q.Euler(0,arc*21f,0);
+            }
+            if(p.casualty>0){
+                // Roll the magazine outward and lay the rifle on the lap.
+                // This is a visual change only. Keep the actual kit and sling.
+                gun=V.Lerp(gun,new V(.124f,.243f,.352f),p.casualty);
+                rot=Q.Slerp(rot,Q.Euler(-4,-82,68),p.casualty);
             }
             // As the replacement takes a support weapon, first roll their
             // personal rifle up, then swing the sling outside the shoulder to
@@ -269,10 +281,18 @@ namespace AH16N {
                 ref var leg=ref(j==0?ref airLeft:ref airRight);
                 Q boot=j==0?p.rotL:p.rotR;
                 if(p.flat>0)pole=V.Lerp(pole,new V(k*.47f,-.87f,.143f),p.flat);
+                if(p.casualty>0)pole=V.Lerp(pole,new V(k*.55f,.84f,.18f),p.casualty);
                 if(leg.Changed(goal,boot,p.plantedKnee+p.flat)||fallen!=null)Chain(l,Dir(l),goal,pole,boot);
                 V hand=j==0?gun+rot*kit.grip:gun;
                 float w=k<0?p.brace:p.release;
-                Q facing=rot;
+                Q facing=k<0&&kit.job==Job.Marksman?rot*Gear.HeronPalm:rot;
+                if(k>0&&kit.vertical){
+                    hand+=rot*Gear.TriggerGrip;
+                    facing=rot*Gear.TriggerAngle;
+                }else if(k>0&&kit.job==Job.Marksman){
+                    hand+=rot*Gear.HeronGrip;
+                    facing=rot*Gear.HeronAngle;
+                }
                 if(p.straps>0){
                     // Release first with the support hand. Pass outside the
                     // receiver before closing around the shoulder webbing.
@@ -280,7 +300,7 @@ namespace AH16N {
                     V strap=pelvis+torso*new V(k*.123f,k<0?.338f:.363f,.166f);
                     V loop=torso*new V(k*.121f,.019f,.19f)*Sin(yank*PI);
                     hand=V.Lerp(hand,strap,yank)+loop;
-                    facing=Q.Slerp(rot,torso*Q.Euler(-14,-k*145,k*9),yank);
+                    facing=Q.Slerp(facing,torso*Q.Euler(-14,-k*145,k*9),yank);
                 }
                 if(w>0){
                     hand=V.Lerp(hand,k<0?p.leftGoal:p.rightGoal,w);

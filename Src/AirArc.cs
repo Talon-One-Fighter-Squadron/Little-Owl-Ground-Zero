@@ -4,9 +4,11 @@ namespace AH16N {
     // frame so a bank, sideslip or backwards flight cannot swap the gunners.
     internal static class AirArc {
         internal const float Radius=2f*1852f;
-        internal static bool Inside(V delta){
+        internal const float PlayerRadius=3f*1852f;
+        internal static bool Inside(V delta,bool direct=false){
+            float limit=direct?PlayerRadius:Radius;
             float sq=delta.sqrMagnitude;
-            return sq>=12*12&&sq<=Radius*Radius;
+            return sq>=12*12&&sq<=limit*limit;
         }
         internal static bool Side(int seat,V local){
             float outboard=seat==2?-local.x:seat==5?local.x:0;

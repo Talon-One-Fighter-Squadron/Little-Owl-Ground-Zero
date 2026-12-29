@@ -38,7 +38,7 @@ namespace AH16N.Airborne {
     internal static partial class AirCargo {
         static void InfantryInput(Rewired.Player ___player){
             int action=LittleOwl.infantryAction;
-            if(action<0||___player==null||!Ready||!___player.GetButtonDown(action))return;
+            if(action<0||___player==null||!Ready||!___player.GetButtonDown(action)||!FieldKeys.AssignedFree(action))return;
             if(!GameManager.flightControlsEnabled||InputFieldChecker.InsideInputField||LeaderboardMenu.IsOpen()||
                !DynamicMap.i||!DynamicMap.AllowedToOpen)return;
             bool wasOpen=DynamicMap.mapMaximized;

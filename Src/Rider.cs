@@ -187,6 +187,7 @@ namespace AH16N {
                 coarse.SetPropertyBlock(props);
                 props.SetTexture(binding,nearPalette);
             }
+            if(medicBand)RenderBand();
         }
         internal void PlaceOnFloor(V local,Q rotation){
             shelved=false;

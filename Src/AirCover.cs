@@ -26,7 +26,9 @@ namespace AH16N.Airborne {
         internal bool Sheltered=>shelter!=Shelter.Open;
         internal bool Hidden=>shelter==Shelter.Wait||shelter==Shelter.Hide;
         static bool Lip(V a,V heading,float dist,out RaycastHit h){
-            return Physics.Raycast(a,heading,out h,dist,PhysicsLayers.StaticsMask,QueryTriggerInteraction.Ignore)&&Abs(h.normal.y)<.415f;
+            bool face=Physics.Raycast(a,heading,out h,dist,PhysicsLayers.StaticsMask,QueryTriggerInteraction.Ignore);
+            if(FieldBarricade.Count>0&&FieldBarricade.Face(a,heading,face?h.distance:dist,ref h))face=true;
+            return face&&Abs(h.normal.y)<.415f;
         }
         bool ProtectedAt(V at,V threat,out RaycastHit h){
             V chest=at+V.up*1.028f;
@@ -44,7 +46,9 @@ namespace AH16N.Airborne {
         internal bool FindCover(Contact c,float now){
             // An armed vehicle in view warrants attention. On the move,
             // reserve wall cover for an actual attack or nearby impacts.
-            if(QuietMarch(now))return false;
+            // A mission guard holds its scripted point. GuardPosition owns the
+            // movement goal and skips ShelterPlan, so it cannot enter a peek cycle.
+            if(team.guardPost||QuietMarch(now))return false;
             if(Sheltered||now<coverAgain||Shifting(now)||state!=State.Field||advancing&&!team.StepIntoCover(this,now)||time<1.12f||
                 RaisingOrder||collect!=null||stationKeeping||Armament.belt||c==null||c.source==null||
                 c.source.flying||now-c.updated>.91f||team.order==Instruction.Ride||team.order==Instruction.Recall)return false;
@@ -60,7 +64,10 @@ namespace AH16N.Airborne {
                 V test=here+right*(i==0?0:i<3?sign*1.52f:sign*3.77f);
                 if(i>0&&!Footing.Leg(here,test,out test))continue;
                 if(!Lip(test+V.up*1.028f,f,urgent?7.55f:5.35f,out var h))continue;
-                V basePoint=test+f*(h.distance-1.34f);
+                bool panel=FieldBarricade.Profile(h,test,right,out float middle,out float extent);
+                // Keep enough space for the shouldered barrel and a short
+                // sidestep. A narrow plate needs less room than a blind corner.
+                V basePoint=test+f*(h.distance-(panel?.875f:1.34f));
                 if(advancing&&V.Dot(onward,basePoint-here)<(urgent?-1.14f:.36f))continue;
                 if(!Footing.Leg(here,basePoint,out var safe)||!TerrainFit.Free(safe,this,null,1.13f)||
                     !ProtectedAt(safe,target,out _))continue;
@@ -72,9 +79,14 @@ namespace AH16N.Airborne {
                        !Lip(safe+V.up*.69f-right*.188f,f,2.24f,out _)||!KneeRoom(safe,f))continue;
                     SetShelter(c,safe,safe,0,now);return true;
                 }
+                if(panel)middle-=V.Dot(safe-test,right);
                 for(int k=0;k<8;k++){
                     float side=(k%2==0?sign:-sign);
-                    V pos=safe+right*(side*(.69f+.477f*(k/2)));
+                    float lateral=side*(.69f+.477f*(k/2));
+                    // The generic wall search advances in 48 cm increments.
+                    // Try the actual lip first, leaving most of the body in cover.
+                    if(panel&&k<2)lateral=middle+side*(extent+.034f);
+                    V pos=safe+right*lateral;
                     if(!Footing.Leg(safe,pos,out var corner)||!TerrainFit.Free(corner,this,null,1.034f))continue;
                     if(!GunLane(corner+right*(.079f*side),f,c))continue;
                     SetShelter(c,safe,corner,side,now);return true;
@@ -144,7 +156,12 @@ namespace AH16N.Airborne {
                 }
                 meeting=edge;shelter=Shelter.Lean;shiftAt=now;peekNext=now+3.4f;
             }else if(shelter==Shelter.Lean){
-                if(close){
+                // Let the second boot land before the rifle comes fully up.
+                // Keep the existing exit timer if the ground cannot fit a brace.
+                if(close&&(overTop||pace<.08f&&SwingSet()||now-shiftAt>1.95f)){
+                    // Do not restart the sidestep to chase the few centimetres
+                    // between the planted pose and the ideal peek location.
+                    meeting=boots;
                     shelter=Shelter.Look;
                     peeks++;if(overTop)lowPeeks++;
                     peekNext=now+1.13f+1.29f*Abs(Cos(seed+now))-.53f*fear;
@@ -164,7 +181,7 @@ namespace AH16N.Airborne {
                     facing=Q.RotateTowards(facing,Q.LookRotation(past),dt*135);
                 if(shelter==Shelter.Look){
                     amount=peekSide;
-                    crouch=Max(fear*.5f,overTop?0:.042f);
+                    crouch=Max(fear*.5f,overTop?0:.306f);
                 }else{
                     if(shelter!=Shelter.Lean||overTop||raiseBlend<.46f)wantShoulder=false;
                     if(!CrossStep||overTop)crouch=Max(crouch,overTop?.82f:pace>.71f?.255f:.168f);

@@ -139,7 +139,7 @@ namespace AH16N {
             U.DontDestroyOnLoad(templates);
             info=U.Instantiate(source.info);
             info.name=InfoKey;info.weaponName="APKWS";info.shortName="APKWS";
-            info.description=$"{PodArt.Capacity} rockets per pod. Select targets and hold Fire to engage two at a time. Tanks get a second rocket. For manual fire, clear targets and press Fire again. Fits twin IRM-S1, AGM-48 or Eyeball tip racks.";
+            info.description=$"{PodArt.Capacity} rockets per pod. Hold Fire to engage two targets at a time with the onboard laser. Matching infantry marks lift that limit. Tanks can get a second rocket. For manual fire, turn the receiver off, clear targets and press Fire again. Fits twin IRM-S1, AGM-48 or Eyeball tip racks.";
             // Only the Owl's private copy gets the shorter guided minimum.
             info.fireInterval=.22f;info.useWeaponDoors=false;
             info.targetRequirements.minRange=300f;
@@ -226,8 +226,13 @@ namespace AH16N {
         Transform model;
         static readonly V Offset=new V(0,-.244f,0);
         uint mask;
+        internal static Transform Visual(Transform parent){
+            var shell=PodArt.Create(parent);
+            if(shell)shell.localPosition=Offset;
+            return shell;
+        }
         void Awake(){
-            model=PodArt.Create(transform);model.localPosition=Offset;
+            model=Visual(transform);
         }
         internal void Show(int i,bool present){
             uint next=present?mask|(1u<<i):mask&~(1u<<i);

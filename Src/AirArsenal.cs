@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using HarmonyLib;
 using V=UnityEngine.Vector3;
@@ -9,6 +10,7 @@ namespace AH16N.Airborne {
     // All tuning values are game WeaponInfo values. These objects never enter
     // the game's weapon list and they never change the source gun or the Owl.
     internal sealed class Arm {
+        internal const string ScoutLabel="TERN-6";
         internal readonly Gun template;
         internal readonly WeaponInfo data;
         internal readonly bool belt,lob,light,fuse;
@@ -16,14 +18,16 @@ namespace AH16N.Airborne {
         internal readonly int sweep,every;
         internal readonly Color color;
         internal Arm(Transform storage,Gun stock,string name,float power,float blast,float muzzle,float decay,
-            float interval,int burst,float pause,float dispersion,float safe,float reach,int tracer,bool path=false,bool proximity=false){
+            float interval,int burst,float pause,float dispersion,float safe,float reach,int tracer,bool path=false,bool proximity=false,
+            Dictionary<GameObject,GameObject> dust=null){
             lob=path;fuse=proximity;
             light=name=="Kite"||name=="Kestrel";
             belt=name=="Peregrine"||fuse;
             gap=interval;rest=pause;spread=dispersion;min=safe;max=reach;
             sweep=burst;every=tracer;
             color=lob?new Color(1,.74f,.275f):fuse?new Color(.98f,.84f,.45f):new Color(1,.306f,.092f);
-            data=Object.Instantiate(stock.info);data.name="Airborne / "+name;data.weaponName=data.shortName=name;
+            data=Object.Instantiate(stock.info);data.name="Airborne / "+name;
+            data.weaponName=data.shortName=name=="Kite"?ScoutLabel:name;
             data.pierceDamage=power;data.blastDamage=blast;
             data.fireInterval=interval;data.dragCoef=decay;data.muzzleVelocity=muzzle;
             gravity=data.gravMult*9.81f;velocity=muzzle;drag=decay;
@@ -37,7 +41,34 @@ namespace AH16N.Airborne {
                 for(int i=0;i<hit.Length;i++)
                     hit[i]=(GameObject)AccessTools.Field(typeof(Gun),names[i]).GetValue(stock);
             }
+            if(dust!=null)hit=GroundEffects(storage,hit,dust);
             AccessTools.Property(typeof(Gun),"ImpactEffectsPrefabs").SetValue(template,hit,null);
+        }
+        // BulletSim pools by prefab identity. Keep one variant per source under
+        // the inactive template root so no per-shot work or stock edits are needed.
+        static GameObject[] GroundEffects(Transform storage,GameObject[] stock,Dictionary<GameObject,GameObject> dust){
+            var hit=(GameObject[])stock.Clone();
+            for(int i=0;i<2;i++){ // Native ground and concrete slots only.
+                var source=stock[i];
+                if(!source)continue;
+                if(!dust.TryGetValue(source,out var fx)){
+                    fx=Object.Instantiate(source,storage,false);
+                    foreach(var particles in fx.GetComponentsInChildren<ParticleSystem>(true)){
+                        var main=particles.main;
+                        const float size=.72f;
+                        if(main.startSize3D){
+                            main.startSizeXMultiplier*=size;
+                            main.startSizeYMultiplier*=size;
+                            main.startSizeZMultiplier*=size;
+                        }else main.startSizeMultiplier*=size;
+                        main.startSpeedMultiplier*=.83f;
+                        main.startLifetimeMultiplier*=.87f;
+                    }
+                    dust.Add(source,fx);
+                }
+                hit[i]=fx;
+            }
+            return hit;
         }
         // Lead follows the last observed velocity with some lag. Stepping the
         // game's velocity loss curve here also keeps the drum's arc visible.
@@ -72,16 +103,24 @@ namespace AH16N.Airborne {
             var box=new GameObject("Airborne / templates");
             box.SetActive(false);box.transform.SetParent(root,false);
             var r=box.transform;
+            var dust=GameManager.IsHeadless?null:new Dictionary<GameObject,GameObject>(4);
             arms[(int)Job.Scout]=arms[(int)Job.Assistant]=arms[(int)Job.Loader]=
-                new Arm(r,small,"Kite",70,0,815,.275f,.141f,3,.71f,3.95f,5,375,5);
-            arms[(int)Job.Automatic]=new Arm(r,small,"Kestrel",74,0,875,.263f,.108f,5,.79f,4.32f,5,440,4);
-            arms[(int)Job.Marksman]=new Arm(r,medium,"Heron",193,0,903,.149f,1.22f,1,0,1.33f,9,896,1);
+                new Arm(r,small,"Kite",70,0,815,.275f,.141f,3,.71f,3.95f,5,375,5,dust:dust);
+            arms[(int)Job.Automatic]=new Arm(r,small,"Kestrel",74,0,875,.263f,.108f,5,.79f,4.32f,5,440,4,dust:dust);
+            arms[(int)Job.Marksman]=new Arm(r,medium,"Heron",193,0,903,.149f,1.22f,1,0,1.33f,9,896,1,dust:dust);
             arms[(int)Job.Grenadier]=new Arm(r,drum,"Clove",205,.121f,156,.093f,.772f,2,1.13f,2.28f,26,388,1,true);
-            arms[(int)Job.Gunner]=new Arm(r,medium,"Peregrine",162,0,838,.188f,.124f,7,.93f,2.48f,7,795,3);
-            arms[(int)Job.Cannon]=new Arm(r,aerial,"Condor",222,.048f,814,.133f,.221f,3,1.37f,2.34f,21,925,1,false,true);
+            arms[(int)Job.Gunner]=new Arm(r,medium,"Peregrine",162,0,838,.188f,.124f,7,.93f,2.48f,7,795,3,dust:dust);
+            arms[(int)Job.Cannon]=new Arm(r,aerial,"Condor",222,.048f,814,.133f,.105f,3,1.37f,2.34f,21,925,1,false,true);
             emitter=new GameObject("Shot origin").transform;emitter.SetParent(root,false);
             light=new Volleys(root,stock);
             available=true;
+            // BulletSim.Create normally constructs 1,000 native tracer objects
+            // during the first shot. Warm the game's own pool once with the
+            // other gun templates. No shot, material change or live tracer.
+            if(!GameManager.IsHeadless&&Datum.origin&&GameAssets.i!=null&&GameAssets.i.tracer){
+                try{BulletSim.ReleaseTracer(BulletSim.GetTracer());}
+                catch(System.Exception ex){LittleOwl.Log.LogWarning("Tracer warmup: "+ex.Message);}
+            }
         }
         internal Arm Get(Job j)=>arms[(int)j];
         internal void Clear(){
@@ -152,7 +191,9 @@ namespace AH16N.Airborne {
                 if(f.life<=0||s.state!=State.Field||!s.rig.Exists){
                     f.mesh.enabled=false;f.owner=null;continue;
                 }
-                f.mesh.transform.SetPositionAndRotation(s.Nose,s.rig.kit.weapon.rotation);
+                if(s==FieldControl.local){
+                    if(!FieldControl.PositionFlash(f.mesh.transform)){f.mesh.enabled=false;f.owner=null;continue;}
+                }else f.mesh.transform.SetPositionAndRotation(s.FiredNose,s.rig.kit.weapon.rotation);
                 float t=f.life/f.span;
                 block.SetVector(setting,new Vector4(f.seed,t*t*.816f*Min(1,f.span/dt),1/(.28f+.062f*Sin(f.seed)),1.22f+.22f*Cos(f.seed)));
                 f.mesh.SetPropertyBlock(block);f.mesh.enabled=true;

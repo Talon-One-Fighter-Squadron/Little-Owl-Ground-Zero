@@ -37,10 +37,14 @@ namespace AH16N.Airborne {
         internal Missile tubeFlight;
         internal Contact tubeContact;
         internal float pull,launchRecoil,settleSight,holdHigh,readyAgain,blockedSince,calledAt,postureAt;
+        float fieldTubeUntil;
+        internal static float TubeCycle(TubeRole type)=>type==TubeRole.Stinger?3.10f:3.50f;
+        internal float TubeUntil=>remainingTubes>0&&readyAgain==fieldTubeUntil&&Time.time<fieldTubeUntil?fieldTubeUntil:0;
         internal int tubeSent,tubePrevented,tubeReaches;
         internal V bore;
         bool manpad=>launcher==TubeRole.Stinger;
         bool Raising=>pull>.0001f||selectedTube!=null;
+        bool TubeSteady=>directControlled?pace<=FieldMotor.TubeWalk+.01f:pace<.39f;
         bool TubeView(Candidate c,float now,bool raycast){
             if(c==null||!c.Valid(team.faction)||c.Covered(this,now)||!body||body.disabled||
                 c.Endangers(team.faction,now))return false;
@@ -48,19 +52,19 @@ namespace AH16N.Airborne {
             V center=c.Point(),delta=center-Eye;
             float d=delta.sqrMagnitude;
             if(manpad){
-                if(!c.flying||!AirArc.Inside(delta)||!AirArc.Ground(delta)||!AirWatch.Hostile(body,u))return false;
+                if(!c.flying||!AirArc.Inside(delta,directControlled)||!AirArc.Ground(delta)||!AirWatch.Hostile(body,u))return false;
             }else{
                 if(!Sentry.CanEngage(u)&&!c.Emplacement(team,now)||d<Sentry.Minimum*Sentry.Minimum||d>Sentry.Radius*Sentry.Radius||
                    !team.faction.IsTargetPositionAccurate(u,75)||Sentry.CoveredByOwl(team.faction,u))return false;
                 // Let the rifles work on a soft unarmed vehicle in reach.
-                if(c.tier<2&&!c.armed&&u!=assignedContact&&team.incoming!=c&&d<725*725)return false;
+                if(!directControlled&&c.tier<2&&!c.armed&&u!=assignedContact&&team.incoming!=c&&d<725*725)return false;
                 if(delta.y*delta.y>.51f*(delta.x*delta.x+delta.z*delta.z))return false;
             }
             return !raycast||CanView(Eye,u,center);
         }
         internal void StandDown(){
             if(selectedTube!=null&&selectedTube.reserved==this)selectedTube.reserved=null;
-            selectedTube=null;tubeContact=null;settleSight=0;calledAt=-1;blockedSince=-1;
+            selectedTube=null;tubeContact=null;settleSight=0;calledAt=-1;blockedSince=-1;clearToFire=false;
         }
         internal bool ReviewTube(float now){
             bool free=remainingTubes>0&&now>=readyAgain&&!stores.changing&&!stationKeeping&&collect==null&&
@@ -187,23 +191,25 @@ namespace AH16N.Airborne {
         internal bool TubeStep(float now,float dt){
             if(!Raising)return false;
             if(selectedTube!=null&&(!selectedTube.Valid(team.faction)||team.order==Instruction.Recall||
-               now-tubeContact.updated>.71f||selectedTube!=tubeContact.source||now-postureAt>7))StandDown();
+               now-tubeContact.updated>.71f||selectedTube!=tubeContact.source||!directControlled&&now-postureAt>7))StandDown();
             bool active=selectedTube!=null;
             if(active){
                 var dir=(selectedTube.Point()-Eye).normalized;
                 V look=Flat(dir).normalized;
-                if(look.sqrMagnitude>.1f)facing=Q.RotateTowards(facing,Q.LookRotation(look),dt*153);
+                if(!directControlled&&look.sqrMagnitude>.1f)facing=Q.RotateTowards(facing,Q.LookRotation(look),dt*153);
                 V aim=V.RotateTowards(dir,V.up,(manpad?1.8f:14f)*Deg2Rad,0);
                 if(pull<.002f)bore=aim;else bore=V.RotateTowards(bore,aim,dt*1.83f,0);
             }
-            if(pace>0){
+            // Direct control already moved this soldier in WalkDirect.
+            // Only autonomous crews brake and plant their feet here.
+            if(!directControlled&&pace>0){
                 Advance(V.zero,0,dt);
                 if(!Shifting(now))meeting=boots;
             }
             watch=Max(0,watch-dt);fear=Max(0,fear-dt*.235f);
-            bool held=now<holdHigh||active&&pace<.39f&&prone<.025f&&knee<.22f&&V.Dot(direction,Flat(bore).normalized)>.68f;
+            bool held=now<holdHigh||active&&TubeSteady&&prone<.025f&&knee<.22f&&V.Dot(direction,Flat(bore).normalized)>.68f;
             float was=pull;
-            pull=MoveTowards(pull,held?1:0,dt/(held?1.48f:1.27f));
+            pull=MoveTowards(pull,held?1:0,dt/(directControlled?(held?.89f:.72f):(held?1.48f:1.27f)));
             launchRecoil=MoveTowards(launchRecoil,0,dt*4.52f);
             if(was<.132f&&pull>=.132f||was>.79f&&pull<=.79f)Foley(Noise.Sling,.314f);
             if(was<.774f&&pull>=.774f)Foley(Noise.Handle,.32f);
@@ -238,26 +244,31 @@ namespace AH16N.Airborne {
             p.cheek=(manpad?new V(.008f,-.022f,.011f):new V(-.018f,-.032f,.013f))*E(.491f,.949f,pull);
             p.eyeFrame=Q.LookRotation(local)*Q.Euler(0,0,manpad?-15.4f:-13.2f)*Rider.AtSight;
         }
+        Gate LaunchGate(Candidate c,float now){
+            if(!TubeView(c,now,true))return Gate.Expired;
+            V muzzle=rig.TubeEnd,axis=rig.TubeLook*V.forward;
+            if(!rig.SightedTube()||V.Angle(axis,c.Point()-muzzle)>=(manpad?3f:16f))return Gate.Tracking;
+            var status=Departure(muzzle,rig.TubeRear,axis);
+            return status==Gate.Clear&&manpad&&!AirWatch.SafeLock(rig,body,c.unit)?Gate.Lock:status;
+        }
         internal void DischargeTube(float now){
             if(selectedTube==null||pull<.999f||settleSight<(manpad?.20f:.22f)||now<calledAt||now<readyAgain||
                 !body||body.disabled||!body.IsServer||!Spawner.i||!rig.HasTube||now-blink<.19f)return;
             var c=selectedTube;Unit u=c.unit;
             V muzzle=rig.TubeEnd,axis=rig.TubeLook*V.forward;
             V path=u?c.Point()-muzzle:V.zero;
-            Gate status=!TubeView(c,now,true)?Gate.Expired:!rig.SightedTube()||V.Angle(axis,path)>=(manpad?3f:16f)?Gate.Tracking:
-                Departure(muzzle,rig.TubeRear,axis);
-            if(status==Gate.Clear&&manpad&&!AirWatch.SafeLock(rig,body,u))status=Gate.Lock;
+            Gate status=LaunchGate(c,now);
             if(status!=Gate.Clear){
                 refused=status;
                 tubePrevented++;settleSight=0;
                 if(blockedSince<0)blockedSince=now;
                 if(now-blockedSince>1.05f){
                     var old=tubeContact;StandDown();readyAgain=now+1.47f;
-                    if(status!=Gate.Tracking&&status!=Gate.Expired&&!MoveForTube(old,now,muzzle,axis,rig.TubeRear))TryOtherLane(old,now,false);
+                    if(!directControlled&&status!=Gate.Tracking&&status!=Gate.Expired&&!MoveForTube(old,now,muzzle,axis,rig.TubeRear))TryOtherLane(old,now,false);
                 }
                 return;
             }
-            if(manpad&&calledAt<0){
+            if(manpad&&!directControlled&&calledAt<0){
                 calledAt=Flight.action.CoverCall(this,now);
                 if(calledAt>now)return;
             }
@@ -267,8 +278,11 @@ namespace AH16N.Airborne {
             StandDown();
             if(!missile){readyAgain=now+1.5f;return;}
             c.inbound=tubeFlight=missile;c.until=now+36;
-            launchRecoil=1;holdHigh=now+.53f;readyAgain=now+8;
+            launchRecoil=1;holdHigh=now+.53f;
             stores.lastReport=now;remainingTubes--;tubeSent++;
+            bool replace=directControlled&&remainingTubes>0;
+            readyAgain=now+(replace?TubeCycle(launcher):8f);
+            fieldTubeUntil=replace?readyAgain:0;
         }
     }
 }

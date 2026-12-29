@@ -146,12 +146,14 @@ namespace AH16N.Airborne {
                 routeLine.gameObject.SetActive(draw);destination.gameObject.SetActive(draw);
             }
             PlaceFields();
+            PositionCasualties();
             PositionContacts();
             ShowCandidate();
         }
         readonly List<int> lastKeys=new List<int>(96);
         void PickAt(P pixel,bool add){
             var pt=(P)surface.InverseTransformPoint(pixel);
+            if(!airPage&&PickCasualties(pt,add))return;
             int id=-1;float best=1.42f;
             for(int i=0;i<markCount;i++){
                 var d=pt-marks[i].rect.anchoredPosition;

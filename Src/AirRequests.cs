@@ -8,7 +8,7 @@ using static UnityEngine.Mathf;
 
 namespace AH16N.Airborne {
     internal static partial class AirNetwork {
-        internal enum Command:byte { Field=1, Pilot, Board, Fire, Select, Lift, Escort, Release, Hoist, Group }
+        internal enum Command:byte { Field=1, Pilot, Board, Fire, Select, Lift, Escort, Release, Hoist, Group, Squad }
         const int MaxOrder=192;
         internal static int confirmed,declined;
         internal static string response;
@@ -50,7 +50,7 @@ namespace AH16N.Airborne {
             var data=new byte[p.Left];for(int j=0;j<data.Length;j++)data[j]=(byte)p.B();
             response=Encoding.UTF8.GetString(data);
             if(ok)confirmed++;else declined++;
-            if(id!=ticket)return;
+            if(id!=ticket||FieldOrders.Receipt(id,ok,response))return;
             var page=Flight.action?Flight.action.page:null;
             if(page!=null&&page.Visible)page.Show(response,!ok);
             else PilotNotice(response,ok);
@@ -58,15 +58,16 @@ namespace AH16N.Airborne {
         static partial void PilotNotice(string message,bool ok);
         static partial void Orders(Peer peer,Player player,ref Input p){
             var kind=(Command)p.B();ushort id=(ushort)p.H();
-            if(!p.ok||kind<Command.Field||kind>Command.Group)return;
+            if(!p.ok||kind<Command.Field||kind>Command.Squad)return;
             if((ushort)(id-peer.last)>32767&&peer.last!=0||id==peer.last)return;
             peer.last=id;
             bool ok=false;string note="Invalid order";
-            if(kind==Command.Field||kind==Command.Group){
+            if(kind==Command.Field||kind==Command.Group||kind==Command.Squad){
                 if(Time.unscaledTime<peer.orderAfter)note="Wait for the previous order";
                 else{
                     peer.orderAfter=Time.unscaledTime+.085f;
-                    ok=kind==Command.Group?GroupRequest(peer,player,ref p,out note):FieldOrder(peer,player,ref p,out note);
+                    ok=kind==Command.Squad?SquadRequest(peer,player,ref p,out note):
+                       kind==Command.Group?GroupRequest(peer,player,ref p,out note):FieldOrder(peer,player,ref p,out note);
                 }
             }else PilotOrder(peer,player,kind,ref p,ref ok,ref note);
             Answer(peer,id,ok,note);

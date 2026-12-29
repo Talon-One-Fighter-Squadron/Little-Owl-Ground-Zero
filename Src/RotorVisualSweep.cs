@@ -113,25 +113,32 @@ namespace AH16N {
                 Submit();
             }
             internal void Fan(TailVane[] leaves,float rpm){
-                if(!view||leaves==null||leaves.Length<4||!Finite(rpm)||rpm<=0f){Hide();return;}
+                if(!view||leaves!=null&&leaves.Length<4||!Finite(rpm)||rpm<=0f){Hide();return;}
                 float arc=Min(PI,rpm*(2f*PI/(60f*108f)));
                 bool dirty=Abs(oldArc-arc)>=.005f;
                 for(int i=0;i<4;i++){
-                    var leaf=leaves[i];
+                    var leaf=leaves?[i];
                     if(leaf&&(!Finite(leaf.reach)||!Finite(leaf.shift)||!Finite(leaf.axis.sqrMagnitude))){
                         Hide();return;
                     }
-                    if(lengths[i]!=(leaf?leaf.reach:0))dirty=true;
+                    if(lengths[i]!=(leaves==null?.852f:leaf?leaf.reach:0))dirty=true;
                 }
                 view.enabled=true;
                 if(!dirty)return;
                 oldArc=arc;
                 for(int i=0;i<4;i++){
-                    var leaf=leaves[i];
-                    float stop=lengths[i]=leaf?leaf.reach:0;
+                    var leaf=leaves?[i];
+                    float stop=lengths[i]=leaves==null?.852f:leaf?leaf.reach:0;
                     V normal=leaf?leaf.axis:V.up;
+                    float shift=leaf?leaf.shift:0;
+                    if(leaves==null){
+                        // Intact, non-physical blades in the deployment sequence.
+                        float a=((i%2==0?54:95)+180*(i/2))*Deg2Rad;
+                        normal=new V(-Cos(a),Sin(a),0);
+                        shift=((i%2)-.5f)*.054f;
+                    }
                     V tangent=new V(-normal.y,normal.x,0);
-                    V offset=V.forward*(leaf?leaf.shift:0);
+                    V offset=V.forward*shift;
                     for(int j=0;j<tailR.Length;j++){
                         float r=Min(Max(stop,tailR[0]),tailR[j]);
                         float c=r<.09f?Lerp(.018f,.024f,InverseLerp(.049f,.09f,r)):

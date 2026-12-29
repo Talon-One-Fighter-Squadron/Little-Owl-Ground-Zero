@@ -58,10 +58,11 @@ namespace AH16N.Airborne {
             var colors=b.colors;colors.fadeDuration=.08f;colors.normalColor=Color.white;
             colors.highlightedColor=new Color(1.35f,1.28f,1.35f);
             colors.disabledColor=new Color(.4f,.54f,.45f,.62f);
-            b.colors=colors;b.onClick.AddListener(()=>act());return b;
+            b.colors=colors;b.onClick.AddListener(()=>{if(!QuickWheel.Busy)act();});return b;
         }
-        Button Command(string label,float x,float y,float w,Action run){
-            var tr=At(label,root,x,y,w,39);
+        RectTransform roster;
+        Button Command(string label,float x,float y,float w,Action run,RectTransform page=null){
+            var tr=At(label,page?page:roster,x,y,w,39);
             var box=Box(tr,lit);
             Write(tr,label,2,0,w-4,39,16,lit);
             return Press(tr,box,run);
@@ -69,6 +70,8 @@ namespace AH16N.Airborne {
         bool compact;
         // Only reflow across an aspect-ratio breakpoint, not on zoom or map pan.
         void ResizeRoster(bool useColumn){
+            bool picking=fieldMenu&&fieldMenu.gameObject.activeSelf;
+            HideFieldMenu();
             compact=useColumn;
             for(int i=root.childCount-1;i>=0;i--){
                 var obj=root.GetChild(i).gameObject;
@@ -76,10 +79,17 @@ namespace AH16N.Airborne {
             }
             root.sizeDelta=compact?new P(208,954):new P(450,650);
             Draw();refresh=0;
+            if(picking)ShowFieldMenu();
         }
         void Draw(){
-            if(compact){Column();return;}
-            Write(root,"INFANTRY",10,5,430,36,21,lit);
+            roster=At("Orders",root,0,0,root.sizeDelta.x,root.sizeDelta.y);
+            GunnerUI(roster);
+            FieldMenu();
+            if(compact)Column(roster);
+            else WideRoster(roster);
+        }
+        void WideRoster(RectTransform root){
+            Write(root,"INFANTRY",189,5,145,36,19,lit);
             AirSwitch(338,4,102);
             counts=Write(root,"",10,42,430,27,16,normal);
             Tint(At("Stroke",root,10,77,430,1),line);
@@ -181,7 +191,7 @@ namespace AH16N.Airborne {
                 r.fill.color=mark?on:new Color(.13f,.31f,.19f,(j&1)==0?.21f:.11f);
                 string state=g.truck!=null||g.remoteRide?g.Activity:seats==live?(g.assigned?g.landing.task+" set":"Aboard"):inbound>0?"Boarding":
                     field==0?"Deploying":field!=live?"Regrouping":g.Activity;
-                r.status.text=state;r.status.color=g.heldUp&&field>0?caution:mark?lit:normal;
+                r.status.text=FieldMedical.Status(g,state);r.status.color=g.heldUp&&field>0?caution:mark?lit:normal;
             }
             if(!Any&&!airPage){pending=Directive.None;if(matches.Count>0)Decide(false);}
             summary.text=!Any?"SELECT UNITS":cars>0?chosen.Count+(chosen.Count==1?" TEAM   ":" TEAMS   ")+cars+" VEH":
@@ -190,6 +200,7 @@ namespace AH16N.Airborne {
                 selected==0?(cars==1?vehicles[0].definition.code:"Ground vehicles"):
                 compact?mags+" ROUNDS\n"+at+" AT   "+aa+" AA":mags+" ROUNDS    "+at+" AT    "+aa+" AA";
             if(liftMenu)liftMenu.GetComponentInChildren<TMP_Text>().text=airPage?"BACK":"HELI";
+            GunnerRefresh();RefreshFieldMenu();
             if(airPage){RefreshLift();return;}
             if(myHeli||myAuto&&myAuto.gameObject.activeSelf)MyControls(false);
             bool riding=Riding();
@@ -206,7 +217,7 @@ namespace AH16N.Airborne {
             hint.color=report&&issue?caution:lit;
             hint.text=report?message:pending==Directive.None?(!Any?"Square  friendly     Diamond  enemy":"Click a hostile to focus fire"):
                 pending==Directive.Fire?(compact?"Click or drag\nover hostiles\nHold position":"Hold position · Click or drag on targets"):
-                pending==Directive.Pickup?"Select a landed transport":pending==Directive.Embark?"Select a parked carrier":
+                pending==Directive.Pickup?"Click or drag over a landed aircraft":pending==Directive.Embark?"Click or drag over an APC or truck":
                 pending==Directive.Attack?(compact?"Click a target\nor base, or drag\nover hostiles":"Click target or base · Drag over hostiles"):"Select a position on the map";
         }
         internal void Pick(Team team,bool add){

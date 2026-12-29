@@ -23,8 +23,8 @@ namespace AH16N.Airborne {
                 if(!program||!program.isSupported)return;
                 for(int k=0;k<hands.Length;k++)hands[k]=JavelinHands.FieldHand((k&1)==0,k>=2);
                 foreach(string key in new[]{"Kite","Heron","Clove","Kestrel","Peregrine","Condor"}){
-                    bool fed=key=="Peregrine"||key=="Condor";
-                    string[] pieces={"Harness","Pack","Flap",key,key+"Mag","Feed"};
+                    bool fed=key=="Peregrine"||key=="Condor"||key=="Kite";
+                    string[] pieces={"Harness","Pack","Flap",key,key+"Mag",key=="Kite"?"TernLatch":key=="Condor"?"CondorMag":"Feed"};
                     var levels=new Mesh[3];shapes.Add("Field "+key,levels);
                     var parts=new CombineInstance[fed?8:7];
                     for(int i=0;i<levels.Length;i++){
@@ -77,13 +77,14 @@ namespace AH16N.Airborne {
             material.SetBuffer(pose,matrices);
             material.renderQueue=(int)RenderQueue.Geometry+4;
         }
-        internal void Fit(Transform owner,string key,int index){
+        internal Transform Fit(Transform owner,string key,int index){
             var set=AirObjects.Attach("Field "+key,owner);
             props.SetFloat(slot,index);
             for(int i=0;i<set.childCount;i++){
                 var m=set.GetChild(i).GetComponent<MeshRenderer>();
                 m.sharedMaterial=material;m.SetPropertyBlock(props);
             }
+            return set;
         }
         internal void Put(int index,Gear kit,in M chest,in M rifle){
             int i=index*stride;
@@ -101,6 +102,7 @@ namespace AH16N.Airborne {
                 values[i+3]=rifle;
                 values[i+4]=kit.lostMag?default:kit.moved?kit.BoxMatrix(rifle):Gear.AtOffset(rifle,kit.feed);
                 if(kit.heavy)values[i+5]=rifle*(kit.moved?kit.CoverMatrix():kit.shut);
+                else if(kit.tern)values[i+5]=Gear.AtOffset(rifle,kit.latchAt);
             }
             values[i+6]=kit.handLeft;values[i+7]=kit.handRight;
             if(i<first)first=i;
@@ -144,7 +146,8 @@ namespace AH16N.Airborne {
             if(page==null||separateWeapon)return;
             AirObjects.Attach(key,weapon);
             AirObjects.Attach(key+"Mag",mag);
-            if(cover)AirObjects.Attach("Feed",cover);
+            if(cover)AirObjects.Attach(SecondKey,cover);
+            if(tern)latch=AirObjects.Attach("TernLatch",weapon,latchAt);
             separateWeapon=true;
             // Suppress the baked-in gun even if the owner falls outside
             // every camera or never receives another normal pose update.

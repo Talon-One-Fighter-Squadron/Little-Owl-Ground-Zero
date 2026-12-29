@@ -47,7 +47,7 @@ namespace AH16N {
                 }
                 Log.LogInfo("Registered "+visorLabel+" as Flight action "+act.id);
             }catch(Exception ex){Log.LogWarning("Cannot register helmet control: "+ex);}
-            finally{InfantryControl(__instance);}
+            finally{InfantryControl(__instance);Airborne.FieldKeys.Register(__instance);}
         }
     }
 }

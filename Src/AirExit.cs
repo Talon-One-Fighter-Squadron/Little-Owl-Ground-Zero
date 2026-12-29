@@ -53,9 +53,14 @@ namespace AH16N.Airborne {
             }
             float lane=on.cabin.PathX(slot);
             float desired=free?((on.walkOut?1.62f:2.07f)+(on.streaming?.059f:.125f)*Sin(seed*.81f))*E(.91f,1.45f,ahead):0;
-            if(on.walkOut&&center.z<on.endZ+.76f)desired*=.83f;
+            float walkScale=on.RampTimeScale;
+            if(walkScale<1){
+                // Ease down through the last stride to meet the ~1.66 m/s
+                // runout on the ground without braking at the lip.
+                desired*=Lerp(.87f,1,E(.32f,1.11f,center.z-on.endZ))/walkScale;
+            }else if(on.walkOut&&center.z<on.endZ+.76f)desired*=.83f;
             if(on.streaming)desired=on.Approach(this,now,center.z-on.LeaveZ,desired);
-            pace=MoveTowards(pace,desired,dt*(desired>pace?3.6f:5.8f));
+            pace=MoveTowards(pace,desired,dt*(desired>pace?3.6f:5.8f)/(walkScale*walkScale));
             if(on.roping&&center.z<on.LeaveZ+.71f)pace=Min(pace,Lerp(.61f,1.69f,E(0,.708f,center.z-on.LeaveZ)));
             float advance=Min(pace*dt,Max(0,ahead-.825f));
             float limit=Min(center.z,free?on.LaunchLimit(this,now):on.LeaveZ+.34f);
@@ -198,8 +203,9 @@ namespace AH16N.Airborne {
         }
         float spokeAt;
         float heldStep;
-        internal float RiseSeconds=>1.67f+.091f*Sin(seed*.72f);
-        float StrideEnd=>on.walkOut?1.078f:1.23f;
+        // Reciprocal changes preserve the planted footprints in ChangeSeat.
+        internal float RiseSeconds=>(1.67f+.091f*Sin(seed*.72f))*on.RampTimeScale;
+        float StrideEnd=>on.walkOut?1.078f/on.RampTimeScale:1.23f;
         void ChangeSeat(float now,float u){
             // Root translation follows the planted foot until weight transfers.
             // One foot reaches into the aisle, the other pushes off by the seat.
@@ -279,6 +285,18 @@ namespace AH16N.Airborne {
         }
         void StepClear(){
             var deck=on;
+            // CanGo is sampled. Recheck the live skids on the final stride.
+            if(deck.walkOut&&PassengerExit.Rider(this)&&(!deck.Grounded||deck.plane.rb.linearVelocity.sqrMagnitude>2.56f)){
+                deck.StandDown();return;
+            }
+            // A held B request and a pilot's combined dispatch share this
+            // final physical check. A changed hover never becomes a jump.
+            if(!deck.walkOut&&PassengerExit.RiderOrCrew(this)){
+                bool ready=deck.roping
+                    ?deck.lowering!=null&&deck.lowering.Status(deck)==null&&deck.lowering.Available
+                    :deck.PassengerJumpClear();
+                if(!ready||PassengerRope.KeepSeat(this)){deck.StandDown();return;}
+            }
             Transform plane=deck.plane.transform;
             V hip=rig.Root.position,foot=plane.TransformPoint(center);
             if(!Claim(deck.plane,hip)){deck.stopped=true;deck.Notify("Team unavailable");return;}
@@ -296,6 +314,7 @@ namespace AH16N.Airborne {
             if(deck.walkOut){
                 if(Transport.Support(foot+.51f*V.up,1.44f,out var ground,out _))foot=ground;
                 Dismount(foot,heading,yaw);
+                deck.RememberPassenger(this,exitFloor.ToLocalPosition());
                 return;
             }
             if(deck.roping){TakeLine(deck,hip,yaw);return;}

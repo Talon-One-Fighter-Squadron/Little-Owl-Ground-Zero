@@ -61,7 +61,7 @@ namespace AH16N.Airborne {
         internal readonly string id,description;
         internal readonly Job[] roles;
         internal readonly TubeRole[] tubes;
-        internal readonly bool armed;
+        internal readonly bool armed,packed;
         // Each complete group of eight places a Javelin in each team of
         // four. The four-person option keeps its original AT/AA assignment.
         internal static float TubeMass(TubeRole t)=>t==TubeRole.None?0:t==TubeRole.Javelin?30:22;
@@ -107,10 +107,11 @@ namespace AH16N.Airborne {
             default:throw new ArgumentOutOfRangeException();
             }
         }
-        internal Manifest(Cabin c,int n,Detail kind,GameObject rig,bool withLaunchers=false){
+        internal Manifest(Cabin c,int n,Detail kind,GameObject rig,bool withLaunchers=false,bool withOwl=false){
+            packed=withOwl;
             cabin=c;count=n;detail=kind;roles=new Job[n];
             tubes=new TubeRole[n];armed=withLaunchers;
-            id=Prefix+c.key+"_"+n+"_"+(int)kind+(armed?"_JAS":"");
+            id=Prefix+c.key+"_"+n+"_"+(int)kind+(armed?"_JAS":"")+(packed?"_OWL":"");
             var byJob=new int[8];
             mass=n*5.5f;
             for(int i=0;i<n;i++){
@@ -127,6 +128,7 @@ namespace AH16N.Airborne {
             }
             // Mirrors the native requisition units (millions).
             price=Round(price*1000)*.001f;
+            if(packed){mass+=OwlArrival.LoadedMass+OwlSeat.Dolly;price+=OwlArrival.LoadedCost;}
             var desc=new List<string>(6);
             void Add(Job j,string name){int total=byJob[(int)j];if(total>0)desc.Add(total+" "+name);}
             Add(Job.Marksman,"AMR");Add(Job.Grenadier,"GL");Add(Job.Automatic,"AR");Add(Job.Scout,"lead");
@@ -152,6 +154,13 @@ namespace AH16N.Airborne {
             if(c==Cabin.Shore){
                 definition.unitName="4 INF · "+NameOf(kind)+(armed?" + AT/AA":"");
                 definition.code="4 INF";
+            }
+            if(packed){
+                definition.unitName="Little Owl + "+definition.unitName;
+                definition.code="OWL / "+n+" INF";
+                definition.height=3.56f;
+                definition.length=c.size.z;
+                definition.description="Air launch · one pilot seat · "+definition.description;
             }
             definition.unitPrefab=rig;
             definition.captureCapacity=0;definition.captureStrength=0;definition.captureDefense=0;

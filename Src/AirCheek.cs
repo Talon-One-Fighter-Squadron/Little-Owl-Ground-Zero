@@ -45,8 +45,11 @@ namespace AH16N.Airborne {
             p.line=free+weight;
             Q mounted=aim*Q.Euler(0,0,-5.2f)*Rider.AtSight;
             p.eyeFrame=free>.0001f?Q.Slerp(p.eyeFrame,mounted,weight/p.line):mounted;
+            // Keep the pedestal extended while the head leaves the ring
+            // to change drums. Retract it only for packing or towing.
+            float baseLift=post.cart?.23f*post.mount*(1-E(.019f,.492f,post.rolling)):0;
             if(weight<.001f){
-                post.slide=MoveTowards(post.slide,0,dt*1.1f);
+                post.slide=MoveTowards(post.slide,baseLift,dt*1.1f);
                 return;
             }
             // Let the gunner move over the forward knee as the mount tilts.
@@ -57,7 +60,7 @@ namespace AH16N.Airborne {
             V brace=new V(-.009f,-.025f-.015f*steep,-.047f);
             support-=p.shift;
             p.inHand-=p.shift;
-            V offset=aim*((gun??rig.kit).sight-new V(0,.033f,.192f));
+            V offset=aim*((gun??rig.kit).sight-post.Fulcrum);
             V target=support+offset-p.eyeFrame*Rider.ViewSocket-new V(0,.101f,-.003f);
             float yaw=Clamp(Atan2((aim*V.forward).x,(aim*V.forward).z)*Rad2Deg,-30,30);
             float twist=22f+yaw*.72f;
@@ -68,7 +71,8 @@ namespace AH16N.Airborne {
             Q body=Q.Euler(pitch*Rad2Deg,twist,roll*Rad2Deg);
             var ideal=Rider.GazeRest(body,p.eyeFrame)+body*brace;
             float goal=Clamp(ideal.y-(support.y+offset.y),0,.592f);
-            post.slide=MoveTowards(post.slide,goal*weight,dt*1.08f);
+            if(post.cart)goal=Max(goal,.23f+.335f*steep);
+            post.slide=MoveTowards(post.slide,Max(baseLift,goal*weight),dt*1.08f);
             // At the stand's travel limit, a small neck adjustment covers the
             // residual across the glass. Preserve relief along the sight axis.
             V across=V.ProjectOnPlane(support+offset+V.up*post.slide-ideal,aim*V.forward);

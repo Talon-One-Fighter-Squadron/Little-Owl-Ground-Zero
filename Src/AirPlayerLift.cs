@@ -58,7 +58,14 @@ namespace AH16N.Airborne {
             foreach(var g in f.groups){
                 if(!auto&&!selected.Contains(g))continue;
                 float sq=CallRange(g,a,auto);
-                if(sq<float.PositiveInfinity&&(!auto||sq<=100*100))near.Add((g,sq));
+                if(sq<float.PositiveInfinity&&(!auto||sq<=100*100)){
+                    if(FieldMedical.ForPickup(g)){
+                        if(auto)sq-=11000;
+                        foreach(var p in g.members)
+                            if(FieldMedical.Wounded(p)&&!FieldMedical.Ready(p))note="Stabilize wounded before boarding";
+                    }
+                    near.Add((g,sq));
+                }
             }
             near.Sort((x,y)=>x.sq!=y.sq?x.sq.CompareTo(y.sq):x.group.id.CompareTo(y.group.id));
             int booked=0,teams=0;

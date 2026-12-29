@@ -93,7 +93,7 @@ namespace AH16N.Airborne {
                 need++;kg+=p.Weight;
             }
             if(need==0)return group.recall==this;
-            int free=OpenBench();
+            int free=group.Offered(OpenBench()-PassengerSeats.Held(plane));
             if(need>free){
                 if(need!=group.LiveSeats()||(need=group.Booking(free))==0)return false;
             }
@@ -115,7 +115,9 @@ namespace AH16N.Airborne {
                     if(seats[i]!=null||waiting[i]!=null||!owl.Intact(i))continue;
                     int rank=(owl.Previous(i,p)?3:0)+((i<3||i==7)==left?9:0);
                     if(i==2||i==5)rank+=pass==0?16:-3;
-                    if(i>=6)rank+=2;
+                    // A volunteer can step off before the other passengers.
+                    // Prefer a free outer latch over crossing another rider.
+                    if(i>=6)rank+=PassengerSeats.Personal?-32:2;
                     if(rank>score){best=i;score=rank;}
                 }
                 if(best<0){Withdraw(group);return false;}
@@ -203,7 +205,7 @@ namespace AH16N {
             DropTrack(seat);
             SeatPassenger(i,p.rig,seat);
             seat.entry=transform.InverseTransformPoint(at);
-            seat.seatTime+=1.05f;
+            seat.seatTime+=BenchClimbSeconds;
             flankAvailable[i<3||i==7?0:1]=now+seat.seatTime+.055f;
         }
         float contactPause;

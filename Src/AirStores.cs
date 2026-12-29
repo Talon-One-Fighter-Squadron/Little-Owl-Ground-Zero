@@ -10,7 +10,7 @@ namespace AH16N.Airborne {
     internal sealed class Stores {
         internal readonly int capacity;
         internal readonly int[] remaining;
-        internal int mounted=0,hand=-1,pocket=-1;
+        internal int mounted=0,hand=-1,pocket=-1,replenish;
         internal int shots,issued,complete,tactical,empty,assisted,interrupted;
         internal float progress,span,heat,lastReport=-20;
         internal readonly Job job;
@@ -51,6 +51,7 @@ namespace AH16N.Airborne {
             if(changing||mounted<0||Filled==capacity)return false;
             pocket=Fullest();
             if(pocket<0||remaining[pocket]<=Filled){pocket=-1;return false;}
+            replenish=remaining[pocket]-Filled;
             spent=Filled==0;
             partner=withHelper&&(job==Job.Cannon||job==Job.Gunner);
             float length=job==Job.Cannon?5.47f:job==Job.Gunner?4.87f:job==Job.Marksman?3.04f:
@@ -77,7 +78,7 @@ namespace AH16N.Airborne {
             Cool(now);
             if(hot||changing||Filled==0)return false;
             remaining[mounted]--;shots++;lastReport=lastHot=now;
-            heat=Min(1,heat+(job==Job.Gunner?.028f:job==Job.Cannon?.116f:job==Job.Marksman?.115f:.025f));
+            heat=Min(1,heat+(job==Job.Gunner?.028f:job==Job.Cannon?.097f:job==Job.Marksman?.115f:.025f));
             hot=heat>=1;
             return true;
         }
@@ -89,19 +90,22 @@ namespace AH16N.Airborne {
             float before=progress;
             progress=Min(1,progress+dt/span);
             bool Cross(float u)=>before<u&&progress>=u;
-            if(crew&&Cross(.126f))soldier.Foley(Noise.Cover,.46f);
+            bool section=crew||drum;
+            if(section)SectionSound.Reload(soldier,before,progress,replenish,partner,spent);
             if(Cross(.219f)){
                 hand=mounted;mounted=-1;
-                soldier.Foley(drum?Noise.Drum:crew?Noise.Belt:Noise.Eject,.48f);
+                if(!section)soldier.Foley(Noise.Eject,.48f);
             }
-            if(Cross(.43f)){hand=-1;soldier.Foley(spent?Noise.Shell:Noise.Cloth,.32f);}
-            if(pocket>=0&&Cross(partner?.437f:.528f)){hand=pocket;pocket=-1;soldier.Foley(crew?Noise.Belt2:Noise.Sling,.373f);}
+            if(Cross(.43f)){hand=-1;if(!section)soldier.Foley(spent?Noise.Shell:Noise.Cloth,.32f);}
+            if(pocket>=0&&Cross(partner?.437f:.528f)){
+                hand=pocket;pocket=-1;
+                if(!section)soldier.Foley(Noise.Sling,.373f);
+            }
             if(Cross(.732f)){
                 mounted=hand;hand=-1;
-                soldier.Foley(drum?Noise.Ratchet:crew?Noise.Link:Noise.Seat,.49f);
+                if(!section)soldier.Foley(Noise.Seat,.49f);
             }
-            if(crew&&Cross(.82f))soldier.Foley(Noise.Lock,.48f);
-            if(spent&&Cross(.877f))soldier.Foley(drum?Noise.Pin:Noise.Slide,.54f);
+            if(!section&&spent&&Cross(.877f))soldier.Foley(Noise.Slide,.54f);
             if(Cross(1)){
                 complete++;
                 if(spent)empty++;else tactical++;
@@ -120,12 +124,16 @@ namespace AH16N.Airborne {
         internal V gaze;
         internal float punch,settle;
         internal bool wantShoulder;
-        internal V Nose=>rig.MuzzleGrip.TransformPoint(rig.kit.muzzle);
+        internal V Nose=>rig.MuzzleGrip.TransformPoint(rig.kit.Barrel(stores.shots+1));
+        internal V FiredNose=>rig.MuzzleGrip.TransformPoint(rig.kit.Barrel(stores.shots));
         internal V Vector=>rig.MuzzleGrip.forward;
         internal float LowStand=>WalkHeight(pace,Min(1,tuck));
         internal void Reload(bool withHelper=false){
             if(!stores.Start(withHelper))return;
-            Foley(Noise.Handle,.348f);
+            // Keep game events and both rendered hands on one clock.
+            if(directControlled&&rig.kit.tern)stores.span=stores.spent?2.01f:1.73f;
+            else if(directControlled&&role==Job.Marksman)stores.span=stores.spent?2.78f:2.55f;
+            if(role!=Job.Gunner&&role!=Job.Cannon&&role!=Job.Grenadier)Foley(Noise.Handle,.348f);
         }
         // One origin for recoil, the visible pose and the muzzle query.
         internal void ActionPose(ref Posture p,float height,float dt){
@@ -208,7 +216,7 @@ namespace AH16N.Airborne {
                     p.aim*=Q.Euler(-4.3f*Sin(PI*E(.61f,.78f,t)),7*Sin(PI*t),2.9f*Sin(t*PI*2));
                 }
             }
-            punch=MoveTowards(punch,0,dt*(role==Job.Marksman?4.7f:10.8f));
+            punch=MoveTowards(punch,0,dt*(role==Job.Marksman?4.7f:role==Job.Cannon&&Deployed?6.85f:10.8f));
             settle=MoveTowards(settle,0,dt*7);
             if(changing)p.exchange=stores;
         }

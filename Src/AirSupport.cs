@@ -70,9 +70,10 @@ namespace AH16N.Airborne {
         internal float start;
         internal bool moving;
         GlobalPosition order;
-        float sample,started;
+        float sample,started,command;
         internal FireSupport(GroundVehicle car,FactionHQ faction,GlobalPosition dest,Goal plan){
             vehicle=car;side=faction;goal=plan;order=dest;
+            command=car.UnitCommand.GetCommandCached().time;
         }
         internal void Add(Team group)=>groups.Add(group);
         bool WithUs(Team g){
@@ -81,7 +82,7 @@ namespace AH16N.Airborne {
                 g.inbound==null&&!g.recall&&g.LiveSeats()>0;
         }
         void Remember(Team g){
-            if(g!=null&&g.lastCarrier==vehicle)g.lastStop=order;
+            if(g!=null&&g.lastCarrier==vehicle)g.RememberDrive(vehicle,order);
         }
         bool Stop(){
             if(moving&&!vehicle.GetHoldPosition())vehicle.SetHoldPosition(true,false);
@@ -92,20 +93,33 @@ namespace AH16N.Airborne {
             if(now<sample)return true;
             sample=now+.167f;
             if(!Truck.CanOffer(vehicle)||vehicle.NetworkHQ!=side||vehicle.Networkowner||
-                vehicle.GetHoldOrderedByPlayer()||vehicle.GetHoldPosition()==moving||
+                vehicle.GetHoldOrderedByPlayer()||vehicle.GetHoldPosition()==moving||!vehicle.UnitCommand||
+                vehicle.UnitCommand.GetCommandCached().time!=command||
                 Flat(vehicle.GetDestination()-order).sqrMagnitude>1)return false;
             Team g=null;
             foreach(var member in groups)if(WithUs(member)){g=member;break;}
             if(g==null||!(goal.field?goal.field.center&&!goal.field.disabled&&(goal.contested||goal.field.CurrentHQ!=side):
                  goal.target&&!goal.target.disabled&&goal.target.NetworkHQ!=side))return Stop();
             var here=vehicle.transform.position;
+            bool capture=goal.field&&goal.contested&&!goal.target;
+            if(capture){
+                // Troops advance to the flag. Never chase them into a recent
+                // concentration. Wait for an opening, then make one short move.
+                bool danger=g.alarm>now||Flight.action.Defenders(side,goal.field,now)>0;
+                if(danger){
+                    if(moving)return Stop();
+                    sample=now+1.02f;
+                    return now<start+90;
+                }
+                if(!moving&&Flat(here-goal.At).sqrMagnitude<78*78)return false;
+            }
             if(moving){
                 if(now-started>24||Flat(here-order.ToLocalPosition()).sqrMagnitude<11*11||
                     Flat(here-g.center.ToLocalPosition()).sqrMagnitude>94*94)return Stop();
                 return true;
             }
             if(now<start)return true;
-            if(now>start+22||!Truck.Still(vehicle))return false;
+            if(now>start+(capture?90:22)||!Truck.Still(vehicle))return false;
             if(Flight.action.Incoming(vehicle)!=null)return false;
             foreach(var w in Flight.action.trucks)if(w.mount==vehicle)return false;
             // Give the squad time to clear the wheels. If it can't move up,
@@ -113,6 +127,7 @@ namespace AH16N.Airborne {
             var target=goal.At;
             var forward=Flat(target-here).normalized;
             var shift=Flat(g.center.ToLocalPosition()-here);
+            if(capture&&V.Dot(shift,forward)<25f)return true;
             if(shift.sqrMagnitude<9*9&&!g.working)return true;
             if(now-start<4f&&V.Dot(shift,forward)<3)return true;
             var flank=new V(forward.z,0,-forward.x);
@@ -120,7 +135,7 @@ namespace AH16N.Airborne {
             if(!LandingRoutes.SupportPoint(here,target,forward,bias,out var stop))return false;
             var next=stop.ToGlobalPosition();
             vehicle.UnitCommand.SetDestination(next,true);
-            order=vehicle.GetDestination();
+            order=vehicle.GetDestination();command=vehicle.UnitCommand.GetCommandCached().time;
             moving=true;started=now;
             foreach(var member in groups)Remember(member);
             if(Flat(next-order).sqrMagnitude>18*18)return Stop();

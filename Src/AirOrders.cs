@@ -13,7 +13,7 @@ namespace AH16N.Airborne {
         internal Unit target;
         internal GlobalPosition marker;
         internal bool fixedPoint,priority,contested,directFire;
-        internal bool areaAttack,shared;
+        internal bool areaAttack,shared,footOrder;
         internal Unit[] volley;
         internal int offset,spacing;
         internal string missionTarget;
@@ -143,6 +143,7 @@ namespace AH16N.Airborne {
             }
         }
         internal static void Clear(){
+            FieldRuntime.Reset();
             if(!action)return;
             foreach(var p in action.people)if(p.state!=State.Gone)p.Dispose();
             foreach(var wagon in action.trucks)wagon.Reset();
@@ -172,6 +173,11 @@ namespace AH16N.Airborne {
         }
         int primePhase;
         void LateUpdate(){
+            FieldRuntime.Tick(this);
+            try{RunFlight();}
+            finally{FieldRuntime.Late();}
+        }
+        void RunFlight(){
             icons.Update(people.Count);
             PageTick();
             if(AirNetwork.Client){ReceiveFrame();return;}

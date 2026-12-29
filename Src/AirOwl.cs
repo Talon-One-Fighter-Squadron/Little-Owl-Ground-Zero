@@ -69,17 +69,18 @@ namespace AH16N {
             if(squad)squad.DisposeRack();
             squad=null;enlisted=false;retryKit=0;
         }
-        void BriefOwl(){
+        void BriefOwl(Airborne.Team only=null){
             Muster();
             if(!enlisted)return;
-            var goal=reportedGoal??Goal.Deploy(air);reportedGoal=null;
+            var goal=only==null?(reportedGoal??Goal.Deploy(air)):default;
+            if(only==null)reportedGoal=null;
             squad.signal=Time.time;
             squad.Notify("Deploying · "+squad.aboard+" aboard",false);
             for(int i=0;i<8;i++){
                 var t=squad.seats[i]?.team;
-                if(t==null)continue;
+                if(t==null||trips[i]==null||only!=null&&t!=only)continue;
                 bool sent=false;
-                for(int j=0;j<i;j++)if(squad.seats[j]?.team==t){sent=true;break;}
+                for(int j=0;j<i;j++)if(trips[j]!=null&&squad.seats[j]?.team==t){sent=true;break;}
                 if(!sent)t.Send(Instruction.Dispatch,squad,goal);
             }
         }

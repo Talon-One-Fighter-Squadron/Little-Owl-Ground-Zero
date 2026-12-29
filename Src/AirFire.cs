@@ -92,23 +92,40 @@ namespace AH16N.Airborne {
         internal void Eject(float now){
             if(caseAt>=0&&now>=caseAt){
                 caseAt=-1;
-                Foley(role==Job.Grenadier||role==Job.Cannon?Noise.Shell:Noise.Brass,.118f,13,true);
+                Foley(role==Job.Cannon?Noise.Shell:Noise.Brass,.118f,13,true);
             }
         }
         internal void Report(Arm a,float now,V position){
             int n=stores.shots+id*13;
+            // Odd shots come from the left bore. The wire preserves parity
+            // even when the sequence wraps. Keep pitch variation per soldier.
+            int side=(stores.shots+1)&1;
             Noise shot=role==Job.Marksman?Noise.Heron:role==Job.Grenadier?Noise.Clove:
-                role==Job.Cannon?((n&1)==0?Noise.Condor:Noise.Condor2):
+                role==Job.Cannon?(side==0?Noise.Condor:Noise.Condor2):
                 role==Job.Gunner?(Noise)((int)Noise.Burst0+n%4):(Noise)((int)Noise.Small0+n%4);
             var sound=Flight.action.sound;
             bool strong=a.belt||role==Job.Marksman;
             int variation=n*47;
-            sound.Cue(shot,null,position,strong?.78f:a.lob?.69f:.544f,strong?705:a.lob?360:420,variation,true);
-            if(now>lastCue){
+            // A close perspective replaces its world report. The short action
+            // and feed are in that same clip, even on the replicated shot path.
+            bool section=a.belt||a.lob;
+            bool personal=ReferenceEquals(this,FieldControl.local)&&FieldView.Active;
+            if(personal){
+                if(role==Job.Automatic)shot=(Noise)((int)Noise.Kestrel0+n%4);
+                else if(role==Job.Marksman)shot=(Noise)((int)Noise.HeronNear0+(n&1));
+                else if(section)shot=(Noise)(role==Job.Gunner?(int)Noise.Peregrine0+n%4:
+                    role==Job.Cannon?(int)Noise.CondorNear0+side:(int)Noise.CloveNear0+(n&1));
+                float level=role==Job.Automatic?.66f:role==Job.Marksman?.76f:role==Job.Cannon?.78f:
+                    role==Job.Gunner?.72f:role==Job.Grenadier?.70f:.69f;
+                sound.Cue(shot,null,position,level,420,variation,true,true);
+            }
+            else sound.Cue(shot,null,position,strong?.78f:a.lob?.69f:.544f,strong?705:a.lob?360:420,variation,true);
+            if(!personal&&!section&&now>lastCue){
                 lastCue=now+.41f;
                 sound.Cue(a.light?Noise.KiteBolt:Noise.KestrelBolt,rig.SightRoot,position,.147f,18,variation);
             }
-            if(caseAt<0)caseAt=now+.273f+Abs(Sin(n))*.145f;
+            // The revolver keeps the spent shell in the cylinder until the reload.
+            if(!a.lob&&caseAt<0)caseAt=now+(role==Job.Marksman?.66f:.273f)+Abs(Sin(n))*.145f;
         }
         internal bool Discharge(Unit target,float now,float scatter){
             if(!body||!body.IsServer||body.disabled||!target||target.disabled||
@@ -127,17 +144,24 @@ namespace AH16N.Airborne {
             float drift=.271f+.729f*Abs(Sin(8.9371f*stores.shots-seed*4.271f));
             V travel=dir*a.velocity+rig.kit.weapon.rotation*dispersion*(a.spread*scatter*drift*team.spreadFactor);
             if(!SafeLine(at,travel.normalized,target,dist,a))return false;
+            return EmitRound(a,bank,target,now,at,travel);
+        }
+        bool EmitRound(Arm a,Arsenal bank,Unit target,float now,V at,V travel){
             if(!simulation)simulation=BulletSim.Create(body,a.template,null);
             if(!simulation||!stores.Use(now))return false;
             bool trace=stores.shots%a.every==1%a.every;
-            Unit near=a.fuse&&AirWatch.Airborne(target)?target:null;
+            Unit near=a.fuse&&target&&AirWatch.Airborne(target)?target:null;
             bank.emitter.SetPositionAndRotation(at,Q.LookRotation(travel));
             simulation.AddBullet(bank.emitter,travel,0,a.timeOut,trace,a.light?.055f:a.lob?.098f:a.fuse?.127f:.082f,a.color,0,near);
+            if(ReferenceEquals(this,FieldControl.local))FieldControl.SeeRound(simulation,at);
             bank.fired++;bank.light.Start(this,a);
             if(AirNetwork.Host)AirNetwork.Gunshot(this,at,travel,trace);
             lastBurst=at;reportAt=now;
-            gripFire=now+a.gap-.0011f;
-            punch=Deployed?.519f:role==Job.Marksman?1:a.light?.37f:.826f;
+            // Offset the two cycles. Both triggers still go through the same
+            // line, ammo and heat checks, including when released mid-pair.
+            float stagger=role==Job.Cannon?((stores.shots&1)==1?-.030f:.030f):0;
+            gripFire=now+a.gap+stagger-.0011f;
+            punch=Deployed?(role==Job.Cannon?1.09f:.519f):role==Job.Marksman?1:a.light?.37f:.826f;
             settle=Sin(stores.shots*4.12f+seed)*punch;
             Report(a,now,at);
             return true;

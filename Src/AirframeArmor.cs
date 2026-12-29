@@ -39,6 +39,17 @@ namespace AH16N {
                 LittleOwl.Log.LogWarning("Unknown penetration path. Retaining uniform Owl armor.");
                 return code;
             }
+            // Match just the residual velocity scale after TakeDamage.
+            var scale=AccessTools.Method(typeof(Vector3),"op_Multiply",new[]{typeof(Vector3),typeof(float)});
+            int at=-1;
+            for(int i=index+4;i<code.Count;i++){
+                if(!code[i].Calls(scale)||code[i-1].opcode!=OpCodes.Div||
+                   code[i-3].opcode!=OpCodes.Sub||code[i-4].opcode!=OpCodes.Mul)continue;
+                if(at>=0){at=-1;break;}
+                at=i;
+            }
+            if(at>0)code.Insert(at,new CodeInstruction(OpCodes.Call,AccessTools.Method(typeof(GauStructures),nameof(GauStructures.Remaining))));
+            else LittleOwl.Log.LogWarning("Unknown penetration scale. Window shot protection unavailable.");
             var velocity=new CodeInstruction(OpCodes.Ldarg_1);
             velocity.labels.AddRange(code[index].labels);
             code[index]=velocity;

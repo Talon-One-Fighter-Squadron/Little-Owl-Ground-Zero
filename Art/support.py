@@ -161,14 +161,18 @@ def column(g):
 def hardware():
     return dict(Carriage=carriage,PostSlide=column,Rest=lambda g:saddle(g),Pole=pole,Foot=extension,Yoke=lambda g:saddle(g,True),Bogey=truck,LinkArm=outrigger,Wheel=wheel,Tow=shaft,Grip=handle_end,Trail=brace)
 
-def part(g,f,t,r=None):
+def part(g,f,t,r=None,scale_x=1):
     """Weld a complete travel pose into one render submission."""
     m=Shape(g.lod);f(m)
     if r is None:r=np.eye(3)
     indices=[]
     for v in m.v:
         d=struct.unpack('<8f',v)
-        key=struct.pack('<8f',*(r@d[:3]+t),*(r@d[3:6]),*d[6:])
+        p,n=d[:3],d[3:6]
+        if scale_x!=1:
+            p=(p[0]*scale_x,p[1],p[2])
+            n=unit((n[0]/scale_x,n[1],n[2]))
+        key=struct.pack('<8f',*(r@p+t),*(r@n),*d[6:])
         indices.append(len(g.v));g.v.append(key)
     g.f.extend(indices[i] for i in m.f)
 
@@ -185,7 +189,8 @@ def folded_cart(g):
     for s in (-1,1):
         mat=turn(0,90*(1-s),0)
         base=offset+(s*.054,0,0)
-        part(g,outrigger,base,mat@turn(0,0,90))
+        # Match the telescoping members on GunStand.Wagon at zero spread.
+        part(g,outrigger,base,mat,scale_x=(.086-.054)/.244)
         part(g,wheel,offset+(s*.086,0,0),mat)
         tow=np.array((s*.031,-.057,.046))
         part(g,shaft,tow,turn(90,0,0))

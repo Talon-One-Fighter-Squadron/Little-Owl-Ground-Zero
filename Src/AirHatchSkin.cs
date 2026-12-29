@@ -10,9 +10,11 @@ namespace AH16N.Airborne {
     // into the same material. The cut is made once on first use. The original
     // asset, native LOD list, material, parts, physics and colliders stay intact.
     // Only a boarding vehicle temporarily uses the split draw mesh.
-    internal sealed class HatchSkin {
+    internal sealed partial class HatchSkin {
         static readonly Dictionary<Mesh,HatchSkin> shared=new Dictionary<Mesh,HatchSkin>(10);
         internal Mesh body,leaf,second;
+        internal V leafCenter,secondCenter;
+        internal float lining,recess;
         internal readonly Mesh source;
         readonly MotorLayout bay;
         internal bool ready,failed;
@@ -82,13 +84,14 @@ namespace AH16N.Airborne {
             for(int j=start;j<start+length;j+=3)cut.Add(indices[j],indices[j+1],indices[j+2]);
             if(bay.SpareDoor)cut.Recess();
             if(cut.leaf.Count<3||cut.shell.Count<length/2||bay.split&&cut.second.Count<3){Fail("Door did not fit.");return;}
-            body=cut.Build(cut.shell,true);
-            leaf=cut.Build(cut.leaf,false);
-            if(bay.split)second=cut.Build(cut.second,false);
+            cut.Dress();
+            body=cut.Build(cut.shell,true,out _);
+            leaf=cut.Build(cut.leaf,false,out leafCenter);
+            if(bay.split)second=cut.Build(cut.second,false,out secondCenter);
             data=null;indices=null;
             ready=true;
         }
-        sealed class Opening {
+        sealed partial class Opening {
             internal readonly List<int> shell,leaf=new List<int>(128),second=new List<int>(128);
             readonly HatchSkin h;
             readonly MotorLayout b;
@@ -110,12 +113,16 @@ namespace AH16N.Airborne {
                     basis[k]=b.Section(new V(values[i],values[i+1],values[i+2]));
                 }
             }
-            int Cut(int x,int y,float t){
-                if(t<.000005f)return x;
-                if(t>.999995f)return y;
+            int Reserve(){
                 if(count>=basis.Length)throw new InvalidOperationException("Excessive door complexity.");
                 int n=count++;
                 if(count*stride>values.Length)Array.Resize(ref values,values.Length+stride*512);
+                return n;
+            }
+            int Cut(int x,int y,float t){
+                if(t<.000005f)return x;
+                if(t>.999995f)return y;
+                int n=Reserve();
                 basis[n]=V.LerpUnclamped(basis[x],basis[y],t);
                 int dst=n*stride,l=x*stride,r=y*stride;
                 for(int i=0;i<stride;i++)values[dst+i]=Mathf.LerpUnclamped(values[l+i],values[r+i],t);
@@ -211,8 +218,8 @@ namespace AH16N.Airborne {
                 }
                 shell.Clear();shell.AddRange(keep);
             }
-            internal Mesh Build(List<int> ids,bool primary){
-                int n=count;
+            internal Mesh Build(List<int> ids,bool primary,out V center){
+                int n=count;center=V.zero;
                 float[] raw=values;
                 if(!primary){
                     var table=new int[count];n=0;
@@ -222,6 +229,18 @@ namespace AH16N.Airborne {
                         if(table[v]==0){Array.Copy(values,v*stride,raw,n*stride,stride);table[v]=++n;}
                         ids[i]=table[v]-1;
                     }
+                    // A cab or back door can be four metres away from
+                    // the hull's pivot. Keep the moving renderer and its
+                    // culling bounds centred on the visible leaf itself.
+                    V lo=V.positiveInfinity,hi=V.negativeInfinity;
+                    for(int k=0;k<n*stride;k+=stride){
+                        V point=new V(raw[k],raw[k+1],raw[k+2]);
+                        lo=V.Min(lo,point);hi=V.Max(hi,point);
+                    }
+                    center=(lo+hi)*.5f;
+                    for(int k=0;k<n*stride;k+=stride){
+                        raw[k]-=center.x;raw[k+1]-=center.y;raw[k+2]-=center.z;
+                    }
                 }
                 var part=new Mesh{name=primary?"Owl passenger opening":"Owl hinged door",hideFlags=HideFlags.HideAndDontSave};
                 try{
@@ -229,6 +248,7 @@ namespace AH16N.Airborne {
                     part.SetVertexBufferData(raw,0,0,n*stride,0,MeshUpdateFlags.DontRecalculateBounds);
                     part.SetIndices(ids,MeshTopology.Triangles,0,true);
                     if(primary)part.bounds=h.source.bounds;
+                    else part.RecalculateBounds();
                     part.UploadMeshData(true);
                     return part;
                 }catch{Obj.Destroy(part);throw;}

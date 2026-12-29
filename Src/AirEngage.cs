@@ -20,14 +20,14 @@ namespace AH16N.Airborne {
             // stand or feeding it cannot also cover a separate lane.
             var first=pair?.gun;
             var at=first!=null&&sectionAT?.team==this&&HasSupport(now)?sectionAT:null;
-            if(at!=null){
+            if(at!=null&&!FieldMedical.Busy(at)){
                 at.Presence(now);at.Choose(now);
                 if(at.role==Job.Scout)at.ScanPost(now);
                 working=at.focus!=null||at.selectedTube!=null;
             }
             for(int i=-1;i<members.Length;i++){
                 var s=i<0?first:members[(i+decisions)&3];
-                if(s==null||s==at||i>=0&&s==first||s.state!=State.Field||!s.body||s.on||s.vaulting)continue;
+                if(s==null||s==at||i>=0&&s==first||s.state!=State.Field||!s.body||s.on||s.vaulting||FieldMedical.Busy(s))continue;
                 s.Presence(now);
                 s.Choose(now);
                 if(s.role==Job.Scout)s.ScanPost(now);
@@ -92,10 +92,13 @@ namespace AH16N.Airborne {
             if(a.belt&&!live&&(r>219||u.flying))return false;
             float scale=1;
             if(u.flying){
-                if(a.light||c.speed.sqrMagnitude>(a.fuse?104*104:69*69))return false;
+                // A nearby helicopter is a rifle contact. Leave fast passes
+                // and distant aircraft to the dedicated air-defence crews.
+                if(a.light&&(!u.helicopter||r>215f||c.speed.sqrMagnitude>49f*49f))return false;
+                if(c.speed.sqrMagnitude>(a.fuse?104*104:69*69))return false;
                 if(v.y>r*(a.belt?.818f:.879f)||v.y<r*-.49f)return false;
                 if(a.belt&&!live)return false;
-                scale=a.fuse?1.85f:role==Job.Marksman?.59f:1.28f;
+                scale=a.fuse?1.85f:a.light?.46f:role==Job.Marksman?.59f:1.28f;
             }else if(a.fuse)scale=.48f;
             else if(a.light)scale=u.tier<2?.88f:.46f;
             if(live&&a.belt&&crew.Busy&&!crew.Walk&&V.Dot(crew.heading*V.forward,Flat(v).normalized)<.932f)return false;
@@ -120,6 +123,7 @@ namespace AH16N.Airborne {
             return score>0;
         }
         internal void Choose(float now){
+            if(directControlled||rangeSafe)return;
             assignedContact=PickMark();
             if(laneUntil>0)CheckLane(now);
             if(!team.guardPost)ShelterPlan(now);
@@ -224,15 +228,20 @@ namespace AH16N.Airborne {
                 PositionMount(pick,now);
         }
         internal void FieldStep(float now,float dt){
-            if(team.guardPost&&!stationKeeping){meeting=boots;advancing=regaining=false;}
-            if(launcher!=TubeRole.None&&TubeStep(now,dt)){LeavePost();return;}
+            if(team.guardPost&&!stationKeeping)GuardPosition(now);
+            if(injury==null&&launcher!=TubeRole.None&&TubeStep(now,dt)){LeavePost();return;}
             V next=Flat(meeting-boots);
             watch=Max(0,watch-dt);
             fear=Max(0,fear-dt*.235f);
-            bool engaged=Follows;
-            bool moving=next.sqrMagnitude>.018f;
-            float desire=Min(advancing?marchSpeed:2.4f,next.magnitude*1.83f);
-            if(engaged&&!Shifting(now)&&time>1.59f&&next.sqrMagnitude<5.4f)desire=Min(desire,.97f);
+            bool engaged=injury==null&&Follows;
+            // The goal vector is unchanged through Advance. Reuse the same
+            // length for braking and the normalized direction of travel.
+            float distanceSq=next.sqrMagnitude,distanceToGoal=next.magnitude;
+            bool moving=distanceSq>.018f;
+            bool lineUp=(ride||van!=null)&&now<checkQueue&&distanceSq<.42f;
+            bool rampStep=lineUp&&ride&&ride.cabin!=null&&ride.cabin.HeloRamp;
+            float desire=Min(advancing?marchSpeed:2.4f,distanceToGoal*(rampStep?2.52f:1.83f));
+            if(engaged&&!Shifting(now)&&time>1.59f&&distanceSq<5.4f)desire=Min(desire,.97f);
             if(Sheltered)desire=Min(desire,shelter==Shelter.Enter?2.87f:shelter==Shelter.Lean?1.37f:2.14f);
             bool screening=false;
             if(beachBrace>0){
@@ -257,10 +266,10 @@ namespace AH16N.Airborne {
                now-track.updated<.418f&&!focus.flying&&now-blink>.15f){
                 V view=Flat(track.last-boots);
                 float forward=V.Dot(view,next);
-                bool aligned=forward>0&&forward*forward>.36f*view.sqrMagnitude*next.sqrMagnitude;
+                bool aligned=forward>0&&forward*forward>.36f*view.sqrMagnitude*distanceSq;
                 // Resolve nearby formation adjustments with a planted side
                 // step, instead of spinning away and snapping back to aim.
-                if(view.sqrMagnitude>1f&&(aligned||next.sqrMagnitude<5.8f&&V.Dot(direction,view)>0)){
+                if(view.sqrMagnitude>1f&&(aligned||distanceSq<5.8f&&V.Dot(direction,view)>0)){
                     var a=Armament;
                     screening=true;
                     facing=Q.RotateTowards(facing,Q.LookRotation(view),dt*127f);
@@ -268,10 +277,11 @@ namespace AH16N.Airborne {
                     desire=Min(desire,aligned?(a.light?1.94f:a.lob?.86f:1.31f):1.01f);
                 }
             }
-            bool lineUp=(ride||van!=null)&&now<checkQueue&&next.sqrMagnitude<.42f;
             if(lineUp){
                 facing=Q.RotateTowards(facing,Q.LookRotation(prefer),dt*179);
-                desire=Min(desire,.61f);
+                // Carry the last walking step onto the open ramp. Still
+                // slow to a stop at the queue mark if the aisle is busy.
+                desire=Min(desire,rampStep?.95f:.61f);
             }
             // At map-scale float precision the last centimetres can keep
             // requesting sub-pixel steps forever on high refresh displays.
@@ -283,8 +293,8 @@ namespace AH16N.Airborne {
             // Feet can already have cleared a short landing mark during
             // the last plant. Never circle back into the exit queue.
             bool past=freeStop&&time<1.45f&&!movedClear&&seekUntil<now&&
-                next.sqrMagnitude<1.18f*1.18f&&V.Dot(direction,next)<-.03f;
-            bool braking=freeStop&&(past||next.sqrMagnitude<.0144f);
+                distanceSq<1.18f*1.18f&&V.Dot(direction,next)<-.03f;
+            bool braking=freeStop&&(past||distanceSq<.0144f);
             if(braking){desire=0;moving=false;}
             bool edgeStep=CrossStep;
             if(edgeStep)CrossAtEdge(next,now,dt,ref desire);
@@ -300,14 +310,18 @@ namespace AH16N.Airborne {
                 if(prone>.04f||knee>.83f)desire=0;
                 else desire=Min(desire,Lerp(1.69f,.169f,knee));
             }
-            Advance(desire>0?next.normalized:V.zero,desire,dt,lineUp||edgeStep||separate||screening);
+            if(injury!=null)desire=Min(desire,1.7f);
+            Advance(desire>0&&distanceToGoal>V.kEpsilon?next/distanceToGoal:V.zero,desire,dt,lineUp||edgeStep||separate||screening);
             if(vaulting)return;
             if(braking&&!stationKeeping&&!edgeStep&&collect==null)meeting=boots;
             bool look=watch>0&&bearing.sqrMagnitude>.4f;
-            V towards=engaged?Flat(track.last-boots).normalized:look?bearing:direction;
-            float angle=look||engaged?V.SignedAngle(direction,towards,V.up):0;
-            if(!edgeStep&&!ride&&van==null&&(engaged||!IsLow)&&(!moving&&pace<.7f||separate&&pace<.18f)&&towards.sqrMagnitude>.91f&&Abs(angle)>3)
-                facing=Q.RotateTowards(facing,Q.LookRotation(towards),dt*(engaged?161:73));
+            float angle=0;
+            if(look||engaged){
+                V towards=engaged?Flat(track.last-boots).normalized:bearing;
+                angle=V.SignedAngle(direction,towards,V.up);
+                if(!edgeStep&&!ride&&van==null&&(engaged||!IsLow)&&(!moving&&pace<.7f||separate&&pace<.18f)&&towards.sqrMagnitude>.91f&&Abs(angle)>3)
+                    facing=Q.RotateTowards(facing,Q.LookRotation(towards),dt*(engaged?161:73));
+            }
             if(engaged)Aim(now,dt);
             float flinch=now>duckAt+.76f?0:shock*E(0,.149f,now-duckAt)*(1-E(.183f,.76f,now-duckAt));
             if(now>traceHold)standing=false;

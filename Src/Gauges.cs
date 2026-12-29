@@ -16,15 +16,18 @@ namespace AH16N {
         float lastFlood=-1;
         void ConnectPanel(){
             var parts=new System.Collections.Generic.List<FacePrint>(18);
-            foreach(var tr in nodes.Values){
+            var mats=new System.Collections.Generic.List<Material>(8);
+            foreach(var entry in nodes){
+                var tr=entry.Value;
                 if(!tr||!tr.TryGetComponent<MeshRenderer>(out var target))continue;
-                var mats=target.sharedMaterials;
-                for(int i=0;i<mats.Length;i++){
+                target.GetSharedMaterials(mats);
+                bool pointer=entry.Key.StartsWith("LB_Pointer",StringComparison.Ordinal);
+                for(int i=0;i<mats.Count;i++){
                     if(!mats[i])continue;
                     string name=mats[i].name;
                     if(!panelGlass&&name.StartsWith("AH16N_Acrylic",StringComparison.Ordinal))panelGlass=mats[i];
                     if(!panelMetal&&name.StartsWith("AH16N_Steel",StringComparison.Ordinal))panelMetal=mats[i];
-                    bool needle=tr.name.StartsWith("LB_Pointer",StringComparison.Ordinal)&&name.StartsWith("AH16N_DialHand",StringComparison.Ordinal);
+                    bool needle=pointer&&name.StartsWith("AH16N_DialHand",StringComparison.Ordinal);
                     bool dial=name.StartsWith("AH16N_DialPrint",StringComparison.Ordinal)||needle;
                     if(dial||name.StartsWith("AH16N_DeckInk",StringComparison.Ordinal))
                         parts.Add(new FacePrint{renderer=target,index=i});

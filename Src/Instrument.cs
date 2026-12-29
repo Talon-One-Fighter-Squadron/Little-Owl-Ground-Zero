@@ -23,7 +23,11 @@ namespace AH16N {
                 start+=n;count-=n;
             }
         }
-        readonly MeshRenderer screen;
+        MeshRenderer screen;
+        internal void Attach(MeshRenderer target){
+            if(screen)screen.SetPropertyBlock(null);
+            screen=target;BindSurface();
+        }
         readonly Texture2D tex;
         readonly Color32[] pixels;
         readonly MaterialPropertyBlock props=new MaterialPropertyBlock();

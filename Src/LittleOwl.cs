@@ -7,7 +7,7 @@ using UnityEngine;
 using NuclearOption.PhysicalHUD;
 
 namespace AH16N {
-    [BepInPlugin(Id,"AH-16N Little Owl • Flight deck","1.1.0.11")]
+    [BepInPlugin(Id,"AH-16N Little Owl • Flight deck","1.2.0.18")]
     [BepInDependency("com.nikkorap.blueprinter",BepInDependency.DependencyFlags.SoftDependency)]
     public sealed partial class LittleOwl:BaseUnityPlugin {
         const string Id="local.littleowl.flightdeck";
@@ -34,6 +34,9 @@ namespace AH16N {
                     new AcceptableValueRange<int>(0,70)));
             patches=new Harmony(Id);
             Airborne.AirNetwork.Install(patches);
+            Airborne.FieldView.Install(patches,Config);
+            Airborne.FieldMedical.Install(patches);
+            Airborne.FieldGunner.Install(patches);
             TerrainVoice.Install(patches);
             GauDrive.PatchReports(patches);
             gauAssist=Config.Bind("Handling","Gau19AimAssist",true,

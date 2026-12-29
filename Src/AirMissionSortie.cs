@@ -19,6 +19,9 @@ namespace AH16N.Airborne {
             hook(typeof(AIPilotLandingState),"StabilizedApproach",nameof(LeadFlare),false);
             hook(typeof(AIPilotTransportState),"ChooseTransportMode",nameof(PlaneArrival),false);
             hook(typeof(DynamicMap),"Maximize",nameof(OnFlightMap),true);
+            hook(typeof(AirbaseMapIcon),"UpdateIcon",nameof(SizeMapBase),true);
+            hook(typeof(DynamicMap),"Maximize",nameof(MapUnitPriority),true);
+            hook(typeof(DynamicMap),"Minimize",nameof(RestoreMapPriority),true);
             hook(typeof(ExtraUiInput),"Update",nameof(InfantryInput),true);
             hook(typeof(AIHeloCombatState),"AssessHQTargets",nameof(GuardPriority),false);
             hook(typeof(AIHeloCombatState),"NoTarget",nameof(GuardStation),false);
@@ -49,7 +52,7 @@ namespace AH16N.Airborne {
                 var list=station.CargoLoad?.CarriedUnits;
                 if(list==null)continue;
                 for(int j=list.Count-1;j>=0;j--){
-                    if(list[j]?.StartsWith(Manifest.Prefix,StringComparison.Ordinal)!=true)continue;
+                    if(list[j]?.StartsWith(Manifest.Prefix,StringComparison.Ordinal)!=true&&!RideKey(list[j]))continue;
                     if(!copied){plan=plan.Clone();copied=true;}
                     plan.mounts[i].CargoLoad.CarriedUnits.RemoveAt(j);
                 }

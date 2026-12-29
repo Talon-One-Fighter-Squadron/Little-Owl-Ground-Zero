@@ -48,7 +48,8 @@ namespace AH16N.Airborne {
                     flags=(team.working?1:0)|(team.heldUp?2:0)|(team.moving?4:0)|(team.formed?8:0)|
                         (team.secured?16:0)|(team.assigned?32:0)|(goal.fixedPoint?64:0)|(goal.priority?128:0)|
                     (goal.directFire?256:0)|(team.inbound!=null?512:0)|(team.truck!=null?1024:0)|
-                    (team.pair==null?0:team.pair.cart?4096:2048)|(team.dismount?8192:0)};
+                    (team.pair==null?0:team.pair.cart?4096:2048)|(team.dismount?8192:0)|
+                    (team.dismount&&team.truck?.ExitBlocked==true?16384:0)|(team.Following?32768:0)};
                 if(g.briefs.TryGetValue(team.id,out var old)&&s.Same(old))continue;
                 g.briefs[team.id]=s;
                 if(m.Space<39){m.Post(g.connection,Kind.Order);m.Begin(g.epoch);}
@@ -69,7 +70,8 @@ namespace AH16N.Airborne {
                 t.formed=(flags&8)!=0;t.secured=(flags&16)!=0;t.assigned=(flags&32)!=0;
                 t.remoteInbound=(flags&512)!=0;t.remoteRide=(flags&1024)!=0;
                 t.remoteCar=car;t.remoteSlots=slots;t.remoteGun=(flags>>11)&3;
-                t.remoteRounds=rounds;t.dismount=(flags&8192)!=0;
+                t.remoteRounds=rounds;t.dismount=(flags&8192)!=0;t.remoteExitBlocked=(flags&16384)!=0;
+                t.remoteFollowing=(flags&32768)!=0;
                 t.goal=new Goal{task=task,field=Entity<Airbase>(site),target=Entity<Unit>(target),
                     marker=new GlobalPosition(at),fixedPoint=(flags&64)!=0,priority=(flags&128)!=0,directFire=(flags&256)!=0};
                 if(t.assigned)t.landing=t.goal;

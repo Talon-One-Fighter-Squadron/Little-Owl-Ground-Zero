@@ -33,14 +33,30 @@ namespace AH16N.Airborne {
             foreach(var p in members)if(p!=null&&p.state!=State.Gone)n++;
             return n;
         }
+        // A direct driver and their gun partner cannot be sent down an
+        // automatic boarding lane. Leave them together in the B element.
+        internal int Offered(int free){
+            int live=0,protectedSeats=0;
+            foreach(var p in members){
+                if(p==null||p.state==State.Gone)continue;
+                live++;
+                if(PassengerSeats.Protected(p))protectedSeats++;
+            }
+            if(protectedSeats==0)return free;
+            return CanSeparate?Min(free,live-protectedSeats):0;
+        }
         internal int Booking(int free){
+            free=Offered(free);
             if(free<=0)return 0;
             int n=LiveSeats();
             if(n<=free)return n;
-            if(detached||leadPair!=null||remnant!=null&&remnant.LiveSeats()!=0)return 0;
-            int crew=0;
-            foreach(var p in members)if(p!=null&&p.state!=State.Gone&&p.crew!=null)crew++;
-            return crew>free?Min(free,n-crew):free;
+            if(!CanSeparate)return 0;
+            int crew=0,others=0;
+            foreach(var p in members){
+                if(p==null||p.state==State.Gone||PassengerSeats.Protected(p))continue;
+                if(p.crew!=null)crew++;else others++;
+            }
+            return crew>free?Min(free,others):free;
         }
         internal int BoardingMask(int take,out int crew){
             int bits=0,n=0;crew=0;
@@ -48,6 +64,7 @@ namespace AH16N.Airborne {
             foreach(var p in members)if(p!=null&&p.state!=State.Gone&&p.crew!=null)crew++;
             for(int pass=0;pass<2&&n<take;pass++)for(int i=0;i<4&&n<take;i++){
                 var p=members[i];if(p==null||p.state==State.Gone||(bits&(1<<i))!=0)continue;
+                if(PassengerSeats.Protected(p))continue;
                 if(pass==0?p.crew==null||crew>take:p.crew!=null)continue;
                 bits|=1<<i;n++;
             }
@@ -61,12 +78,14 @@ namespace AH16N.Airborne {
             if(bits==0)return false;
             var f=Flight.action;
             if(remnant==null){remnant=new Team(f.groups.Count,this);f.groups.Add(remnant);}
+            bool manual=false;
             for(int i=0;i<4;i++){
                 var p=members[i];
                 if((bits&(1<<i))!=0||p==null||p.state==State.Gone)continue;
+                manual|=p.directControlled;
                 remnant.members[i]=p;members[i]=null;p.team=remnant;
             }
-            if(pair!=null&&crew>take){
+            if(pair!=null&&(crew>take||pair.gun?.team==remnant||pair.hand?.team==remnant)){
                 remnant.pair=pair;pair.owner=remnant;pair=null;
             }
             remnant.sectionAT=sectionAT;
@@ -75,15 +94,22 @@ namespace AH16N.Airborne {
             guide=remnant.guide=null;
             remnant.origin=origin;
             remnant.formed=true;
-            remnant.BeginOrder(Instruction.Hold,null,default);
+            remnant.BeginOrder(Instruction.Hold,null,new Goal{footOrder=manual});
             detached=true;f.splitPairs.Add(this);linkAfter=Time.time+4.3f;
             return true;
         }
         internal void RegroupCab(float now){
             if(!detached||now<linkAfter||remnant==null)return;
             linkAfter=now+.82f;
+            // Extra voluntary riders go back into their own element first.
+            // Both sides must tick even if the first is still travelling.
+            bool waiting=RidersAway(now);
+            if(remnant.RidersAway(now)||waiting)return;
+            if(Reunite(remnant,now))detached=false;
+        }
+        bool Reunite(Team remnant,float now){
             if(inbound!=null||remnant.inbound!=null||truck!=null||remnant.truck!=null||
-                goal.priority||remnant.goal.priority||working||remnant.working)return;
+                goal.priority||remnant.goal.priority||working||remnant.working)return false;
             // A Move order remains active after arrival so the map can show
             // "In position". Only combine those orders if both pieces have
             // actually settled at the same marker. Stay separate en route,
@@ -94,25 +120,25 @@ namespace AH16N.Airborne {
                 !goal.target&&!remnant.goal.target&&arrivedAt>0&&remnant.arrivedAt>0&&
                 now-Max(arrivedAt,remnant.arrivedAt)>.95f&&
                 (goal.marker-remnant.goal.marker).sqrMagnitude<.25f;
-            if(!rendezvous&&(order!=Instruction.Hold||remnant.order!=Instruction.Hold))return;
+            if(!rendezvous&&(order!=Instruction.Hold||remnant.order!=Instruction.Hold))return false;
             // Measure the two elements, not whichever soldier happens to have
             // the lowest roster index. Their normal spacing can put the two
             // outside files well beyond 10m even when the groups have met.
             V a=default,b=default;int na=0,nb=0;
             for(int i=0;i<4;i++){
                 var p=members[i]??remnant.members[i];if(p==null||p.state==State.Gone)continue;
-                if(!Valid(p)||p.collect!=null||p.vaulting||p.van!=null||p.ride)return;
+                if(!Valid(p)||p.collect!=null||p.vaulting||p.van!=null||p.ride)return false;
                 if(p.team==this){a+=p.point;na++;}else{b+=p.point;nb++;}
             }
             if(na!=0&&nb!=0){
                 a/=na;b/=nb;
                 // Two elements can halt on opposite edges of one move
                 // marker. Also require every survivor to be near its centre.
-                if((a-b).sqrMagnitude>13f*13f)return;
+                if((a-b).sqrMagnitude>13f*13f)return false;
                 var midpoint=(a+b)*.5f;
                 for(int i=0;i<4;i++){
                     var p=members[i]??remnant.members[i];
-                    if(p!=null&&p.state!=State.Gone&&(p.point-midpoint).sqrMagnitude>10f*10f)return;
+                    if(p!=null&&p.state!=State.Gone&&(p.point-midpoint).sqrMagnitude>10f*10f)return false;
                 }
             }
             for(int i=0;i<4;i++){
@@ -122,11 +148,12 @@ namespace AH16N.Airborne {
             if(remnant.pair!=null){
                 pair=remnant.pair;pair.owner=this;remnant.pair=null;
             }
-            detached=false;guide=remnant.guide=null;
+            guide=remnant.guide=null;
             if(rendezvous){
                 remnant.BeginOrder(Instruction.Hold,null,default);
                 chooseRoute=nextPlan=0;
             }else BeginOrder(Instruction.Hold,null,default);
+            return true;
         }
     }
     internal sealed partial class Truck {
@@ -229,7 +256,7 @@ namespace AH16N.Airborne {
             return rise>.53f&&rise<1.36f;
         }
         internal bool StartTransit(Team g){
-            int free=layout.count-Reserved(out int used);
+            int free=layout.count-Reserved(out int used)-PassengerSeats.Held(mount);
             if(free<=0||g.Booking(free)==0)return false;
             if(door!=null&&door.Failed||layout.Inside&&!DockSpace())return false;
             if(Rail)for(int i=0;i<layout.count;i++)if(!TailSpace(i,out _))return false;
@@ -313,7 +340,7 @@ namespace AH16N.Airborne {
                 foreach(var man in group.members){
                     if(man==null||man.van!=this)continue;
                     if(man.state==State.Mount||man.state==State.Alight&&
-                        (man.time<1.12f||Depth(man)>depth-1.28f))return false;
+                        (man.time<.94f||Depth(man)>depth-1.28f))return false;
                 }
             }
             return true;
@@ -322,7 +349,8 @@ namespace AH16N.Airborne {
             if(door==null||door.Failed)return;
             // With the transport sealed the people still ride with its body.
             // Skip ground queries, panel movement and gate arbitration in transit.
-            if(door.Closed){
+            bool pickup=stopped&&PassengerSeats.Held(mount)>0;
+            if(door.Closed&&!pickup){
                 bool work=false;
                 foreach(var group in row)if(group!=null&&(group.dismount||!group.OnRoad)){work=true;break;}
                 if(!work){queue=null;return;}
@@ -353,10 +381,12 @@ namespace AH16N.Airborne {
                     }
                 }
             }
-            bool enabled=stopped&&clearPath;
-            var next=!enabled?null:off!=null?(AisleClear(off)?off:null):leaving?null:nearest;
+            var first=FirstExit();
+            bool enabled=stopped&&clearPath,waiting=PassengerBlocked;
+            if(first!=null)off=first.state==State.Road&&now>=first.roadRelease?first:null;
+            var next=!enabled||waiting?null:off!=null?(AisleClear(off)?off:null):leaving||first!=null?null:nearest;
             if(next!=queue){queue=next;queueUntil=now+5;}
-            door.Tick(usingGate||enabled&&(off!=null||nearest!=null&&Flat(nearest.point-toe).sqrMagnitude<9.1f*9.1f),height,dt);
+            door.Tick(usingGate||waiting||enabled&&(pickup||first!=null||off!=null||nearest!=null&&Flat(nearest.point-toe).sqrMagnitude<9.1f*9.1f),height,dt);
         }
         // A wheel can be on the verge with the toe of the ramp at a
         // curb. Look for a clear step within the width of the doorway.

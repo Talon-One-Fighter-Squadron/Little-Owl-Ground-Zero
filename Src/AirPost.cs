@@ -116,8 +116,8 @@ namespace AH16N.Airborne {
                 if(!TerrainFit.Stand(n,out var foot)||!WalkToPost(p,foot))continue;
                 V axis=team.guardPost?forward:Flat(m.last.ToLocalPosition()-foot).normalized;
                 Q yaw=Q.LookRotation(axis);
-                V spot=foot+yaw*new V(.103f,0,.488f);
-                V other=spot+yaw*new V(.594f,0,-.041f);
+                V spot=foot-yaw*Crew.GunStation;
+                V other=spot+yaw*Crew.HelperStation;
                 if(!TerrainFit.Stand(other,out other)||!TerrainFit.Free(other,this,crew.hand,1.57f)||
                     !TerrainFit.Free(foot,this,crew.hand,2.06f,true)||!WalkToPost(crew.hand.point,other))continue;
                 // Reject a pair of crossing approaches before calling either

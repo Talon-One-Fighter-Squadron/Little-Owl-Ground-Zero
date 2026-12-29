@@ -16,7 +16,7 @@ namespace AH16N.Airborne {
         }
         internal float heardAir=-1f,heardPressure=-1f;
         internal readonly int tier;
-        internal readonly bool armed,equipment,ordnance;
+        internal readonly bool armed,equipment,ordnance,helicopter;
         internal FactionHQ checkedSide;
         internal float protectedAt=-1;
         internal bool risk;
@@ -53,6 +53,10 @@ namespace AH16N.Airborne {
         internal Candidate(Unit u){
             unit=u;
             tier=RoundToInt(u.definition.armorTier);
+            if(u is Aircraft){
+                var key=u.definition.jsonKey;
+                helicopter=key=="UtilityHelo1"||key=="AttackHelo1"||key==LittleOwl.Key;
+            }
             equipment=u is Building;
             ordnance=u.definition.jsonKey=="Truck2-M"||u.definition.jsonKey=="HLT-M";
             if(u is Building structure)mount=Weapon(structure);
@@ -61,7 +65,7 @@ namespace AH16N.Airborne {
             lift=equipment?Clamp(u.definition.height*.45f,.55f,3.3f):Clamp(u.definition.height*.128f,.105f,.62f);
         }
         internal V Point(){
-            if(dismount!=null)return dismount.boots.ToLocalPosition()+V.up*dismount.ContactHeight;
+            if(dismount!=null)return dismount.boots.ToLocalPosition()+dismount.ContactOffset;
             if(mount&&mount.position.y>unit.transform.position.y+lift)return mount.position;
             if(unit is Aircraft&&unit.rb)return unit.rb.worldCenterOfMass;
             return unit.transform.position+unit.transform.up*lift;
@@ -92,6 +96,7 @@ namespace AH16N.Airborne {
         const float side=384;
         readonly Dictionary<Unit,Candidate> known=new Dictionary<Unit,Candidate>(256);
         readonly List<Candidate> sky=new List<Candidate>(24);
+        internal IReadOnlyList<Candidate> AirborneUnits=>sky;
         readonly List<Unit> stale=new List<Unit>();
         readonly Candidate[] map=new Candidate[2048];
         static int Code(int x,int z)=>unchecked((x*73856093^z*19349663)&2047);
@@ -133,7 +138,7 @@ namespace AH16N.Airborne {
             if(!known.TryGetValue(body,out var e)||e.dismount!=p)known[body]=e=new Candidate(body,p);
             if(e.version==version)return;
             e.version=version;e.side=p.team.faction;
-            e.location=p.boots+V.up*p.ContactHeight;
+            e.location=p.boots+p.ContactOffset;
             e.movement=p.travelDir*p.pace;
             e.x=FloorToInt(e.location.x/side);e.z=FloorToInt(e.location.z/side);
             int k=Code(e.x,e.z);
@@ -262,6 +267,7 @@ namespace AH16N.Airborne {
         readonly Candidate[] sample=new Candidate[12];
         readonly float[] scores=new float[12];
         int found,cycle,infCount;
+        int frontScan,rearScan;
         Candidate rifleCheck;
         Person rifleEye;
         internal bool hasSky,hasAt;
@@ -316,7 +322,7 @@ namespace AH16N.Airborne {
             count=0;chief=null;hasAt=hasSky=false;
             V sum=V.zero;GlobalPosition root=default;
             foreach(var s in members){
-                if(s==null||s.state!=State.Field||!s.body||s.body.disabled||s.on)continue;
+                if(s==null||s.state!=State.Field||!s.body||s.body.disabled||s.on||FieldMedical.Busy(s))continue;
                 if(s.remainingTubes>0){
                     hasSky|=s.launcher==TubeRole.Stinger;
                     hasAt|=s.launcher==TubeRole.Javelin;
@@ -343,13 +349,35 @@ namespace AH16N.Airborne {
             // observer and the outer contacts in crowded scenes.
             // Leave the two priority slots, including the current attacker,
             // alone. Never add a fifth line test or look through an obstruction.
-            int rotary=found>2?(cycle*2)%(found-2)+2:0;
-            bool replace=found>3&&rifleCheck!=null&&sample[0]!=rifleCheck&&sample[1]!=rifleCheck&&
-                sample[rotary]!=rifleCheck&&(cycle&1)==0;
+            // Rotation start
+            // Advance by the slots actually used. A rifle diversion every
+            // other tick must not permanently hide a fixed contact rank.
+            int first=2,second=2;
+            bool replace=false;
+            if(found>2){
+                int n=found-2;
+                int a=frontScan%n,b=(a+1)%n;
+                replace=n>1&&rifleCheck!=null&&sample[0]!=rifleCheck&&sample[1]!=rifleCheck&&
+                    sample[a+2]!=rifleCheck&&(cycle&1)==0;
+                // The existing peripheral check admits slot 2 on phase 5
+                // and slot 3 on phase 4. Rotate those opportunities too.
+                int phase=cycle%6;
+                if(phase==5||phase==4&&!replace){
+                    int rear=rearScan%n;
+                    int other=rear==a?b:a;
+                    frontScan=other+1;rearScan=rear+1;
+                    first+=phase==5?rear:other;
+                    second+=phase==5?other:rear;
+                }else{
+                    frontScan=(replace?a:b)+1;
+                    first+=a;second+=b;
+                }
+            }
             for(int k=0;k<Min(found,4);k++){
-                var c=k==3&&replace?rifleCheck:sample[k<2?k:k==2?rotary:rotary+1>=found?2:rotary+1];
+                var c=k==3&&replace?rifleCheck:sample[k<2?k:k==2?first:second];
+                // Rotation end
                 Person observer=c==rifleCheck?rifleEye:members[(cycle+k+id)&3];
-                if(observer==null||observer.state!=State.Field||!observer.body||observer.on)observer=chief;
+                if(observer==null||observer.state!=State.Field||!observer.body||observer.on||FieldMedical.Busy(observer))observer=chief;
                 V sight=observer.Eye;V v=c.location.ToLocalPosition()-sight;
                 float r=v.magnitude;
                 float fwd=V.Dot(observer.direction,v)/Max(.1f,r);
@@ -375,7 +403,16 @@ namespace AH16N.Airborne {
         }
     }
     internal sealed partial class Person {
-        internal float ContactHeight=>.99f-.38f*knee-.35f*prone;
+        // A side peek exposes the upper body before the midpoint between
+        // the boots clears the panel. Use the same single sight ray and
+        // obstruction checks with a point inside the exposed torso.
+        internal V ContactOffset {
+            get{
+                V p=V.up*(.99f-.38f*knee-.35f*prone);
+                if(shelter==Shelter.Look&&lean!=0)p+=facing*V.right*(.104f*lean);
+                return p;
+            }
+        }
         internal float heard=-5,fear,blink,dodge;
         internal int flinches;
         internal V bearing;

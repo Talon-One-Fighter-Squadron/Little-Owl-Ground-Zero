@@ -102,7 +102,7 @@ namespace AH16N.Airborne {
         }
         // Positions are local to the marker's feet. Editor and mission share
         // the same footprint. Leave a clear interval between adjacent details.
-        internal static readonly V StationMate=new V(.697f,0,.447f);
+        internal static readonly V StationMate=Crew.HelperStation-Crew.GunStation;
         internal static V Offset(int i,string layout){
             if(Helper(layout[i]))return Offset(i-1,layout)+StationMate;
             int size=layout.Length;

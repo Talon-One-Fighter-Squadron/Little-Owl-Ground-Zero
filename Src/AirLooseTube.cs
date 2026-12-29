@@ -81,7 +81,7 @@ namespace AH16N.Airborne {
                 p.body&&!p.body.disabled&&p.launcher==TubeRole.None&&p.crew==null&&p.team!=null&&
                 p.team.order!=Instruction.Recall&&p.team.order!=Instruction.Ride&&
                 !p.vaulting&&!p.stationKeeping&&p.collect==null&&!p.RaisingOrder&&!p.stores.changing&&
-                p.ClearOfLanding&&!p.Sheltered&&p.CanReachKit;
+                p.ClearOfLanding&&!p.Sheltered&&p.CanReachKit&&!FieldMedical.Busy(p);
         }
         internal static bool Reachable(Person p,GlobalPosition where,float limit,float back){
             V diff=Flat(where-p.boots);

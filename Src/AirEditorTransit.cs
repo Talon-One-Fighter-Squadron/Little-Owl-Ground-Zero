@@ -38,7 +38,7 @@ namespace AH16N.Airborne {
                ___cargoWeaponStation==null||!___cargoWeaponStation.Cargo)return true;
             foreach(var tool in ___cargoWeaponStation.Weapons){
                 if(!(tool is UnitCargo bay)||!Deck.Find(bay,out var d)||!d.live||d.plane!=___aircraft)continue;
-                if(d.inTransit>0||d.queued>0)return false;
+                if(d.inTransit>0||d.queued>0||d.PassengerBlocked)return false;
                 if(d.aboard<=0){
                     if(!NextFreight(bay)&&!Occupied(bay))___pilot.SwitchState(___pilot.AIHeloTakeoffState);
                     return false;
@@ -106,6 +106,7 @@ namespace AH16N.Airborne {
                 Truck wagon=new Truck(car);
                 if(!wagon.LoadRoster(plan,seats))yield break;
                 if(roadOrders!=null){StartRoute(wagon);yield break;}
+                if(!auto&&!car.enabled&&car.SavedUnit==null)wagon.WatchLanding();
                 if(!auto||car.GetHoldPosition())yield break;
                 Direct(wagon,unit);
             }finally{if(!kept)Destroy(this);}
@@ -209,7 +210,7 @@ namespace AH16N.Airborne {
             // signal must not toggle pause on a running deployment.
             if(queued>0||inTransit>0||stopped||order!=Instruction.Dispatch)return;
             Command();
-            if(queued>0){queued=aboard;allRequested=true;}
+            if(queued>0){queued=DispatchCount;allRequested=true;}
         }
     }
 }

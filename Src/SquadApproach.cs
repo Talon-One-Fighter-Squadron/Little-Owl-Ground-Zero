@@ -130,20 +130,28 @@ namespace AH16N {
         }
         // Enter from the outside. The near arm and lead boot take the load,
         // then the hips pivot over the bench and the far leg clears the rail.
-        internal void Climb(int i,Rider person,V ground,Q inward,float t){
+        internal void Climb(int i,Rider person,V ground,Q inward,float t,Passenger approach=null){
             float size=Rider.Size(i);
             int sign=SideOf(i);
             V start=ground+V.up*(.827f*size);
             V edge=EdgeSeat(i),seat=transform.TransformPoint(edge);
             V across=transform.right*sign;
-            float push=B((t-.154f)/.607f),turn=B((t-.363f)/.594f);
+            float push=B((t-.093f)/.707f),turn=B((t-.282f)/.686f);
             V hip=V.Lerp(start,seat,push)+across*(.121f*Sin(PI*push));
-            hip.y+=-.137f*Pulse(t,0,.191f,.216f,.411f)+.119f*Pulse(t,.234f,.54f,.607f,.94f);
+            hip.y+=-.103f*Pulse(t,0,.166f,.179f,.394f)+.103f*Pulse(t,.193f,.52f,.566f,.948f);
             // Front and rear end seats turn in opposite directions so
             // the outboard shoulder clears the end of the bench.
             Q mid=(i==0||i==3)?transform.rotation*Q.Euler(0,180,0):transform.rotation;
             Q yaw=Q.Slerp(inward,mid,Min(1,2*turn));
             yaw=Q.Slerp(yaw,transform.rotation*RimFacing(i),Max(0,2*turn-1));
+            if(approach!=null&&approach.entryScale>0){
+                float span=Clamp01(t/.29f),join=B(span);
+                hip=V.Lerp(transform.TransformPoint(approach.entryHip),hip,join);
+                yaw=Q.Slerp(transform.rotation*approach.entryHeading,yaw,join);
+                size=Lerp(approach.entryScale,size,join);
+                person.Rise(span);
+                if(span>=1)approach.entryScale=0;
+            }
             person.Place(hip,yaw,size);
             var move=RimMove(i);
             move.dismount=true;
@@ -172,14 +180,15 @@ namespace AH16N {
             }
             person.Pose(move);person.Render();
         }
-        static float SeatingDuration(int i)=>i>=6?1.53f:.235f;
+        internal const float BenchClimbSeconds=.932f;
+        static float SeatingDuration(int i)=>i>=6?1.326f:.149f;
         bool Seating(int i,Rider person){
             var p=roster[i];
             if(p.seatTime<=0)return false;
             p.seatTime=Max(0,p.seatTime-Min(Time.deltaTime,.095f));
             if(squad&&p.seatTime>SeatingDuration(i)){
                 var heading=Q.LookRotation(transform.right*-SideOf(i),V.up);
-                Climb(i,person,transform.TransformPoint(p.entry),heading,1-(p.seatTime-SeatingDuration(i))/1.05f);
+                Climb(i,person,transform.TransformPoint(p.entry),heading,1-(p.seatTime-SeatingDuration(i))/BenchClimbSeconds,p);
             }
             else if(i>=6)Cabin(person,i,p.seatTime/SeatingDuration(i));
             else{person.Sit(i,transform,Time.time);person.Render();}

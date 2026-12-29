@@ -14,7 +14,10 @@ namespace AH16N.Airborne {
                 v.NetworkHQ!=side||!v.UnitCommand&&!AirNetwork.Client||v.IsSlung()||Incoming(v)!=null)return false;
             if(AirNetwork.Client&&v.NetId!=0)foreach(var t in groups)
                 if(t.remoteCar==v.NetId&&ConsolePage.Alive(t))return false;
-            foreach(var t in trucks)if(t.mount==v)return false;
+            // The hatch spends another second folding after the last
+            // dismount. Only a team reservation owns the driver.
+            foreach(var t in trucks)if(t.mount==v)
+                foreach(var group in t.row)if(group!=null)return false;
             return true;
         }
         internal struct Dispatch {
@@ -97,6 +100,9 @@ namespace AH16N.Airborne {
                 if(car.GetHoldPosition()||Flat(to-car.GetDestination().ToLocalPosition()).sqrMagnitude>90*90)return false;
                 if(shared&&index==0)leadDrive=new GroupDrive{frame=Time.frameCount,origin=from,mark=aim,stop=to,heading=heading};
             }
+            // Stop a closing transport from applying its old destination or
+            // releasing this new player hold when its animation completes.
+            foreach(var t in trucks)if(t.mount==car)t.DriverReassigned();
             for(int i=directions.Count-1;i>=0;i--)if(directions[i].car==car)directions.RemoveAt(i);
             marked.Remove(car);
             if(plan.target&&HasTurret(car))marked[car]=plan.target;

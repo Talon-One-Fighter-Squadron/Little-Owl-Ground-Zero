@@ -11,6 +11,10 @@ Close Nuclear Option. Use a short checkout path, a .NET 8 SDK and your own insta
 Get-FileHash -Algorithm SHA256 -LiteralPath '.\Candidate\Ground_Zero_Infantry_Little_Owl.dll'
 ```
 
+The local tripod display uses the prebuilt `Baked/LinkPanel.png`. To regenerate its labels and dial after artwork changes on Windows, run `.\Art\LinkPanel.ps1` with PowerShell 7 and the standard Consolas font for the fallback labels before compiling.
+
+Use the game's own HUD lettering and the existing instrument palette for new in-game displays. Resolve the loaded font through `FieldInstruments.Font` and reuse the result. The rangefinder and phone share Brass Mono Regular HUD when available. The phone samples the native atlas once locally and uses the baked fallback if the GPU cannot supply it. Keep the flight and field fonts in the game. Do not package the game's font files.
+
 The build reads the local managed libraries and embeds the mod resources from `Baked`. No game binaries are included. The compiler uses the original assembly name and writes the finished plugin as `Ground_Zero_Infantry_Little_Owl.dll`. The BepInEx ID remains `local.littleowl.flightdeck` to retain existing settings.
 
 For local testing, pair that file with `AH-16N Little Owl_1.0.6.nobp` from the same release. See the [install steps](README.md#install). Keep a separate backup before changing a working installation. Avoid installing two copies of the plugin.
@@ -53,3 +57,7 @@ Run `python Art/build.py` only when you want to regenerate equipment, textures a
 ## Audio and testing
 
 `Art/Audio` holds seven sound reels and two voice sessions. Run `python Art/sound.py` with NumPy, SciPy and SoundFile to regenerate the infantry PCM files. The plugin embeds the supplied resources. After a change, test a deployment, an INF order, boarding, extraction and a second deployment in single-player. Check the BepInEx log for duplicate loads before reporting a bug.
+
+## First-person optics
+
+The release includes the finished sight housings, reticles and moving parts under `Baked`. Keep those files for a normal plugin build. To regenerate the sight models, `Art/field.py` and the full `Art/build.py` also need the original `Art/CG_Monstrum2x.obj` modeling input, which is excluded from the public source archive. If you have that input, run `python -B Art/field.py` in a working copy with NumPy, SciPy and Pillow installed.

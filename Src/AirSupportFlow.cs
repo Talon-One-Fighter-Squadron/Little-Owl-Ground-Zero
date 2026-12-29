@@ -81,7 +81,7 @@ namespace AH16N.Airborne {
             if(advance.sqrMagnitude<.9f||crew==null||!crew.Live||crew.Missing)return true;
             V right=new V(forward.z,0,-forward.x);
             float gunLoss=V.Dot(point-n,advance);
-            float handLoss=V.Dot(crew.hand.point-n-right*.697f-forward*.447f,advance);
+            float handLoss=V.Dot(crew.hand.point-n-right*FootRoster.StationMate.x-forward*FootRoster.StationMate.z,advance);
             float shift=Max(gunLoss,handLoss)-.10f;
             if(shift>0)n+=advance*shift;
             return Flat(n-point).sqrMagnitude<=9.25f*9.25f;

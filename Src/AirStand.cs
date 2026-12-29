@@ -12,33 +12,52 @@ namespace AH16N.Airborne {
         internal readonly Transform head,axle;
         readonly Transform slide,cap;
         readonly Transform[] legs=new Transform[3],ends=new Transform[3];
-        readonly Transform[] wheelsL,tongue,trail,prongs;
+        readonly Transform[] wheelsL,tongue,trail,prongs,axleLinks;
+        readonly Transform trolley;
         internal readonly V[] pad=new V[3];
         internal readonly float[] travel=new float[2];
         readonly float[] bearing={0,112,-112};
         internal float halfTrack;
+        bool tucked;
+        internal void GunView(Person p){
+            // The local sight carries the top pivot. Keep the real tripod
+            // below it in world space, including the three planted feet.
+            bool hide=FieldControl.CartView(p);
+            if(tucked==hide)return;
+            tucked=hide;
+            // Stand renderers are the three LOD children. Leave the legs
+            // alone and restore every LOD on leaving the gunner's view.
+            if(!wheels)for(int i=0;i<3;i++)
+                head.GetChild(i).GetComponent<MeshRenderer>().forceRenderingOff=hide;
+        }
         internal V Tongue(int side)=>prongs[side].position;
         internal V WheelAt(int side)=>wheelsL[side].position;
-        internal static V Shoulder(bool wheeled)=>wheeled?new V(-.236f,.457f,-.156f):new V(-.209f,.413f,-.179f);
+        internal static V Shoulder(bool wheeled)=>wheeled?new V(-.254f,.457f,-.247f):new V(-.209f,.413f,-.179f);
         internal GunStand(bool cart,Transform owner){
             wheels=cart;
-            head=AirObjects.Attach(cart?"Yoke":"Rest",owner);
+            head=AirObjects.Attach("Rest",owner);
             slide=AirObjects.Attach("PostSlide",head);
             cap=AirObjects.Attach("Carriage",head);
-            if(!cart){
-                for(int i=0;i<3;i++){
-                    legs[i]=AirObjects.Attach("Pole",head);
-                    ends[i]=AirObjects.Attach("Foot",legs[i]);
-                }
-                return;
+            for(int i=0;i<3;i++){
+                legs[i]=AirObjects.Attach("Pole",head);
+                ends[i]=AirObjects.Attach("Foot",legs[i]);
             }
-            axle=AirObjects.Attach("Bogey",head);
+            if(!cart)return;
+            // Only display the undercarriage when the team hitches up to tow.
+            trolley=new GameObject("Transport").transform;
+            trolley.gameObject.layer=head.gameObject.layer;
+            trolley.SetParent(head,false);
+            AirObjects.Set(trolley,false);
+            axleLinks=new Transform[2];
+            axle=AirObjects.Attach("Bogey",trolley);
+            var strut=AirObjects.Attach("PostSlide",axle);
+            strut.localScale=new V(1,.39f,1);
             wheelsL=new Transform[2];tongue=new Transform[2];trail=new Transform[2];prongs=new Transform[2];
             for(int i=0;i<2;i++){
                 wheelsL[i]=AirObjects.Attach("Wheel",axle);
-                legs[i]=AirObjects.Attach("LinkArm",axle);
-                trail[i]=AirObjects.Attach("Trail",head);
-                tongue[i]=AirObjects.Attach("Tow",head);
+                axleLinks[i]=AirObjects.Attach("LinkArm",axle);
+                trail[i]=AirObjects.Attach("Trail",trolley);
+                tongue[i]=AirObjects.Attach("Tow",trolley);
                 prongs[i]=AirObjects.Attach("Grip",tongue[i]);
             }
         }
@@ -51,9 +70,7 @@ namespace AH16N.Airborne {
         internal bool Probe(V at,Q heading){
             Q inv=Q.Inverse(heading);
             for(int i=0;i<3;i++){
-                V foot=wheels?
-                    (i<2?new V((2*i-1)*.298f,0,0):new V(0,0,-.401f)):
-                    Q.Euler(0,bearing[i],0)*new V(0,0,.292f);
+                V foot=Q.Euler(0,bearing[i],0)*new V(0,0,wheels?.405f:.292f);
                 V footAt=at+heading*foot;
                 if(!At(footAt,out V y,out var n)||Abs(y.y-at.y)>.112f)return false;
                 pad[i]=inv*(y-at);
@@ -62,7 +79,7 @@ namespace AH16N.Airborne {
         }
         internal void Pose(V pivot,Q rot,float height,float spread,float drag,V left,V right,float raised=0){
             head.SetPositionAndRotation(pivot,rot);
-            AirObjects.Set(slide,raised>.008f);AirObjects.Set(cap,raised>.015f);
+            AirObjects.Set(slide,!tucked&&raised>.008f);AirObjects.Set(cap,!tucked&&raised>.015f);
             if(raised>.008f){
                 var length=new V(1,raised,1);
                 if(slide.localScale!=length)slide.localScale=length;
@@ -71,10 +88,18 @@ namespace AH16N.Airborne {
             if(spread>.959f){
                 var ground=Flight.action.contacts;
                 float opacity=ground.Shade(pivot)*.34f;
-                for(int i=0;i<(wheels?2:3)&&opacity>.01f;i++)
+                for(int i=0;i<3&&drag<.1f&&opacity>.01f;i++)
                     ground.Stamp(pivot+rot*pad[i]-V.up*height,rot,wheels?.093f:.079f,wheels?.169f:.087f,opacity);
             }
-            if(wheels){Wagon(rot,height,spread,drag,left,right);return;}
+            if(wheels){
+                float hitch=E(.04f,.34f,drag);
+                AirObjects.Set(trolley,hitch>.002f);
+                if(hitch>.002f){
+                    trolley.localScale=V.one*hitch;
+                    Wagon(rot,height,spread*hitch,drag,left,right);
+                }
+                spread*=1-E(.13f,.42f,drag);
+            }
             for(int i=0;i<3;i++){
                 Q yaw=Q.Euler(0,bearing[i],0);
                 V hinge=yaw*new V(0,-.055f,.049f);
@@ -82,28 +107,33 @@ namespace AH16N.Airborne {
                 float r=E(.23f+.063f*i,.843f+.052f*i,spread);
                 Q angle=Q.FromToRotation(V.down,end)*yaw;
                 legs[i].SetLocalPositionAndRotation(hinge,Q.Slerp(yaw,angle,r));
-                ends[i].localPosition=V.down*Lerp(.472f,Clamp(end.magnitude,.438f,.814f),r);
+                float extension=Lerp(.472f,Clamp(end.magnitude,.438f,.907f),r);
+                ends[i].localPosition=V.down*extension;
+                ends[i].localScale=new V(1,Max(1,(extension-.395f)/.39f),1);
             }
         }
         void Wagon(Q yaw,float height,float spread,float drag,V l,V r){
             float unfold=E(.158f,.769f,spread);
             float lockDown=E(.471f,.947f,spread);
-            float level=(pad[0].y+pad[1].y)*.5f;
-            float tilt=Atan2(pad[1].y-pad[0].y,.596f)*Rad2Deg;
+            float level=(pad[1].y+pad[2].y)*.5f;
+            float tilt=Atan2(pad[1].y-pad[2].y,.751f)*Rad2Deg;
             float extension=Min(.625f,height-level-.134f);
             axle.SetLocalPositionAndRotation(new V(0,-Lerp(.311f,extension,lockDown),0),Q.Euler(0,0,tilt*lockDown));
             halfTrack=Lerp(.086f,.298f,unfold);
             for(int k=0;k<2;k++){
                 int side=2*k-1;
                 Q sideR=Q.Euler(0,180*k+180,0);
-                legs[k].SetLocalPositionAndRotation(new V(.054f*side,0,0),sideR*Q.Euler(0,0,90*(1-unfold)));
+                // Keep the sliding end at the wheel hub throughout the stroke.
+                axleLinks[k].SetLocalPositionAndRotation(new V(.054f*side,0,0),sideR);
+                axleLinks[k].localScale=new V((halfTrack-.054f)/.244f,1,1);
                 wheelsL[k].SetLocalPositionAndRotation(new V(side*halfTrack,0,0),sideR*Q.Euler(travel[k]*side,0,0));
                 float hinge=.058f-.184f*lockDown;
-                V origin=new V(side*Lerp(.031f,.047f,lockDown),-.064f+Min(0,hinge)-.181f*lockDown,-.054f);
+                V origin=new V(side*Lerp(.031f,.018f,lockDown),-.064f+Min(0,hinge)-.181f*lockDown,Lerp(-.054f,-.014f,lockDown));
                 float lean=E(.352f,.984f,spread);
-                float down=Asin(Clamp((height+origin.y-pad[2].y-.016f)/.468f,.06f,.992f))*Rad2Deg;
+                float grade=level+side*.166f*(pad[1].y-pad[2].y)/.751f;
+                float down=Asin(Clamp((height+origin.y-grade-.030f)/.468f,.06f,.992f))*Rad2Deg;
                 float rest=Lerp(down,8,drag);
-                trail[k].SetLocalPositionAndRotation(origin,Q.Euler(Lerp(90,rest,lean),180+side*28*lean,0));
+                trail[k].SetLocalPositionAndRotation(origin,Q.Euler(Lerp(90,rest,lean),180-side*28*lean,0));
                 V socket=new V(side*.031f,-.057f,.046f);
                 V point=head.InverseTransformPoint(k==0?l:r)-socket;
                 Q bearing=Q.LookRotation(point.sqrMagnitude<.002f?V.forward:point);

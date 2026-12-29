@@ -16,16 +16,36 @@ namespace AH16N.Airborne {
         }
     }
     internal sealed partial class ConsolePage {
-        // When a native icon wins the mouse raycast, Unity dispatches to that
-        // icon instead of our map surface. Keep an active vehicle order out of
-        // the pilot's weapon target list. Controller and normal map stay native.
+        // The native icon sometimes owns the raycast. While INF is open
+        // consume its mouse click even when the proposed order is invalid.
+        // Controller selection and the closed tactical map stay native.
         internal bool RouteVehicleClick(UnitMapIcon icon){
-            if(vehicles.Count==0||airPage||!Visible||map!=DynamicMap.i||!icon.unit||
-               !map.TryGetIcon(icon.unit,out var bound)||bound!=icon)return false;
-            Vector2 at=Input.mousePosition;
-            if(!RectTransformUtility.RectangleContainsScreenPoint(surface,at))return false;
-            if(!DragActive&&!Input.GetKey(KeyCode.LeftAlt)&&!Input.GetKey(KeyCode.RightAlt))
-                Click(at,Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift));
+            if(!Visible||map!=DynamicMap.i)return false;
+            if(QuickWheel.Busy||DragActive||Input.GetKey(KeyCode.LeftAlt)||Input.GetKey(KeyCode.RightAlt)||
+               !icon||!icon.unit||!icon.iconImage||!map.TryGetIcon(icon.unit,out var bound)||bound!=icon)return true;
+            var unit=icon.unit;
+            bool add=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
+            Vector2 at=icon.iconImage.transform.position;
+            if(unit.NetworkHQ==side){
+                if((unit is GroundVehicle||unit is Aircraft)&&!Shown(icon))at=surface.TransformPoint(Project(unit.GlobalPosition()));
+                if(!RectTransformUtility.RectangleContainsScreenPoint(surface,at))return true;
+                if(!airPage&&pending==Directive.None){
+                    if(unit is Container box&&Flight.action.FindPatient(box,out var person)&&
+                       person.team!=null&&person.team.faction==side&&visible.Contains(person.team)){
+                        Pick(person.team,add);return true;
+                    }
+                    if(unit is Aircraft h&&h.isActiveAndEnabled&&AirCargo.FriendlyPilot(h,side)){
+                        airPage=true;pilotOnly=false;shownFlight=null;shownEscort=null;PickPilot(h);return true;
+                    }
+                    if(unit is GroundVehicle car&&Flight.action.AvailableCar(car,side)){
+                        if(!add)ClearSelection();
+                        if(!add||!vehicles.Remove(car))vehicles.Add(car);
+                        Cancel();return true;
+                    }
+                    return true;
+                }
+            }else if(!Shown(icon))return true;
+            Click(at,add);
             return true;
         }
     }

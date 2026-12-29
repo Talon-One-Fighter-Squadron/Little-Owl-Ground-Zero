@@ -115,7 +115,7 @@ namespace AH16N.Airborne {
             wingLeader=guide;leftWing=rightWing=null;
             float low=float.PositiveInfinity,high=float.NegativeInfinity;
             foreach(var p in members){
-                if(p==guide||!Valid(p))continue;
+                if(p==guide||!Valid(p)||goal.footOrder&&p.directControlled)continue;
                 float x=V.Dot(Flat(p.boots-guide.boots),side);
                 if(x<low){leftWing=p;low=x;}
                 if(x>=high){rightWing=p;high=x;}
@@ -158,7 +158,7 @@ namespace AH16N.Airborne {
             return false;
         }
         int watchFile;
-        float dispatchAt=-100,changeFile,chooseRoute,roadAfter,arrivedAt,blockAt;
+        float dispatchAt=-100,changeFile,chooseRoute,roadAfter,arrivedAt,blockAt,previewAfter;
         GlobalPosition approach;
         bool comingIn,road;
         internal float bendUntil;
@@ -220,19 +220,20 @@ namespace AH16N.Airborne {
                 formed=false;firstField=-1;
             }
             else redirections++;
-            ClearFollow();
+            footLeader=null;
+            ClearFollow();lastCarrier=null;
             inbound?.Cancel(this);
             order=deploying?Instruction.Advance:action;
             recall=order==Instruction.Recall?owner:null;
             bool coverHere=order==Instruction.Advance&&next.priority;
             if(coverHere)order=Instruction.Hold;
-            if(order==Instruction.Hold&&!coverHere)goal=default;
+            if(order==Instruction.Hold&&!coverHere)goal=new Goal{footOrder=next.footOrder};
             else goal=next;
             resolveEnemyAt=goal.missionTarget!=null&&goal.target?-1:0;
             if(goal.field&&goal.field.CurrentHQ!=faction)goal.contested=true;
             if(order==Instruction.Advance&&!goal.field&&!goal.fixedPoint)order=Instruction.Hold;
             deploymentSlot=order==Instruction.Advance?SlotAt(goal,deploying?owner:null):V.zero;
-            chooseRoute=nextPlan=roadAfter=changeFile=arrivedAt=0;
+            chooseRoute=nextPlan=roadAfter=changeFile=arrivedAt=previewAfter=0;
             push=line=pendingLine=V.zero;watching=accepting=false;pressureBreak=0;
             wingLeader=leftWing=rightWing=null;
             road=secured=moving=comingIn=heldUp=false;bendUntil=0;
@@ -243,19 +244,20 @@ namespace AH16N.Airborne {
                 !goal.field&&!goal.target&&Flat(goal.marker-pair.gun.boots).sqrMagnitude<34*34;
             reformBy=Time.time+24;
             if(!deploying){
-                if(pair!=null&&pair.Busy&&order!=Instruction.Hold&&
+                if(pair!=null&&pair.Busy&&order!=Instruction.Hold&&!(next.footOrder&&pair.gun.directControlled)&&
                     !(rallyCrew&&pair.cart&&(pair.CanFire||pair.Walk)))pair.Finish(Time.time);
-                foreach(var p in members)if(p!=null)p.NewOrder();
+                foreach(var p in members)if(p!=null&&!(next.footOrder&&p.directControlled))p.NewOrder();
             }
         }
-        bool Valid(Person p)=>p!=null&&p.state==State.Field&&p.body&&!p.body.disabled&&!p.on;
+        bool Valid(Person p)=>FieldEligible(p)&&!FieldMedical.Busy(p);
+        bool FieldEligible(Person p)=>p!=null&&p.state==State.Field&&p.body&&!p.body.disabled&&!p.on;
         Person Front(){
             // Use a physical member of the larger group as the path origin.
             // The mean position of separated jumpers can fall inside a wall.
             Person lead=chief;
             float best=float.PositiveInfinity;
             foreach(var p in members){
-                if(!Valid(p))continue;
+                if(!Valid(p)||goal.footOrder&&p.directControlled)continue;
                 float dr=Flat(p.boots-center).sqrMagnitude;
                 if(p==guide)dr*=.64f;
                 if(p.stationKeeping||p.collect!=null||p.selectedTube!=null)dr+=169;
@@ -347,6 +349,10 @@ namespace AH16N.Airborne {
             if(d.sqrMagnitude<.01f)return aim;
             return start+d.normalized*33;
         }
+        // A stalled route may hand off the lead, but cannot commandeer a
+        // player's position or replace a reserved cover, vault or aid step.
+        bool FreeToRecover(Person p,float now)=>Valid(p)&&!p.directControlled&&!p.vaulting&&
+            !p.Sheltered&&!p.stationKeeping&&!p.RaisingOrder&&p.collect==null&&!p.Shifting(now);
         void Orders(float now){
             if(script!=null&&routeIndex>=0&&arrivedAt>0&&now>=arrivedAt+.33f&&(!goal.field||goal.field.CurrentHQ==faction))script.Reached(this);
             if(firstField<0)firstField=now;
@@ -359,9 +365,14 @@ namespace AH16N.Airborne {
             if(goal.task==Directive.Attack&&(order==Instruction.Advance||order==Instruction.Hold))RefreshAttack(now);
             if(order!=Instruction.Advance)return;
             if(now<chooseRoute)return;
-            chooseRoute=now+.397f+.059f*((id+advances)%3);
-            if(!Valid(guide)||guide.stationKeeping||guide.collect!=null||Flat(guide.boots-center).sqrMagnitude>22*22)
+            if(footLeader!=null){
+                FollowStep();
+                if(order!=Instruction.Advance)return;
+            }
+            chooseRoute=now+(footLeader!=null&&footLeader.pace>.12f?.15f:.397f+.059f*((id+advances)%3));
+            if(!Valid(guide)||goal.footOrder&&guide.directControlled||guide.stationKeeping||guide.collect!=null||Flat(guide.boots-center).sqrMagnitude>22*22)
                 guide=Front();
+            if(goal.footOrder&&guide.directControlled)return;
             V start=guide.point;SavePassage();
             V aim=GoalPosition(start,now);
             if(rolling&&RollOut(now))return;
@@ -375,7 +386,18 @@ namespace AH16N.Airborne {
             float range=goal.target&&!goal.field?Clamp(goal.target.maxRadius+23,26,74):perimeter?4.7f:2.86f;
             V end=aim;
             if(range>4&&!perimeter)end-=d.normalized*(range-1);
-            if(distanceLeft<=range||arrivedAt>0&&distanceLeft<=range+5.5f){
+            // Route around obstructions as usual. Only form off the player's
+            // shoulders once the guide has an open leg to the actual leader.
+            bool following=footLeader!=null&&!working&&alarm<=now&&!rallyCrew&&pair?.Busy!=true;
+            bool ranks=following&&distanceLeft<=14f&&Footing.Leg(start,aim,out _);
+            if(ranks){
+                if(route.Routing(now))route.Clear();
+                heldUp=false;line=fileHeading;bound=footLeader.boots;
+                moving=footLeader.pace>.12f||distanceLeft>6.5f;
+                if(moving){arrivedAt=0;if(askedMove)MoveCall(guide,now);}
+                else if(arrivedAt<=0)arrivedAt=now;
+                FollowRanks();
+            }else if(!following&&(distanceLeft<=range||arrivedAt>0&&distanceLeft<=range+5.5f)){
                 moving=false;heldUp=false;
                 if(arrivedAt<=0){
                     arrivedAt=now;
@@ -387,7 +409,12 @@ namespace AH16N.Airborne {
                 arrivedAt=0;
                 V desired=GroundCourse(start,end,now);
                 if(shoreOffset!=0)desired=ClearBeach(start,desired,now);
-                if(!route.Steer(start,desired,13.6f,now,out var step,.78f,pair==null?guide:null)){
+                // Only the lead route samples ahead, once per few strides.
+                // Keep active detours, beach lanes and close manoeuvres intact.
+                bool preview=now>=previewAfter&&!heldUp&&!route.Routing(now)&&shoreOffset==0&&
+                    bendUntil<=now&&distanceLeft>15f&&goal.fixedPoint&&!goal.target&&!goal.field;
+                if(preview)previewAfter=now+3.6f;
+                if(!route.Steer(start,desired,13.6f,now,out var step,.78f,pair==null?guide:null,null,preview)){
                     if(!heldUp)blockAt=now;
                     heldUp=true;
                     if(now-blockAt>1.46f&&!route.pending&&now>route.next-.13f&&route.stops>1){
@@ -396,15 +423,14 @@ namespace AH16N.Airborne {
                         Person replacement=null;
                         float cost=float.PositiveInfinity;
                         foreach(var p in members){
-                            if(!Valid(p)||p==guide||p.stationKeeping||p.RaisingOrder||p.collect!=null)continue;
+                            if(p==guide||!FreeToRecover(p,now))continue;
                             V delta=Flat(end-p.point);
                             float v=delta.sqrMagnitude;
                             if(v<cost&&Footing.Leg(p.point,p.point+V.ClampMagnitude(delta,4.92f),out _)){
                                 replacement=p;cost=v;
                             }
                         }
-                        if(!guide.stationKeeping&&!guide.RaisingOrder&&!guide.Shifting(now)&&guide.collect==null)
-                            guide.MakeSpace(desired,now);
+                        if(FreeToRecover(guide,now))guide.MakeSpace(desired,now);
                         if(replacement!=null){guide=replacement;route.Clear();}
                         roadAfter=now;blockAt=now;
                     }
@@ -413,7 +439,7 @@ namespace AH16N.Airborne {
                     step=end;
                 }
                 heldUp=false;
-                if(!moving||Flat(start-bound.ToLocalPosition()).sqrMagnitude<4.6f*4.6f||
+                if(following||!moving||Flat(start-bound.ToLocalPosition()).sqrMagnitude<4.6f*4.6f||
                         Flat(step-bound.ToLocalPosition()).sqrMagnitude>6*6){
                     V path=Flat(step-start);
                     if(pendingLine.sqrMagnitude>.5f||Flat(step-bound.ToLocalPosition()).sqrMagnitude>.41f)MarchAxis(path,now);
@@ -427,7 +453,7 @@ namespace AH16N.Airborne {
             SignalTurn(now);
             Watch(now,contact);
             OpenOrder(now);
-            if(pair!=null&&pair.Live&&!pair.Missing){
+            if(pair!=null&&pair.Live&&!pair.Missing&&!pair.gun.directControlled){
                 // A short explicit move is a relocation, even after the point man has stopped.
                 var mark=rallyCrew?aim:bound.ToLocalPosition();
                 V offset=Flat(mark-pair.gun.point);
@@ -443,11 +469,11 @@ namespace AH16N.Airborne {
                 }
             }
             V axis=new V(line.z,0,-line.x);
-            if(moving&&wingLeader!=guide)OpenFile(axis);
+            if(moving&&!ranks&&wingLeader!=guide)OpenFile(axis);
             int j=-1;
             foreach(var p in members){
                 j++;
-                if(!Valid(p)||p.vaulting||!p.ClearOfLanding||p.collect!=null||p.stationKeeping||p.Shifting(now)||p.RaisingOrder||p.Sheltered)continue;
+                if(!Valid(p)||p.directControlled||p.vaulting||!p.ClearOfLanding||p.collect!=null||p.stationKeeping||p.Shifting(now)||p.RaisingOrder||p.Sheltered)continue;
                 bool catching=Flat(p.boots-guide.boots).sqrMagnitude>(contact?25*25:13*13);
                 bool gun=p.crew!=null&&p.crew.Live&&!p.crew.Missing;
                 if(gun&&!moving&&p.crew.gun.holdGap>now&&!catching&&!rallyCrew)continue;
@@ -458,6 +484,10 @@ namespace AH16N.Airborne {
                 if(moving&&contact&&!catching&&p.RoomToWork(now))continue;
                 if(moving&&!catching&&!(gun&&rallyCrew)&&p.CoverLeg(now,stays,exposed,gun)){
                     p.WatchPost(now);continue;
+                }
+                if(ranks){
+                    FollowPlace(p,j,now,catching);
+                    continue;
                 }
                 // A short line through an opening broadens into an offset
                 // fire team when the path opens back up.
@@ -598,11 +628,12 @@ namespace AH16N.Airborne {
             for(int i=0;i<10;i++){
                 V v=Q.Euler(0,36*(i+(breakouts&1)*.5f),0)*course;
                 if(V.Dot(normal,v)<-.01f)continue;
-                if(!CanStepAway(v))continue;
+                const float clearBonus=2.34f;
+                float value=V.Dot(v,course)*.778f+V.Dot(v,normal)*1.03f;
+                if(value+clearBonus<=best||!CanStepAway(v))continue;
                 V at=point+v*1.92f;
                 if(!Footing.Leg(point,at,out at,.254f)||!TerrainFit.Free(at,this,null,.94f)||!Footing.Room(at,.44f))continue;
-                float value=V.Dot(v,course)*.778f+V.Dot(v,normal)*1.03f;
-                if(Footing.Leg(at,at+Flat(goal-at).normalized*4.12f,out _))value+=2.34f;
+                if(Footing.Leg(at,at+Flat(goal-at).normalized*4.12f,out _))value+=clearBonus;
                 if(value>best){best=value;chosen=at;}
             }
             if(best==float.NegativeInfinity)return false;
@@ -667,15 +698,25 @@ namespace AH16N.Airborne {
             }
             float maxStep=go?10.7f:7.5f;
             V hop;
-            if(way!=null&&way.Routing(now)&&distance<=maxStep*1.4f&&Footing.Leg(point,goal,out hop)){
+            V from=point;
+            bool routing=way!=null&&way.Routing(now);
+            if(routing&&distance<=maxStep*1.4f&&Footing.Leg(from,goal,out hop)){
                 way.Clear();
-            }else if(way!=null&&way.Routing(now)||!Footing.Leg(point,point+Flat(goal-point).normalized*Min(distance,maxStep),out hop)){
-                if(way==null)way=new Trail();
-                if(!way.Steer(point,goal,maxStep,now,out hop,.57f,this))return;
+            }else{
+                V direct=routing?goal:from+Flat(goal-from).normalized*Min(distance,maxStep);
+                if(routing||!Footing.Leg(from,direct,out hop)){
+                    if(way==null)way=new Trail();
+                    if(!way.Steer(from,goal,maxStep,now,out hop,.57f,this,routing?(V?)null:direct))return;
+                }
             }
             if(go&&!danger&&!regain&&fear<.066f&&van==null)hop=StandOff(hop,now);
             advancing=true;regaining=regain;
             float speed=regain?4.12f:danger?3.68f:2.92f;
+            // Follow has to match a running human. Keep ordinary speeds in
+            // cover, active detours, blocked lanes and close approaches.
+            if(team.Following&&!danger&&distance>1.6f&&!routing&&way?.Routing(now)!=true&&
+                fear<.12f&&failedChecks==0&&clearOfEdge<=now&&squeezeUntil<=now&&!Passing(now))
+                speed=Max(speed,Lerp(3.3f,6.04f,InverseLerp(1.6f,4.15f,distance)));
             if(Armament.belt||crew!=null)speed*=.912f;
             marchSpeed=speed*(.977f+.071f*Sin(seed+strides*.25f))*(1-.162f*fear);
             if(Flat(hop-meeting.ToLocalPosition()).sqrMagnitude>3.4f)strides++;

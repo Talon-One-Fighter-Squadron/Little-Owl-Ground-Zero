@@ -12,8 +12,8 @@ namespace AH16N.Airborne {
     internal static partial class AirNetwork {
         static SessionDriver driver;
         static uint sequence,epoch,sideId;
-        static bool joined,prepared;
-        static float retry;
+        static bool joined,prepared,recovering;
+        static float retry,replayDue;
         static readonly Packet uplink=new Packet();
         internal static bool Connected=>joined&&Client&&network&&network.Client.IsConnected&&epoch!=0;
         internal static bool CanSend=>Connected&&GameManager.GetLocalHQ(out var side)&&side&&side.NetId==sideId;
@@ -21,12 +21,12 @@ namespace AH16N.Airborne {
         internal sealed partial class Peer {
             internal FactionHQ side;
             internal uint epoch;
-            internal float nextStep,advertise;
+            internal float nextStep,advertise,replayAfter;
             internal readonly Packet reply=new Packet();
             internal void Restart(FactionHQ faction){
                 ready=false;side=faction;actions=0;advertise=nextStep=0;
                 epoch=++sequence;if(epoch==0)epoch=++sequence;
-                ClearPeer();
+                FieldControl.Disconnect(this);ClearPeer();
             }
             partial void ClearPeer();
         }
@@ -52,7 +52,8 @@ namespace AH16N.Airborne {
             if(Host||Client)ResetScene();
         }
         static partial void ResetScene(){
-            joined=prepared=false;retry=0;epoch=sideId=0;
+            FieldRuntime.Reset();
+            joined=prepared=recovering=false;retry=0;epoch=sideId=0;
             liveDecks.Clear();
             for(int i=0;i<peers.Count;i++)peers[i].Restart(null);
             ClearLocal();
@@ -64,6 +65,7 @@ namespace AH16N.Airborne {
             if(!prepared&&now>=retry){Prefetch();retry=now+.5f;}
             if(!prepared)return;
             if(Host){
+                FieldSignals.PrunePilotCodes(now);
                 for(int i=peers.Count-1;i>=0;i--){
                     var g=peers[i];var c=g.connection;
                     if(!c.IsConnected||!c.IsAuthenticated)continue;
@@ -86,13 +88,28 @@ namespace AH16N.Airborne {
                 }
             }else if(Client&&network.Client.IsConnected){
                 if(sideId!=0&&GameManager.GetLocalHQ(out var side)&&side&&side.NetId==sideId){
+                    // A second transient HQ loss can fall inside the host's
+                    // replay cooldown. Stay unjoined until a fresh epoch arrives
+                    // and retry at most once a second while the same HQ is live.
+                    if(recovering){
+                        if(now>=replayDue){
+                            var replay=uplink.Begin(epoch);replay.B(1);
+                            replay.Post(network.Client.Player,Kind.Mission);
+                            replayDue=now+1;
+                        }
+                        return;
+                    }
                     if(!joined){
-                        joined=true;uplink.Begin(epoch).Post(network.Client.Player,Kind.Mission);
+                        joined=true;
+                        var ack=uplink.Begin(epoch);
+                        ack.Post(network.Client.Player,Kind.Mission);
                         LittleOwl.Log.LogInfo("Ground Zero squad link ready");
                     }
                     ClientTick(now);
                 }else if(joined){
-                    joined=false;ClearLocal();
+                    // A transient local HQ loss can happen between server
+                    // frames. Request a fresh baseline only on that recovery.
+                    joined=false;recovering=true;replayDue=0;ClearLocal();
                 }
             }
         }
@@ -100,12 +117,26 @@ namespace AH16N.Airborne {
             var p=new Input(msg.bytes);
             if(p.U()!=peer.epoch||!p.ok||!peer.side||!player||player.HQ!=peer.side||!peer.connection.SceneIsReady)return;
             if(msg.kind==Kind.Mission){
-                if(!p.Done||peer.ready)return;
+                bool replay=!p.Done&&p.B()==1;
+                if(!p.Done)return;
+                if(peer.ready){
+                    if(replay&&Time.unscaledTime>=peer.replayAfter){
+                        peer.replayAfter=Time.unscaledTime+1;
+                        peer.Restart(player.HQ);
+                    }
+                    return;
+                }
                 peer.ready=true;peer.nextStep=0;
                 LittleOwl.Log.LogInfo("Ground Zero player ready "+player.PlayerIndex);
                 return;
             }
-            if(peer.ready&&msg.kind==Kind.Action)Orders(peer,player,ref p);
+            if(!peer.ready)return;
+            if(msg.kind==Kind.Action)Orders(peer,player,ref p);
+            else if(msg.kind==Kind.Control)FieldControl.Input(peer,player,ref p);
+            else if(msg.kind==Kind.Gunner)FieldGunner.Input(peer,player,ref p);
+            else if(msg.kind==Kind.Passenger)FieldPassenger.Input(peer,player,ref p);
+            else if(msg.kind==Kind.OwlSeat)OwlSeat.Input(peer,player,ref p);
+            else if(msg.kind==Kind.Signals)FieldSignals.PilotCodeInput(peer,player,ref p);
         }
         static partial void ClientInput(GZDatagram msg){
             var p=new Input(msg.bytes);uint version=p.U();
@@ -115,12 +146,21 @@ namespace AH16N.Airborne {
                 if(!p.Done||side==0)return;
                 if(epoch!=version||sideId!=side){
                     if(joined)ClearLocal();
-                    epoch=version;sideId=side;joined=false;
+                    epoch=version;sideId=side;joined=recovering=false;
                 }else if(joined)uplink.Begin(epoch).Post(network.Client.Player,Kind.Mission);
                 return;
             }
             if(epoch!=version||!CanSend)return;
-            Snapshot(msg.kind,ref p);
+            switch(msg.kind){
+                case Kind.Control:FieldControl.Receive(ref p);break;
+                case Kind.Medical:FieldMedical.Receive(ref p);break;
+                case Kind.Signals:FieldSignals.Receive(ref p);break;
+                case Kind.Gunner:FieldGunner.Receive(ref p);break;
+                case Kind.Stand:FieldStand.Receive(ref p);break;
+                case Kind.Passenger:FieldPassenger.Receive(ref p);break;
+                case Kind.OwlSeat:OwlSeat.Receive(ref p);break;
+                default:Snapshot(msg.kind,ref p);break;
+            }
         }
         static partial void Frame(Peer peer,Player player,float now);
         static partial void ClientTick(float now);

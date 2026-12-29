@@ -66,7 +66,12 @@ namespace AH16N.Airborne {
             if(!marker)return false;
             Transform t=plane.transform;
             var tangent=t.InverseTransformDirection(marker.forward);
-            if(tangent.y<.063f||tangent.z<.91f||Abs(tangent.x)>.11f)return false;
+            if(tangent.z<.91f||Abs(tangent.x)>.11f)return false;
+            // On a low UH-90 touchdown the apron can support the deployed
+            // panel nearly level. Never infer an open ramp just from slope.
+            // Keep every door check above and the live CanGo exit probes.
+            if(tangent.y<.063f&&(!medicalWalkOut||!Grounded||!walkOut||
+               tangent.y<-.023f||Abs(stopAngle-RampDrive.at(ramp))>.24f))return false;
             // The stock marker tests whether the door is open. Its forward
             // axis is not precisely parallel to the walking surface. These
             // offsets are from the three stock meshes in marker space. Apply
@@ -95,7 +100,7 @@ namespace AH16N.Airborne {
                 AccessTools.FieldRefAccess<CargoRamp,float>("currentAngle");
         }
         float factoryAngle,stopAngle,openingRate,landingRate;
-        bool boardingStop,softStop;
+        bool boardingStop,softStop,medicalWalkOut;
         void FootRamp(){
             if(softStop)return;
             bool jet=cabin==Cabin.Mercator;
@@ -105,6 +110,8 @@ namespace AH16N.Airborne {
                 factoryAngle=stopAngle=RampDrive.end(ramp);
                 openingRate=RampDrive.speed(ramp);
                 bool ibis=cabin==Cabin.Ibis;
+                // Keep this for the whole file if the casualty exits first.
+                medicalWalkOut=ibis&&walkOut&&!Receiving&&FieldMedical.Aboard(this);
                 if(Abs(factoryAngle+(jet?28f:ibis?30f:33f))<.05f){
                     // The aft corners hit first on cross-slopes. Sample
                     // their fully extended positions in airframe space.
@@ -139,7 +146,7 @@ namespace AH16N.Airborne {
                 if(RampDrive.end(ramp)==stopAngle)RampDrive.end(ramp)=factoryAngle;
                 if(softStop&&RampDrive.speed(ramp)==landingRate)RampDrive.speed(ramp)=openingRate;
             }
-            boardingStop=softStop=false;
+            boardingStop=softStop=medicalWalkOut=false;
         }
         void KeepOpen(){
             if(disposed||!ramp||!plane||!live)return;
@@ -271,15 +278,24 @@ namespace AH16N.Airborne {
             }
         }
         internal bool SendAll(){
-            if(order!=Instruction.Dispatch||queued<=0||stopped||allRequested||returning)return false;
-            allRequested=true;queued=Max(0,aboard-inTransit);
+            if(personalExit!=null||order!=Instruction.Dispatch||queued<=0||stopped||allRequested||returning)return false;
+            allRequested=true;queued=Max(0,DispatchCount-inTransit);
             if(lanesSet)PrepareFile();
             Notify("All teams · "+(queued+inTransit));
             return true;
         }
         internal void Command()=>PilotCommand(null);
+        Team personalExit;
+        internal bool PersonalExit(Team group){
+            if(!CanReceive||station==null||!floor||floor.IsDetached()||lowering!=null||roping||approachFile)return false;
+            personalExit=group;brief=default;
+            walkOut=true;signal=Time.time;decision=0;lanesSet=streaming=stopped=allRequested=false;
+            queued=group.LiveSeats();KeepOpen();
+            return true;
+        }
         internal void PilotCommand(Goal? reported){
             if(!live||!plane||disposed||station==null)return;
+            if(OwlAboard&&order==Instruction.Dispatch){carriedOwl.Dispatch();return;}
             if(returning)return;
             if(order==Instruction.Dispatch&&Receiving){Notify("Boarding · "+aboard+" aboard");return;}
             if(order!=Instruction.Dispatch){
@@ -294,9 +310,12 @@ namespace AH16N.Airborne {
                 Notify(stopped?"Hold · Link guns to cancel":"Continue");return;
             }
             if(aboard==0){Notify("Deck clear");return;}
+            if(!Grounded&&FieldMedical.Aboard(this)){Notify("CASEVAC · land to unload");return;}
+            personalExit=null;
             selected=brief=reported??Goal.Deploy(plane);
             walkOut=Grounded;roping=HoverDrop;nextJump=roping?0:nextJump;signal=Time.time;decision=0;lanesSet=false;streaming=false;
-            stopped=false;queued=Min(aboard,manifest.SeatsPerPass);
+            stopped=false;queued=Min(DispatchCount,manifest.SeatsPerPass);
+            if(queued==0){roping=false;Notify("Land to unload players");return;}
             KeepOpen();Notify((walkOut?"Unload ":roping?"Fast rope ":"Drop ")+queued+" · "+brief.Name);
         }
         void PrepareFile(){
@@ -307,8 +326,12 @@ namespace AH16N.Airborne {
             if(!streaming&&!walkOut&&!roping&&allRequested&&queued+inTransit>8&&cabin!=Cabin.Ibis)
                 streaming=Person.Flat(plane.rb.linearVelocity-plane.GetWindVelocity()).sqrMagnitude>36f*36f;
         }
+        // Keep the stand cue, seat turn and aisle stride in phase. Scale
+        // only ground exchanges on the two enclosed helicopter ramps.
+        internal const float HeloWalkScale=.84f;
+        internal float RampTimeScale=>walkOut&&cabin.HeloRamp?HeloWalkScale:1f;
         float NextStart(int index,float seed){
-            if(!streaming)return (walkOut?1.21f:1.36f)+.1f*Sin(seed);
+            if(!streaming)return ((walkOut?1.21f:1.36f)+.1f*Sin(seed))*RampTimeScale;
             // Crossing the aisle from the opposite bench takes longer than
             // joining from a row farther back. Subtract that row's walk time
             // from the signal gap, without changing anyone's stride.
@@ -341,8 +364,14 @@ namespace AH16N.Airborne {
         }
         internal void Operate(float now,float dt){
             if(held&&Released(Time.frameCount))held=false;
+            bool waiting=PassengerBlocked;
+            if(personalExit!=null){
+                if(queued==0&&inTransit==0)personalExit=null;
+                else if(!returning&&(now-signal>30f||(roping?CancelPersonalRope():
+                        !Grounded||plane.rb.linearVelocity.sqrMagnitude>2.56f)))StandDown();
+            }
             if(boardingStop&&(!plane.networked||!plane.rb||plane.disabled||!ramp||
-                (!Receiving&&(!walkOut||queued+inTransit==0))||plane.radarAlt>1.5f))RestoreRampTravel();
+                (!waiting&&!Receiving&&(!walkOut||queued+inTransit==0))||plane.radarAlt>1.5f))RestoreRampTravel();
             if(!plane.networked||!plane.rb||plane.disabled||!ramp){
                 ReleaseLine();
                 if(reserved>0)Withdraw();
@@ -352,7 +381,7 @@ namespace AH16N.Airborne {
             if(roping||lowering!=null)Lines(dt);
             if(reserved>0)ReturnFile(now);
             if(Flight.action)Flight.action.sound?.DeckMix(this,ramp.IsOpen()?1:queued+inTransit>0?Person.E(0,2.34f,now-signal):0);
-            if(climbing>0)KeepOpen();
+            if(climbing>0||waiting)KeepOpen();
             bool dispatch=queued+inTransit>climbing;
             if(!dispatch&&Time.time>=lookAgain&&AirCargo.Selected(plane.weaponManager.currentWeaponStation)==this){
                 lookAgain=now+.73f;selected=Goal.Choose(plane);
@@ -369,17 +398,23 @@ namespace AH16N.Airborne {
                     else if(!stopped)Notify(walkOut?"Unload":roping?"Fast rope ":"Green light",now-signal<4);
                 }
                 if(!ReadRamp())safe=false;
-                if(!returning&&!stopped&&safe&&queued>0){
+                if(!returning&&!stopped&&safe&&queued>0&&!waiting){
                     if(!lanesSet){
                         lanesSet=true;
                         PrepareFile();
                         if(cabin.lanes>1)laneTime[1]=Max(laneTime[1],now+(walkOut?.166f:streaming?.416f:.826f));
                     }
+                    // A player already in the aisle still owns it. Wait for
+                    // the landing and walking handoff before starting the file.
+                    var first=walkOut?FirstExit():null;
+                    bool notifying=first!=null&&first.state==State.Seated&&personalExit==null&&FieldPassenger.WaitForExit(first);
                     for(int lane=0;lane<cabin.lanes&&queued>0;lane++){
-                        if(now<laneTime[lane])continue;
+                        if(notifying||now<laneTime[lane])continue;
                         for(int i=0;i<seats.Length;i++){
                             Person s=seats[i];
                             if(s==null||s.on!=this||s.state!=State.Seated||cabin.Lane(i)!=lane)continue;
+                            if(personalExit!=null&&s.team!=personalExit)continue;
+                            if(first!=null&&s!=first||!walkOut&&PassengerRope.KeepSeat(s))continue;
                             if(!Room(i,lane))break;
                             laneTime[lane]=now+NextStart(i,s.seed);
                             // Both queues may be overdue after an interruption.

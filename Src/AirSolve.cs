@@ -327,6 +327,11 @@ namespace AH16N {
 namespace AH16N.Airborne {
     internal sealed partial class Flight {
         internal Rider.PosePass fieldSolves;
-        void OnDestroy(){ReleaseFootOrders();icons.Release();fieldSolves?.Dispose();}
+        void OnDestroy(){
+            // Reload can destroy this component before UnitRegistry.Clear. Drop the
+            // managed roster too, without touching a newly created mission.
+            if(ReferenceEquals(action,this))action=null;
+            ReleaseFootOrders();icons.Release();fieldSolves?.Dispose();
+        }
     }
 }

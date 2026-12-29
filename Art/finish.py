@@ -21,7 +21,7 @@ def paint(base,metal):
         for path in files:
             if path.exists():return ImageFont.truetype(str(path),h)
         return ImageFont.load_default(size=h)
-    names=['KT   7','HR   3','CV   6','KS   4','PG   2','CR   8']
+    names=['TERN-6','HR   3','CV   6','KS   4','PG   2','CR   8']
     colors=[0x444940,0x34393b,0x535343,0x43483e,0x34393a,0x464c47]
     for slot in range(16):
         # One triplanar projection is insufficient for the broad forged flats.
@@ -35,6 +35,13 @@ def paint(base,metal):
         if slot==13:c=0x393d38;m=.014;s=.23
         if slot==14:c=0x273338;m=.7;s=.96
         if slot==15:c=0x353839
+        # The two old scout panels are reserved for the Tern. A second
+        # plain swatch lets the small bevels share the same satin finish.
+        if slot in (0,7):c=0x967d59;m=.26;s=.31
+        # The Heron's two retired panels now wrap its receiver and finish
+        # swatches. Keep their UV footprint so the full kit still batches.
+        if slot==1:c=0x836348;m=.22;s=.28
+        if slot==6:c=0x8b7054;m=.24;s=.31
         grid_y,grid_x=y,x=np.indices((128,512))
         grit=rng.normal(size=(128,512))
         noise=grit*2.8+blur(grit,(2,22))*22+blur(grit,(9,15))*76
@@ -57,7 +64,39 @@ def paint(base,metal):
             d.ellipse((x-r+1,y-r+1,x+r-1,y+r-1),fill=(92,99,99,205))
             d.line((x-2,y+2,x+2,y-2),fill=(18,23,24,233),width=2)
         def label(x,y,text,h,alpha=177):d.text((x,y),text,font=font(h),fill=(200,199,184,alpha))
-        if slot<6:
+        if slot==0:
+            from tern_panels import receiver_finish
+            panel=receiver_finish(grit)
+            d=ImageDraw.Draw(panel,mode='RGBA')
+        elif slot==7:
+            tint=np.array(panel).astype(float)
+            tint[:,208:417]=face(0x826847)+noise[:,208:417,None]*.7
+            tint[:,417:]=face(0x303033)+grit[:,417:,None]*3
+            tint[46:111,431:493]+=grit[46:111,431:493,None]*5
+            panel=Image.fromarray(np.uint8(np.clip(tint,0,255)))
+            d=ImageDraw.Draw(panel,mode='RGBA')
+            d.rounded_rectangle((431,47,492,112),radius=11,outline=(111,111,110,148))
+            d.rounded_rectangle((431,46,492,111),radius=11,outline=(9,9,10,214),width=2)
+            for j in range(52,109,4):
+                for x in (423,494):
+                    d.line((x,j,x+6,j),fill=(17,17,18,180))
+                    d.line((x,j+1,x+6,j+1),fill=(105,105,104,140))
+        elif slot==1:
+            # Plain recessed receiver flats. A soft rolled highlight follows
+            # the length of the bronze shell, with subtle directional grain.
+            edge=np.exp(-((grid_y-19)/7)**2)*10-np.exp(-((grid_y-106)/9)**2)*12
+            grain=noise*.64+blur(grit,(.38,18))*6+edge
+            panel=Image.fromarray(np.uint8(np.clip(face(c)+grain[...,None],0,255)))
+            d=ImageDraw.Draw(panel,mode='RGBA')
+        elif slot==6:
+            # Roughened anodised alloy, dark oxide and moulded composite.
+            swatches=np.asarray(panel).astype(float).copy()
+            swatches[:,:230]=face(c)+noise[:,:230,None]*.8
+            swatches[:,230:368]=face(0x474749)+noise[:,230:368,None]*.57
+            swatches[:,368:]=face(0x343436)+grit[:,368:,None]*3
+            panel=Image.fromarray(np.uint8(np.clip(swatches,0,255)))
+            d=ImageDraw.Draw(panel,mode='RGBA')
+        elif slot<6:
             inset((59,31,196,93),7)
             label(74,41,names[n],18)
             label(73,66,'NS   04   /   '+str(5081+n*137),11,133)
@@ -72,7 +111,7 @@ def paint(base,metal):
                 x=239+23*j
                 d.ellipse((x,82,x+7,89),fill=(183,69,45,201) if not j else (200,199,184,135))
             label(364,74,'L  '+str(n+8),13,132)
-        elif slot in (6,7,8,10,11):
+        elif slot in (8,10,11):
             count=[6,8,4,6,7,5][slot-6]
             inset((23,22,487,100),13)
             for j in range(count):
@@ -122,6 +161,15 @@ def paint(base,metal):
         mask=np.zeros((128,512,4))
         mask[:,:,0:3]=(np.minimum(1,(m+.32*wear)*occlusion)*255)[:,:,None]
         mask[:,:,3]=np.maximum(0,(s+.145*wear+.005*noise)*occlusion*255)
+        if slot==0:
+            # Satin upper, less reflective polymer below.
+            mask[73:,:,:3]=8
+            mask[73:,:,3]=np.clip(53+grit[73:]*4,0,255)
+        if slot==6:
+            mask[:,232:365,:3]=164
+            mask[:,232:365,3]=np.clip(108+noise[:,232:365]*1.4,0,255)
+            mask[:,368:,:3]=3
+            mask[:,368:,3]=np.clip(50+grit[:,368:]*6,0,255)
         row,col=(7-slot//2)*128,(slot%2)*512
         for dst,src in ((al,painted),(sm,mask)):
             pad=np.pad(src[11:-11,12:-12],((11,11),(12,12),(0,0)),mode='edge')

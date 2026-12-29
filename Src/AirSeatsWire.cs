@@ -76,7 +76,7 @@ namespace AH16N.Airborne {
                     flags=(owl?1:0)|(landed?2:0)|(d.stopped?4:0)|(d.walkOut?8:0)|(d.roping?16:0)|
                         (d.recoveryRig?32:0)|(d.returning?64:0)|(d.allRequested?128:0)|
                         (d.queued+d.inTransit>0||d.climbing>0?256:0)|(owl&&d.owl.PickingUp?512:0)|
-                        (owl&&d.owl.Dropping?1024:0),
+                        (owl&&d.owl.Dropping?1024:0)|(d.carriedOwl!=null&&d.carriedOwl.released?2048:0),
                     order=d.order,weight=owl?d.owl.PayloadMass:d.removed,status=owl?d.owl.Status:d.status};
                 if(g.payloads.TryGetValue(a.NetId,out var old)&&old.Equal(state))continue;
                 g.payloads[a.NetId]=state;
@@ -124,6 +124,7 @@ namespace AH16N.Airborne {
                 d.status=s.status;
                 d.owl.SyncPassengers(s.aboard,s.status,s.weight,(s.flags&512)!=0,(s.flags&1024)!=0);
             }else{
+                if((s.flags&2048)!=0)d.carriedOwl?.Arrived();
                 if(Abs(d.removed-s.weight)>.002f)d.Payload(s.weight-d.removed);
                 d.Notify(s.status,notify);
             }

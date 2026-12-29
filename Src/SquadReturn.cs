@@ -11,7 +11,9 @@ namespace AH16N {
         internal readonly int seat;
         internal Sentry outside;
         internal Airborne.Person member;
-        internal V entry;
+        internal V entry,entryHip;
+        internal Q entryHeading;
+        internal float entryScale;
         internal int rounds;
         internal float health=100f,reloadAt;
         internal Missile inFlight;
@@ -249,6 +251,15 @@ namespace AH16N {
             riders[i]=person;
             passenger.outside=null;
             passenger.seatTime=SeatingDuration(i);
+            if(squad&&passenger.member!=null){
+                // The infantry approach can end mid-stride and at an angle
+                // to the skid. Carry its last actual pose into the climb.
+                var hip=person.Root;
+                passenger.entryHip=transform.InverseTransformPoint(hip.position);
+                passenger.entryHeading=Q.Inverse(transform.rotation)*hip.rotation;
+                passenger.entryScale=hip.localScale.x;
+                person.Recover(person);
+            }
             float kg=team.info.massPerRound;
             hp.ModifyMass(kg);
             load.SetValue(team,System.Convert.ToSingle(load.GetValue(team))+kg);

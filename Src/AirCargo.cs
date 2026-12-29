@@ -111,6 +111,7 @@ namespace AH16N.Airborne {
             InstallRoster(Hook);
             InstallSorties(h,Hook);
             InstallFoot(h);
+            InstallRideCargo(h);
         }
         internal static void Shutdown(){
             Purge();
@@ -128,6 +129,7 @@ namespace AH16N.Airborne {
             ReleaseFootIndex();
             Flight.Clear();
             Deck.ClearAll();
+            PurgeRideCargo();
             AirObjects.Release();
             foreach(var pair in menu){
                 var def=pair.Value.definition;
@@ -174,7 +176,10 @@ namespace AH16N.Airborne {
         static void Configure(UnitCargo __instance,CargoLimits __0,UnitPart __1){
             if(!__1||!AirNetwork.Playing&&GameManager.gameState!=GameState.Editor)return;
             var c=Cabin.Find(__0);
-            if(c!=null&&c==Cabin.Find(__1.parentUnit as Aircraft))Register(c);
+            var plane=__1.parentUnit as Aircraft;
+            if(c==null||c!=Cabin.Find(plane))return;
+            Register(c);
+            if(c==Cabin.Mercator)MercatorLights.Bind(plane,__1);
         }
         internal static void Register(Cabin cabin){
             if(Encyclopedia.Lookup==null||!Encyclopedia.i)return;
@@ -186,15 +191,15 @@ namespace AH16N.Airborne {
                 hardware=new GameObject("Removable troop rack"){hideFlags=HideFlags.HideAndDontSave};
                 hardware.SetActive(false);
             }
-            foreach(int count in cabin.counts)for(int i=0;i<6;i++){
-                var fit=new Manifest(cabin,count,(Detail)(i%3),hardware,i>=3);
+            foreach(int count in cabin.counts)for(int i=0;i<(cabin==Cabin.Mercator&&count<=32?12:6);i++){
+                var fit=new Manifest(cabin,count,(Detail)(i%3),hardware,i%6>=3,i>=6);
                 if(Encyclopedia.Lookup.ContainsKey(fit.id)){
                     LittleOwl.Log.LogWarning("Airborne cargo name already in use "+fit.id);
                     UObject.Destroy(fit.definition);continue;
                 }
                 menu.Add(fit.id,fit);
                 string role=fit.detail==Detail.Ground?"GND":fit.detail==Detail.Air?"AIR":"MIX";
-                statusNames.Add(fit.definition.unitName,count+" INF "+role+(fit.armed?"+":""));
+                statusNames.Add(fit.definition.unitName,(fit.packed?"OWL + ":"")+count+" INF "+role+(fit.armed?"+":""));
                 Encyclopedia.Lookup.Add(fit.id,fit.definition);
             }
             introduced.Add(cabin);
@@ -202,6 +207,10 @@ namespace AH16N.Airborne {
         internal static Manifest Get(string key)=>key!=null&&menu.TryGetValue(key,out var fit)?fit:null;
         internal static Manifest Get(UnitDefinition d)=>d?Get(d.jsonKey):null;
         internal static Manifest At(Cabin c,int n,Detail d,bool armed=false)=>Get(Manifest.Prefix+c.key+"_"+n+"_"+(int)d+(armed?"_JAS":""));
+        internal static Manifest At(Cabin c,int n,Detail d,bool armed,bool packed){
+            var plain=At(c,n,d,armed);
+            return !packed||plain==null?plain:Get(plain.id+"_OWL");
+        }
         internal static Manifest Loaded(UnitCargo bay){
             var list=bay?bay.GetCargoDefinitions():null;
             return list!=null&&list.Count>0?Get(list[0]):null;
@@ -243,7 +252,13 @@ namespace AH16N.Airborne {
         // Stock FilterList creates the rows here, then matches the old selection by
         // caption on the next frame. Restore the group title before that match.
         if(menu.Count!=0&&__instance.TryGetComponent<ManifestView>(out var card))card.LabelPicker();
-            if(!CanPack||___cargoVisObjects.Count==0||Loaded(___unitCargo)==null)return;
+            if(!CanPack||___cargoVisObjects.Count==0||!___unitCargo)return;
+            if(Loaded(___unitCargo)==null){
+                bool packed=false;
+                foreach(var d in ___unitCargo.GetCargoDefinitions())
+                    if(RideInfo(d,out _,out _,out _,out _,out _)){packed=true;break;}
+                if(!packed)return;
+            }
             foreach(var tile in ___cargoVisObjects){
                 var label=tile.GetComponentInChildren<TMPro.TMP_Text>();
                 if(!label||!label.enabled||label.transform==tile.transform||string.IsNullOrEmpty(label.text))continue;
@@ -334,6 +349,13 @@ namespace AH16N.Airborne {
         // gaining control. Let normal weapon stations and AI pilots through.
         static WeaponStation playerPress;
         static int playerFrame=-1;
+        static bool OccupiedVehicleAtRamp(UnitCargo bay){
+            if(rides.Count==0)return false;
+            var list=physical(bay);
+            if(list==null||list.Count==0)return false;
+            var rear=list.Count==1?list[0]:Rear(bay);
+            return rear&&RideOf(rear.GetDefinition())!=null;
+        }
         static bool AllowPilotFire(Pilot __instance){
             if(!AirNetwork.Playing||menu.Count==0)return true;
             var a=__instance.aircraft;
@@ -344,7 +366,10 @@ namespace AH16N.Airborne {
             if(item is MountedTroops){
                 if(!LittleOwl.IsBird(a))return true;
             }else if(item is UnitCargo bay){
-                if(!Selected(station)&&(bay.currentMass>.01f||!PassengerAircraft(a)))return true;
+                // A held trigger from the previous station cannot deploy an
+                // occupied vehicle on selection. Preserve ordinary freight.
+                if(!Selected(station)&&(bay.currentMass>.01f||!PassengerAircraft(a))&&
+                   !OccupiedVehicleAtRamp(bay))return true;
             }else if(!a.TryGetComponent<RescueWinch>(out var hoist)||!hoist.Equipped||!hoist.HoistSelected())return true;
             var input=GameManager.playerInput;
             if(input==null||!input.GetButton("Fire"))return true;

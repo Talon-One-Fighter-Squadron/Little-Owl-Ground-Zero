@@ -55,6 +55,7 @@ namespace AH16N {
                 page.Bind(uniform,0,block);
                 page.Bind(middle,1,block);
                 page.Bind(coarse,2,block);
+                if(medicBand)page.SetBand(this,true);
             }catch(Exception ex){
                 clothDisabled=true;
                 if(formation!=null)RestoreCloth();
@@ -92,6 +93,7 @@ namespace AH16N {
             const int Size=384,Stride=16;
             readonly Matrix4x4[] poses=new Matrix4x4[Size*Stride];
             readonly Material[] materials=new Material[3];
+            Material band;
             readonly Stack<int> free=new Stack<int>(Size);
             readonly Material source;
             ComputeBuffer buffer;
@@ -114,6 +116,17 @@ namespace AH16N {
                         m.SetBuffer(poseKey,buffer);
                     }
                 }catch{Dispose();throw;}
+            }
+            internal void SetBand(Rider r,bool on){
+                if(!on||!r.AttachBand())return;
+                if(!band){
+                    band=sharedUniform.dye.MakeBand(clothShader,r.palaKit);
+                    band.SetBuffer(poseKey,buffer);
+                }
+                r.sleeveMark.sharedMaterial=band;
+                var block=new MaterialPropertyBlock();
+                block.SetFloat(slotKey,r.poseSlot);
+                r.sleeveMark.SetPropertyBlock(block);
             }
             internal bool Fits(Rider r){
                 if(high>=Size&&free.Count==0||source!=r.shader||materials[0].GetColor(tintKey)!=r.props.GetColor(tintKey))return false;
@@ -143,6 +156,7 @@ namespace AH16N {
             }
             public void Dispose(){
                 field?.Dispose();field=null;
+                if(band)U.Destroy(band);
                 foreach(var m in materials)if(m)U.Destroy(m);
                 buffer?.Release();buffer=null;
             }

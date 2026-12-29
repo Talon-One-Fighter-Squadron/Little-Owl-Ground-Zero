@@ -36,7 +36,7 @@ foreach($file in (Get-ChildItem -LiteralPath "$PSScriptRoot\Src" -Filter '*.cs' 
 $basket=Join-Path $PSScriptRoot 'Baked\Rescue\OwlRescue.bytes'
 $cloth=Join-Path $PSScriptRoot 'Baked\owlformation.bundle'
 $options+="-resource:$cloth,OwlFormation.bundle"
-foreach($asset in 'AirObjects.bin','AirWeave.png','AirFinish.png','AirFoil.bin','owlsilk.bundle'){
+foreach($asset in 'AirObjects.bin','AirWeave.png','AirFinish.png','AirFoil.bin','owlsilk.bundle','owleye.bundle','KiteSight.bytes','HeronSight.bytes','HeronGlass.png','SurveyGlass.png','LinkPanel.png','AidWeave.png','AidRelief.png','CloveSight.bytes','KestrelSight.bytes','PeregrineSight.bytes','PeregrineFeedSight.bytes','FeedSight.bytes','CondorSight.bytes','CondorDrumSight.bytes','CloveShellSight.bytes','CloveArmSight.bytes','CaseSight.bytes'){
     $art=Join-Path $PSScriptRoot "Baked\$asset"
     if(!(Test-Path -LiteralPath $art -PathType Leaf)){throw "Missing airborne resource $asset. Run Art/build.py first."}
     $options+="-resource:$art,$asset"

@@ -36,7 +36,7 @@ namespace AH16N.Airborne {
                 if(other==null||other.on!=this||other==p||other.state==State.Seated||cabin.Lane(other.slot)!=lane)continue;
                 float dz=other.center.z-p.center.z;
                 if(dz<0||dz>headway)continue;
-                if(other.state==State.Sit&&Abs(other.center.x-cabin.PathX(p.slot))>.48f&&other.time>.91f)continue;
+                if(other.state==State.Sit&&Abs(other.center.x-cabin.PathX(p.slot))>.48f&&other.time>.91f*RampTimeScale)continue;
                 headway=dz;
             }
             return headway;
@@ -94,9 +94,10 @@ namespace AH16N.Airborne {
             float steer=E(.016f,.269f,time);
             if(reverse&&time<.23f)next=facing*Q.Euler(0,66*on.cabin.Toward(slot),0);
             facing=Q.RotateTowards(facing,next,dt*191*steer);
-            float want=Min((on.walkOut?(on.cabin.HeloRamp?1.76f:1.39f):1.55f)+.06f*Sin(seed),delta.magnitude*3.41f)*E(.79f,1.38f,ahead);
+            float scale=on.RampTimeScale;
+            float want=Min((on.walkOut?(on.cabin.HeloRamp?1.76f:1.39f):1.55f)+.06f*Sin(seed),delta.magnitude*3.41f)*E(.79f,1.38f,ahead)/scale;
             if(heading<.426f&&time<1.07f)want=0;
-            pace=MoveTowards(pace,want,dt*(pace>want?5.4f:3.9f));
+            pace=MoveTowards(pace,want,dt*(pace>want?5.4f:3.9f)/(scale*scale));
             float stepLength=Min(Max(0,ahead-.795f),pace*dt);
             if(heading>.42f||time>=1.07f)center+=travel*Min(stepLength,delta.magnitude);
             else if(reverse)center.z=Max(on.endZ+.084f,center.z-stepLength*.346f);
@@ -123,7 +124,7 @@ namespace AH16N.Airborne {
         }
         void StrapIn(float now,float dt){
             time+=dt;
-            float u=Clamp01(time/(1.61f+.096f*Sin(seed)));
+            float u=Clamp01(time/((1.61f+.096f*Sin(seed))*on.RampTimeScale));
             float turn=E(.008f,.461f,u);
             float stepIn=E(.075f,.625f,u);
             float down=E(.455f,.804f,u);

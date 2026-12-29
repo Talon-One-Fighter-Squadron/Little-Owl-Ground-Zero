@@ -70,7 +70,7 @@ namespace AH16N.Airborne {
                 note="Flight busy · release first";return false;
             }
             var d=AirCargo.LiftDeck(a);
-            if(!existing&&(d&&(d.Receiving||d.queued!=0||d.inTransit!=0||d.returning||d.owl&&d.owl.active)||
+            if(!existing&&(d&&(d.Receiving||d.queued!=0||d.inTransit!=0||d.returning||d.PassengerBlocked||d.owl&&d.owl.active)||
                AirCargo.BayOf(a) is UnitCargo b&&b&&AirCargo.Occupied(b))){
                 note="Wait for the ramp to clear";return false;
             }
@@ -95,6 +95,7 @@ namespace AH16N.Airborne {
         }
         internal void ReleaseFlight(){
             if(!mapOrder)return;
+            PassengerSeats.Clear(air);
             EndCalls();ResetTimer();releasing=true;hasNext=false;
         }
         void CabinUpdate(){
@@ -106,6 +107,8 @@ namespace AH16N.Airborne {
             if(seats)seats.mapBoarding=collectingFlight;
         }
         void FreeArrival(){
+            PassengerSeats.Clear(air);
+            waitingAid=null;
             EndCalls();
             ApproachHold(false);pitch.Restore();roll.Restore();
             survey?.Clear();
@@ -137,16 +140,18 @@ namespace AH16N.Airborne {
                 if(CalledElsewhere(g))continue;
                 float sq=PickupDistance(g);
                 if(sq>100*100)continue;
-                near.Add((g,g.rendezvous==this?sq-11000:sq));
+                near.Add((g,sq-(g.rendezvous==this?11000:0)-(FieldMedical.ForPickup(g)?22000:0)));
             }
             near.Sort((x,y)=>x.sq.CompareTo(y.sq));
             foreach(var x in near){
-                if(AirCargo.AirRoom(air,seats)<=0)break;
+                if(AirCargo.AirRoom(air,seats)<=PassengerSeats.Held(air))break;
+                if(WaitForAid(x.group))continue;
                 if(AirCargo.Collect(x.group,air))CabinUpdate();
             }
         }
         internal int BoardSelected(HashSet<Team> chosen){
             if(!CanLoad||!PilotOK||!air.IsLanded())return 0;
+            InviteWalkers();
             int booked=0;
             foreach(var g in chosen){
                 if(g.faction!=ownerSide||g.inbound!=null||g.truck!=null||g.recall)continue;
@@ -155,7 +160,7 @@ namespace AH16N.Airborne {
             if(booked>0){incomplete=false;retried=false;ResetTimer();}
             return booked;
         }
-        bool RampBusy=>Busy||seats&&seats.Receiving||freightBay&&AirCargo.Occupied(freightBay);
+        bool RampBusy=>Busy||seats&&seats.Receiving||PassengerSeats.Exchanging(air)||freightBay&&AirCargo.Occupied(freightBay);
         bool AtRest=>air.IsLanded()&&air.radarAlt<1.25f&&air.transform.up.y>.981f&&air.rb.linearVelocity.sqrMagnitude<1.0f;
         // A normal cargo release waits for the doors and accounts for the
         // payload's weight. Never clear the bay or deploy a passenger rack.
@@ -200,9 +205,14 @@ namespace AH16N.Airborne {
                     pilot.SwitchStateNew(state);
                     phase="Approach";
                     until=Time.time+(survey.site-air.GlobalPosition()).magnitude/22f+190;
-                    bool onward=false,called=false;
+                    bool onward=false,called=false,invited=false;
+                    float last=Time.time;
                     while(PilotOK&&pilot.currentState==state){
                         float now=Time.time;
+                        // Suspend only the pickup clock. Releasing the flight,
+                        // losing the pilot or an unsafe LZ still ends the wait.
+                        if(invited&&!releasing)until+=now-last;
+                        last=now;
                         if(!unloading&&(now>until||survey.exhausted||survey.replans>10||!survey.Search())){
                             Depart(false);yield break;
                         }
@@ -213,21 +223,22 @@ namespace AH16N.Airborne {
                         if(waitingAtLZ){
                             if(!called){called=true;until=now+210;pickupCount=Aboard;}
                             if(now>until)releasing=true;
-                            if(!AtRest){ResetTimer();phase="Settling";clearSince=-1;}
+                            if(!AtRest){PassengerSeats.Clear(air);invited=false;ResetTimer();phase="Settling";clearSince=-1;}
                             else if(!readyForBoard&&!releasing){
                                 phase="Unload cargo";
                                 if(EmptyFreight(now)&&AirCargo.OpenAirSeats(air,out bool parked)>0&&parked){
-                                    CabinUpdate();readyForBoard=true;
+                                    CabinUpdate();readyForBoard=true;invited=InviteWalkers();
                                     if(automatic)Gather();
                                 }
                             }else{
                                 CabinUpdate();
                                 if(Aboard>pickupCount)boarded=true;
-                                phase=RampBusy?"Boarding":boarded?"Ready":"Waiting";
-                                if(!hasNext&&AutoReady(now)){onward=true;break;}
+                                invited=InviteWalkers();
+                                phase=RampBusy?"Boarding":invited?"Waiting for rider":boarded?"Ready":"Waiting";
+                                if(!hasNext&&!RetryAid(now)&&AutoReady(now)){onward=true;break;}
                                 if(noSafeSite)phase="No safe LZ";
                                 else if(incomplete)phase="Incomplete";
-                                if(!RampBusy&&(releasing||hasNext&&Aboard>0)){
+                                if(!RampBusy&&(releasing||!invited&&hasNext&&Aboard>0)){
                                     if(clearSince<0)clearSince=now;
                                     if(now-clearSince>2.5f){
                                         if(releasing){Depart(true);yield break;}

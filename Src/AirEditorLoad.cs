@@ -82,7 +82,7 @@ namespace AH16N.Airborne {
                     foreach(string name in m.Cargo){
                         var p=AirCargo.Get(name);
                         if(p!=null&&p.cabin==hold)count=p.count;
-                        else if(!Encyclopedia.Lookup.TryGetValue(name,out var def)||!def)blocked=true;
+                        else if(!AirCargo.ResolveRide(name,out var def)||!def)blocked=true;
                     }
                 }else if(!(saved is SavedEmptyMount)&&!(saved is SavedWeaponMount))blocked=true;
                 return;

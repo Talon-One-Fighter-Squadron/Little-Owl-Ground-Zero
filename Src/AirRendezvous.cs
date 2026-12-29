@@ -17,8 +17,16 @@ namespace AH16N.Airborne {
             readonly Instruction order;
             readonly FootDetail script;
             readonly bool guard;
+            internal readonly bool concealed;
             internal Call(Team g){
                 team=g;prior=g.goal;order=g.order;script=g.script;guard=g.guardPost;
+                // Every stationary mission spawn starts on guard. A parked
+                // fireteam in the open is not necessarily concealing itself.
+                concealed=guard&&script!=null&&script.conditional;
+                if(!concealed)foreach(var p in g.members){
+                    if(p==null||p.state!=State.Field)continue;
+                    if(p.Sheltered||p.DirectLow>.64f){concealed=true;break;}
+                }
             }
             internal void Restore(){
                 team.rendezvous=null;
@@ -41,7 +49,12 @@ namespace AH16N.Airborne {
             foreach(var g in f.groups){
                 if(g.rendezvous||!automatic&&!selected.Contains(g))continue;
                 float sq=PickupDistance(g);
-                if(sq<=100*100)near.Add((g,sq));
+                if(!(sq<=100*100))continue;
+                if(FieldMedical.ForPickup(g)){
+                    if(automatic)WatchAid(g,sq);
+                    continue;
+                }
+                near.Add((g,sq));
             }
             near.Sort((x,y)=>x.sq.CompareTo(y.sq));
             int tries=0;
@@ -101,6 +114,9 @@ namespace AH16N.Airborne {
             }
         }
         void EndCalls(){
+            guidance?.Stop();
+            guidance=null;
+            aidSignals=null;
             if(calls==null)return;
             foreach(var call in calls)if(call.team.rendezvous==this)call.Restore();
             calls=null;

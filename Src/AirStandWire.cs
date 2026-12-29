@@ -55,6 +55,7 @@ namespace AH16N.Airborne {
                     post=new GunStand(b.cart,Flight.action.transform);
                 }
                 if(!a.set||a.cart!=b.cart)t=1;
+                post.GunView(member);
                 AirObjects.Set(post.head,true);
                 post.pad[0]=b.pad0;post.pad[1]=b.pad1;post.pad[2]=b.pad2;
                 var at=new GlobalPosition(V.LerpUnclamped(a.place,b.place,t)).ToLocalPosition();

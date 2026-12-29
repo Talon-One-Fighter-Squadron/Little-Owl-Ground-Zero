@@ -10,6 +10,7 @@ namespace AH16N.Airborne {
             internal V pos,to;
             internal Q facing,heading,land,roll;
             internal float rise;
+            internal bool supported,nextSupported;
         }
         Sole leftBoot,rightBoot;
         int swing;
@@ -27,13 +28,16 @@ namespace AH16N.Airborne {
         internal float Plant=>swing==0?0:swing*(1-step);
         // These functions use continuous support coordinates, even through
         // large map-origin shifts. Physics queries always use local coordinates.
-        internal V Surface(V at,out Q tilt){
+        internal V Surface(V at,out Q tilt)=>SoleSurface(at,out tilt,out _);
+        V SoleSurface(V at,out Q tilt,out bool supported){
+            supported=false;
             if(localSoles)return HatchFloor(at,out tilt);
             if(on)return on.Project(at,out tilt);
             tilt=Q.identity;
             var point=new GlobalPosition(at).ToLocalPosition();
             if(Transport.Support(point+V.up*.54f,1.28f,out var ground,out var n)){
                 tilt=Q.FromToRotation(V.up,n);
+                supported=true;
                 return ground.ToGlobalPosition().AsVector3();
             }
             return at;
@@ -45,13 +49,18 @@ namespace AH16N.Airborne {
             swing=0;step=0;
             for(int k=-1;k<=1;k+=2){
                 ref var foot=ref(k<0?ref leftBoot:ref rightBoot);
-                foot.pos=Surface(support+yaw*new V(k*separation,0,k*lead),out foot.roll);
+                foot.pos=SoleSurface(support+yaw*new V(k*separation,0,k*lead),out foot.roll,out foot.supported);
                 foot.facing=yaw*Q.Euler(0,k*7,0);
             }
         }
         // Only reuse a completed, unchanging stance on solid ground. Feet
         // defined in carrier space and all live steps always sample the surface.
-        bool stanceKnown,cacheFooting;
+        bool stanceKnown,cacheFooting,stanceTread;
+        // Special stances own their ankle clearance, notably the medic's
+        // rear boot. A cached kneel must not cross that ownership change.
+        bool PlainStep(float now)=>injury==null&&assisting==null&&!ride&&van==null&&
+            !stationKeeping&&collect==null&&!vaulting&&prone<=0&&!RaisingOrder&&
+            !Sheltered&&coverBlend<=0&&raiseBlend<=0&&turnIntoCover==0&&!Signalling(now);
         GlobalPosition stancePoint;
         Q stanceDir,stanceL,stanceR;
         V soleL,soleR;
@@ -62,7 +71,8 @@ namespace AH16N.Airborne {
             if(!cacheFooting){stanceKnown=false;return false;}
             // Once the knee is actually down the boot solve is rigid too. Upper body,
             // muzzle and terrain contacts continue independently.
-            if(stanceKnown&&height==nominal&&soleKnee==knee&&soleSplit==upperSet&&stancePoint.Equals(boots)&&stanceDir.Equals(facing)){
+            if(stanceKnown&&height==nominal&&soleKnee==knee&&soleSplit==upperSet&&stancePoint.Equals(boots)&&stanceDir.Equals(facing)&&
+               (knee==0||stanceTread==PlainStep(pose.time-seed))){
                 pose.plantedKnee=solePlant;
                 pose.footL=soleL;pose.footR=soleR;pose.rotL=stanceL;pose.rotR=stanceR;
                 height=solved;return true;
@@ -167,16 +177,25 @@ namespace AH16N.Airborne {
             width=Lerp(width,Lerp(.068f,.052f,run),flow)+.075f*turning;
             if(turning>0)beat=Lerp(beat,Min(beat,Lerp(.293f,.218f,E(.81f,2.56f,speed))),turning);
             width+=split*Lerp(.047f,.014f,stable);
+            bool brace=stable>0&&peekSide!=0&&!overTop&&(shelter==Shelter.Lean||shelter==Shelter.Look);
+            if(brace){
+                width=Max(width,.233f*stable);
+                beat=Min(beat,.218f);
+            }
             bool kneeling=!on&&knee>.001f;
             float set=kneeling?E(.006f,managedKnee?.434f:.269f,knee):0;
             // A trailing knee is still bent for most of the first step out of a kneel.
             // Aim that step at the posture at touchdown, before it has to bear weight.
             bool rising=fieldStep&&managedKnee&&!IsLow&&prone<=.001f;
+            // The Condor's wider tripod brings its rear-left pad under the
+            // usual lead toe. Shorten only the gunner's kneeling step, so
+            // the sole still lands through the normal swing and floor solve.
+            bool shortPlant=kneeling&&stationKeeping&&crew!=null&&crew.cart&&crew.gun==this&&crew.Anchored;
             V Left(int s,float remaining=0){
                 // Step back before lowering. Put the lead ankle almost under
                 // the raised knee, never directly beside the down knee.
-                float stride=s<0?(managedKnee?.421f:.187f):(managedKnee?-.536f:-.522f);
-                float atRest=-s*(stable*.034f+split*(s<0?.176f:.123f));
+                float stride=s<0?(shortPlant?.062f:managedKnee?.421f:.187f):(managedKnee?-.536f:-.522f);
+                float atRest=brace?-s*.119f:-s*(stable*.034f+split*(s<0?.176f:.123f));
                 float plant=rising&&s>0&&remaining>0&&moving?
                     Min(set,E(.055f,.703f,knee-2.14f*remaining)*(1-E(.12f,.655f,speed))):set;
                 return center+head*new V(s*(width+.072f*plant),0,Lerp(atRest,stride,plant));
@@ -236,7 +255,7 @@ namespace AH16N.Airborne {
                 // space to avoid two acos calls for every pair of planted boots.
                 const float turnDot=.97236992f;
                 bool rotating=!moving&&(Abs(Q.Dot(head,rightBoot.facing))<turnDot||Abs(Q.Dot(head,leftBoot.facing))<turnDot);
-                if(moving||Max(dl,dr)>(set>.97f?.0051f:split>.91f?.0064f:.0324f)||rotating){
+                if(moving||Max(dl,dr)>(brace?.0026f:set>.97f?.0051f:split>.91f?.0064f:.0324f)||rotating){
                     swing=moving&&lastFoot!=0?-(int)lastFoot:dl>dr?-1:1;
                     if(managedKnee&&knee>.151f&&knee<.85f&&!moving&&dr>.028f)swing=1;
                     else if(lateral>.44f&&V.Dot(rightBoot.pos-leftBoot.pos,along)<.401f)
@@ -277,7 +296,7 @@ namespace AH16N.Airborne {
                         float tickLimit=1+Floor(load/(Max(.24f,speed)*dt)+.04f);
                         interval=Max(4f,Min(Round(interval/dt),Max(Ceil(.77f*interval/dt),tickLimit)))*dt;
                     }
-                    foot.to=Surface(Candidate(swing),out foot.land);
+                    foot.to=SoleSurface(Candidate(swing),out foot.land,out foot.nextSupported);
                     foot.heading=head*(swing<0?outLeft:outRight);
                     foot.rise=outbound?.074f:(managedKnee&&!moving&&swing<0?.07f:.099f)+.066f*run-flow*(.044f+.011f*run)-.038f*lateral-.043f*split-.023f*E(.66f,1.5f,speed)*Ease(upperSet)*E(3.25f,1.69f,speed)+.45f*Abs(foot.to.y-foot.pos.y);
                 }
@@ -297,13 +316,13 @@ namespace AH16N.Airborne {
                     float err=(to-foot.to).sqrMagnitude;
                     if(err>(outbound?.00024f:Lerp(.0036f,.0014f,turning))){
                         float rateTo=outbound?23f:fieldStep&&!moving?21f:15f+6f*turning;
-                        foot.to=Surface(V.Lerp(foot.to,to,dt*rateTo),out foot.land);
+                        foot.to=SoleSurface(V.Lerp(foot.to,to,dt*rateTo),out foot.land,out foot.nextSupported);
                         foot.heading=Q.Slerp(foot.heading,head,dt*8);
                     }
                 }
                 phase=Sin(PI*Min(step,1));
                 if(step>=1){
-                    foot.pos=foot.to;foot.facing=foot.heading;foot.roll=foot.land;lastFoot=swing;swing=0;
+                    foot.pos=foot.to;foot.facing=foot.heading;foot.roll=foot.land;foot.supported=foot.nextSupported;lastFoot=swing;swing=0;
                     steps++;
                     if(speed>.202f&&(!on||!stepping)){
                         Noise n=(Noise)((int)(on?Noise.Deck0:Noise.Dirt0)+(steps+id)%3);
@@ -340,11 +359,13 @@ namespace AH16N.Airborne {
             var goal=new FootFrame{
                 dt=dt,speed=speed,step=step,interval=interval,knee=knee,flow=flow,swingAmount=swingAmount,phase=phase,cycleCos=cycleCos,
                 outbound=outbound,follow=follow,fieldStep=fieldStep,localSoles=localSoles,kneeling=kneeling,
+                protectToe=fieldStep&&!outbound&&(kneeling||flow>0)&&PlainStep(pose.time-seed),
                 swing=swing,
                 head=head,
                 center=center,direction=direction,heading=heading,
                 leftBoot=leftBoot,rightBoot=rightBoot
             };
+            if(cacheFooting)stanceTread=goal.protectToe;
             if(pass!=null&&fieldStep&&swing!=0&&rig.CanProject){
                 rig.ScheduleStep(this,in goal,in pose,stand,point,lastHipY,pass);
                 return true;
@@ -358,11 +379,21 @@ namespace AH16N.Airborne {
         // Cabin and ramp traversal use the same math on the simulation thread.
         internal struct FootFrame {
             internal float dt,speed,step,interval,knee,flow,swingAmount,phase,cycleCos;
-            internal bool outbound,follow,fieldStep,localSoles,kneeling;
+            internal bool outbound,follow,fieldStep,localSoles,kneeling,protectToe;
             internal int swing;
             internal Q head;
             internal V center,direction,heading;
             internal Sole leftBoot,rightBoot;
+            // The .114 m roll pivot is behind the tip of the curved sole.
+            // Lift only a deeply buried toe along world up. During toe-off
+            // the swing already provides some or all of that clearance.
+            static float TreadLift(Q slope,V rise,Q dir,float air){
+                V up=slope*V.up;
+                if(up.y<.77f)return 0;
+                float depth=-V.Dot(up,rise+dir*new V(0,-.082f,.214f))-air*up.y;
+                if(depth<=.020f)return 0;
+                return Min(.080f,(depth-.008f)*E(.020f,.040f,depth)/up.y);
+            }
             internal void Project(Person live,ref Posture pose,ref float stand,ref float lastHipY,out bool hipRising){
                 Q inv=Q.Inverse(head);
                 float bend=0;
@@ -378,6 +409,7 @@ namespace AH16N.Airborne {
                 for(int k=-1;k<=1;k+=2){
                     ref var foot=ref(k<0?ref leftBoot:ref rightBoot);
                     V at=foot.pos;Q dir=foot.roll*foot.facing;
+                    float air=0,rollAngle=0;
                     if(swing==k){
                         float u=Ease(step);
                         // Let the knee lead the foot. The boot passes below the
@@ -389,7 +421,8 @@ namespace AH16N.Airborne {
                             float toe=Lerp(.092f,.071f,E(.32f,.68f,live.grade));
                             at.y=Lerp(at.y,floor,E(0,.26f,phase))+phase*toe;
                         }else{
-                            at.y+=phase*foot.rise*(1+flow*.16f*(1-2*step));
+                            air=phase*foot.rise*(1+flow*.16f*(1-2*step));
+                            at.y+=air;
                             if(flow>0)at+=head*V.right*(k*.012f*flow*phase);
                         }
                         dir=Q.Slerp(dir,foot.land*foot.heading,u);
@@ -464,7 +497,8 @@ namespace AH16N.Airborne {
                         float back=V.Dot(center-at,heading);
                         if(back>.112f){
                             float push=flow*E(.112f,.435f,back);
-                            Q off=Q.Euler(55f*push,0,0);
+                            rollAngle=55f*push;
+                            Q off=Q.Euler(rollAngle,0,0);
                             V toe=V.forward*.114f;
                             rise=dir*(toe+off*(V.up*.103f-toe));
                             dir*=off;
@@ -474,7 +508,8 @@ namespace AH16N.Airborne {
                         pose.plantedKnee=E(.045f,.75f,knee);
                         float behind=V.Dot(center-at,heading);
                         float tilt=E(.018f,.414f,behind)*E(0,.792f,knee);
-                        Q r=Q.Euler(57*tilt,0,0);
+                        rollAngle=57*tilt;
+                        Q r=Q.Euler(rollAngle,0,0);
                         V toe=new V(0,0,.114f);
                         rise=dir*(toe+r*(V.up*.103f-toe));
                         dir*=r;
@@ -501,6 +536,10 @@ namespace AH16N.Airborne {
                         float onto=E(.42f-.345f*depth,.961f,step);
                         bend=Max(bend,Min(.187f,Max(0,LegDrop(plant,k)))*onto);
                     }
+                    // Apply after reach and hip projection so an ankle lift
+                    // cannot change support, footsteps or body motion.
+                    if(protectToe&&rollAngle>20.32f&&foot.supported&&(swing!=k||foot.nextSupported))
+                        boot.y+=TreadLift(swing==k&&step>.5f?foot.land:foot.roll,rise,dir,air);
                     if(k<0){pose.footL=boot;pose.rotL=inv*dir;}
                     else {pose.footR=boot;pose.rotR=inv*dir;}
                 }

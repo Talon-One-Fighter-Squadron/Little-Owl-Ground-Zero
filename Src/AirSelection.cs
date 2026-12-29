@@ -11,6 +11,8 @@ namespace AH16N.Airborne {
         internal struct Plot {
             internal UnitMapIcon icon;
             internal GroundVehicle friendly;
+            internal Unit carrier;
+            internal Aircraft pilot;
             internal P at;
             internal bool selected,hostile;
         }
@@ -74,6 +76,11 @@ namespace AH16N.Airborne {
             if(!Visible||!Flight.action)return;
             if((a-b).sqrMagnitude<100)return;
             Rect rect=Region(a,b);
+            if(Boarding){
+                PositionContacts(true);
+                ChooseCarrier(rect.center,rect,false);
+                return;
+            }
             if(TargetBox){
                 // Refresh the displayed tracks once on release. Keep the
                 // selected friendlies and the armed directive for IssueGroup.
@@ -91,11 +98,16 @@ namespace AH16N.Airborne {
                 else Show(compact?"No hostiles\nin box":"No hostile contacts in box",true);
                 return;
             }
-            Cancel();
-            if(!add)ClearSelection();
             // Refresh both lists and their clusters before sampling. A single
             // +N badge represents every team in it, including later pages.
+            PositionContacts(true);
             PlaceSymbols();
+            bool ground=false;
+            for(int i=0;i<markCount;i++)if(rect.Contains(marks[i].rect.anchoredPosition)){ground=true;break;}
+            if(!ground)foreach(var plot in plots)if(plot.friendly&&rect.Contains(plot.at)){ground=true;break;}
+            if(!ground&&pending==Directive.None&&airPick==0&&ChooseCarrier(rect.center,rect,true))return;
+            Cancel();
+            if(!add)ClearSelection();
             int first=-1;
             for(int i=0;i<cluster.Count;i++){
                 int n=cluster[i];
@@ -132,7 +144,7 @@ namespace AH16N.Airborne {
         void PruneVehicles(){
             for(int i=vehicles.Count-1;i>=0;i--){
                 var car=vehicles[i];
-                if(!Flight.action.AvailableCar(car,side)||!map.TryGetIcon(car,out var icon)||!Shown(icon))vehicles.RemoveAt(i);
+                if(!Flight.action.AvailableCar(car,side))vehicles.RemoveAt(i);
             }
         }
         // Run only while INF is visible. Read positions from the game's
@@ -141,7 +153,7 @@ namespace AH16N.Airborne {
             var tr=map.mapImage.transform;
             if(!force&&Time.unscaledTime<scanAt&&(oldCenter-tr.position).sqrMagnitude<1&&oldScale==tr.lossyScale.x)return;
             oldCenter=tr.position;oldScale=tr.lossyScale.x;scanAt=Time.unscaledTime+.092f;
-            plots.Clear();directed.Clear();
+            plots.Clear();directed.Clear();plottedAllies.Clear();
             var f=Flight.action;
             foreach(var t in chosen)if(t.goal.target)directed.Add(t.goal.target);
             foreach(var car in vehicles)if(car){
@@ -152,27 +164,32 @@ namespace AH16N.Airborne {
                 if(!(raw is UnitMapIcon icon)||!icon)continue;
                 var u=icon.unit;
                 if(!(u is GroundVehicle||u is Aircraft||u is Building||u is Ship)||!u||!icon.iconImage)continue;
-                bool friend=u.NetworkHQ==side;
-                if(friend&&!(u is GroundVehicle))continue;
+                if(u.NetworkHQ==side){
+                    if(u is GroundVehicle||u is Aircraft)PlotAlly(u);
+                    continue;
+                }
                 P pt=surface.InverseTransformPoint(icon.iconImage.transform.position);
                 if(Abs(pt.x)>447||Abs(pt.y)>447||!Shown(icon))continue;
-                var car=friend?u as GroundVehicle:null;
-                if(friend?!f.AvailableCar(car,side):!Hostile(u))continue;
-                plots.Add(new Plot{at=pt,icon=icon,friendly=car,hostile=!friend,selected=friend?vehicles.Contains(car):directed.Contains(u)});
+                if(!Hostile(u))continue;
+                plots.Add(new Plot{at=pt,icon=icon,hostile=true,selected=directed.Contains(u)});
             }
+            AlliedFallback(force);
             contactGraphic.SetVerticesDirty();
         }
         // A friendly centre wins a tie. Focusing an enemy obscured by
         // friendlies is still possible with FIRE and the contact chooser.
         bool PickContact(P pixel,P pt,bool add,float badge){
             PositionContacts(true);
-            float blue=17*17,red=19*19;
+            float blue=19*19,red=19*19,sky=float.PositiveInfinity;
             bool vehicle=false,enemy=false;
             foreach(var p in plots){
                 float d=(pt-p.at).sqrMagnitude;
                 if(p.friendly&&d<=blue){vehicle=true;blue=d;}
                 if(p.hostile&&d<=red){enemy=true;red=d;}
+                if(p.pilot&&d<=19*19)sky=Min(sky,d);
             }
+            if(!airPage&&sky<badge&&(!vehicle||sky<blue)&&(!enemy||sky<=red))
+                return ChooseCarrier(pt,null,true);
             if(!airPage&&!add&&Any&&enemy&&red<badge&&(!vehicle||red<blue)){
                 pending=Directive.Fire;
                 Click(pixel,false);
@@ -184,7 +201,7 @@ namespace AH16N.Airborne {
             foreach(var p in plots){
                 if(!p.friendly)continue;
                 float d=(pt-p.at).sqrMagnitude;
-                if(d>17*17)continue;
+                if(d>19*19)continue;
                 if(!nearest&&d<=blue)nearest=p.friendly;
                 else underCursor.Add(p.friendly);
             }

@@ -65,7 +65,8 @@ namespace AH16N.Airborne {
                 ResetTimer();autoCount=Aboard;onwardAt=now+AutoDelay;
                 return false;
             }
-            if(now<onwardAt)return false;
+            if(now<onwardAt||PassengerSeats.Held(air)>0)return false;
+            if(FieldMedical.Aboard(seats))return MedicalReturn(now);
             var here=air.transform.position;
             if(approach==null){
                 noSafeSite=false;checking=0;

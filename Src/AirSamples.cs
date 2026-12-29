@@ -36,6 +36,7 @@ namespace AH16N.Airborne {
             Transform frame=null;
             if(d&&d.plane)frame=d.plane.transform;
             else if(d&&d.shore&&d.shore.ship)frame=d.shore.ship.transform;
+            else if(s.injury!=null&&s.injury.basket)frame=s.injury.basket.MedicalFrame;
             else if(s.van!=null&&s.van.mount&&(s.state==State.Mount||s.state==State.Road||s.state==State.Alight))
                 frame=s.van.mount.transform;
             V coord=frame?frame.InverseTransformPoint(world):world.ToGlobalPosition().AsVector3();
@@ -100,7 +101,8 @@ namespace AH16N.Airborne {
             int bits=(x.line>0||x.handheld>0||x.shoulder>0?1:0)|
                 (x.brace>0||x.release>0||x.openLeft>0||x.openRight>0||x.secure>0||x.onCord>0?2:0)|
                 (x.launch.draw>0?4:0)|(x.observe>0||x.slingOut>0?8:0)|(x.cabinSeat?16:0)|
-                (x.guard>0||x.lift>0||x.narrow>0||x.straps>0?32:0)|(x.fromHelper!=V.zero?64:0);
+                (x.guard>0||x.lift>0||x.narrow>0||x.straps>0?32:0)|(x.fromHelper!=V.zero?64:0)|
+                (x.casualty>0?128:0);
             m.B(bits);m.Delta(x.pitch);m.Delta(x.twist);m.Delta(x.lean);m.Delta(x.look);m.Delta(x.nod);
             m.Delta(x.stride,100);m.Unit(x.motion);m.Unit(x.seat);m.Unit(x.trail);m.Unit(x.plantedKnee);
             m.Unit(x.flat);m.Delta(x.waist,2);m.Unit(x.advance);
@@ -122,6 +124,7 @@ namespace AH16N.Airborne {
             if((bits&8)!=0){m.Unit(x.observe);m.Unit(x.slingOut);}
             if((bits&32)!=0){m.Unit(x.guard);m.Unit(x.lift);m.Unit(x.narrow);m.Unit(x.straps);}
             if((bits&64)!=0)m.Small(x.fromHelper,80);
+            if((bits&128)!=0)m.Unit(x.casualty);
         }
         static void GetPose(ref Input m,ref Posture x){
             int bits=m.B();
@@ -149,6 +152,17 @@ namespace AH16N.Airborne {
             if((bits&8)!=0){x.observe=m.Unit();x.slingOut=m.Unit();}
             if((bits&32)!=0){x.guard=m.Unit();x.lift=m.Unit();x.narrow=m.Unit();x.straps=m.Unit();}
             if((bits&64)!=0)x.fromHelper=m.Small(80);
+            if((bits&128)!=0)x.casualty=m.Unit();
+        }
+        // A stationary helper can be sampled 210 ms apart. Blend both
+        // wrists using the existing samples, without sending more poses.
+        static void MixAssistance(in Posture a,in Posture b,float t,ref Posture x){
+            if(a.brace<=0||a.release<=0||b.brace<=0||b.release<=0)return;
+            x.leftFacing=Q.Slerp(a.leftFacing,b.leftFacing,t);
+            x.rightFacing=Q.Slerp(a.rightFacing,b.rightFacing,t);
+            x.openLeft=Mathf.Lerp(a.openLeft,b.openLeft,t);
+            x.openRight=Mathf.Lerp(a.openRight,b.openRight,t);
+            x.secure=Mathf.Lerp(a.secure,b.secure,t);
         }
         static void Mix(in Posture a,in Posture b,float t,out Posture x){
             x=b;
@@ -157,6 +171,7 @@ namespace AH16N.Airborne {
             x.look=L(a.look,b.look);x.nod=L(a.nod,b.nod);x.stride=L(a.stride,b.stride);
             x.advance=L(a.advance,b.advance);x.motion=L(a.motion,b.motion);x.waist=L(a.waist,b.waist);
             x.seat=L(a.seat,b.seat);x.flat=L(a.flat,b.flat);x.trail=L(a.trail,b.trail);
+            x.casualty=L(a.casualty,b.casualty);
             x.footL=V.LerpUnclamped(a.footL,b.footL,t);x.footR=V.LerpUnclamped(a.footR,b.footR,t);
             x.rotL=Q.Lerp(a.rotL,b.rotL,t);x.rotR=Q.Lerp(a.rotR,b.rotR,t);
             x.plantedKnee=L(a.plantedKnee,b.plantedKnee);x.line=L(a.line,b.line);

@@ -102,6 +102,7 @@ namespace AH16N.Airborne {
         internal void RegisterPlacement(FootDetail d){
             if(missionFoot==null)missionFoot=new Dictionary<string,FootDetail>(StringComparer.Ordinal);
             missionFoot.Add(d.saved.UniqueName,d);
+            RangeTargets.Prepare(d);
             if(!footListening&&d.conditional){
                 MissionManager.onObjectiveStarted.AddListener(this,FootObjective);
                 footListening=true;

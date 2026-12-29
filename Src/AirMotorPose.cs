@@ -57,7 +57,7 @@ namespace AH16N.Airborne {
             grade=dock.rise/Max(.64f,fit.reach-fit.Platform);
             // Moving along a slope covers less horizontal ground per step.
             // Match foot cadence to the actual travel along that surface.
-            walkDuration=(walkSpan+fit.reach*(Sqrt(1+grade*grade)-1))/(1.441f+.066f*Sin(seed))+.255f+.273f*E(.374f,.69f,grade);
+            walkDuration=(walkSpan+fit.reach*(Sqrt(1+grade*grade)-1))/(1.726f+.072f*Sin(seed))+.202f+.246f*E(.374f,.69f,grade);
             hipOnRamp=false;
             localSoles=true;knee=0;swing=0;lastSpeed=0;
             if(state==State.Mount)SetBoots(localStart,localYaw,truckFrom);
@@ -103,10 +103,10 @@ namespace AH16N.Airborne {
                 return;
             }
             bool climb=state==State.Mount;
-            float duration=walkDuration+.523f;
+            float duration=walkDuration+.446f;
             float at=climb?time:duration-time;
             float u=Clamp01(at/walkDuration);
-            const float ramp=.116f;
+            const float ramp=.104f;
             // Constant central stride, integrated ease at both endpoints.
             float z=u<ramp?u*u/(2*ramp):u>1-ramp?1-ramp-(1-u)*(1-u)/(2*ramp):u-ramp*.5f;
             z/=1-ramp;
@@ -121,12 +121,12 @@ namespace AH16N.Airborne {
             // The cramped cabs keep the passenger folded until the turn
             // into the chair finishes. The APC roof rises beyond its sill.
             float bow=E(-1.212f,-.31f,depth)*(layout.Side||layout.SpareDoor?1:1-E(.14f,.672f,depth));
-            float stepOn=E(0,.48f,at);
+            float stepOn=E(0,.314f,at);
             float crouch=E(-layout.reach-.15f,-.41f,depth);
             float incline=E(.328f,.64f,grade);
             float plant=E(-layout.reach-.559f,-layout.reach+.283f,depth);
             crouch=Lerp(crouch,Max(crouch,plant*.81f),incline);
-            float load=E(0,.274f,at);
+            float load=E(0,.240f,at);
             var travel=climb?V.forward:V.back;
             var axis=climb?Q.Slerp(localYaw,Q.identity,load):Q.Euler(0,180,0);
             // The LCV's last pair sits almost level with the jamb. Let the
@@ -138,7 +138,7 @@ namespace AH16N.Airborne {
             // Shift weight toward the cushion before bringing the leading
             // shoulder around a cab jamb. Keep both feet using the same curve.
             float tuckSide=layout.Side?E(-.235f,.247f,depth)*(1-sit):0;
-            float along=Lerp(hatchStart.x,0,E(0,.537f,at))+hatchArrival.x*turn;
+            float along=Lerp(hatchStart.x,0,E(0,.443f,at))+hatchArrival.x*turn;
             // A soldier leaving a narrow cab has to clear the forward jamb
             // with the helmet before transferring weight onto the step.
             float slip=climb?0:tuckSide*InverseLerp(1.071f,.926f,layout.span);
@@ -179,7 +179,7 @@ namespace AH16N.Airborne {
             }
             int s=layout.Side?1:hatchArrival.x<0?-1:1;
             float jaw=(climb?.461f:.501f)*layout.high;
-            V handle=new V(s*.405f*layout.span,jaw,.067f-jaw*layout.slope);
+            V handle=new V(s*.405f*layout.span,jaw,(layout.Side?.197f:.148f)-jaw*layout.slope);
             float alongRail=depth-handle.z;
             float brace=climb?E(-.783f,-.402f,alongRail)*(1-E(-.254f,.124f,alongRail)):
                 E(-.177f,.134f,alongRail)*(1-E(.353f,.674f,alongRail));
@@ -207,7 +207,7 @@ namespace AH16N.Airborne {
             else EndRide(threshold+frame*hatchStart);
         }
         void StepRail(float now,V edge,Q deck,Posture seated){
-            float u=Clamp01(time/(1.549f+.069f*Sin(seed)));
+            float u=Clamp01(time/(1.337f+.061f*Sin(seed)));
             float lockOn=E(.01f,.245f,u),rise=E(.318f,.713f,u),rot=E(.418f,.897f,u);
             float settle=E(.714f,1,u),back=E(.414f,.888f,u);
             // Transfer weight onto the rail before pushing off. Arrivals are

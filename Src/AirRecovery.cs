@@ -8,7 +8,7 @@ namespace AH16N.Airborne {
     // An actual object from the casualty, first falling and then resting in
     // map space. The same magazine array follows the object through pickup.
     internal sealed partial class LostKit {
-        internal static readonly V Fulcrum=new V(0,.033f,.192f);
+        V Fulcrum=>crew.Fulcrum;
         internal static readonly V SlungPoint=new V(.226f,.134f,-.236f);
         internal static readonly Q SlungAngle=Q.Euler(-76,-114,10);
         internal readonly Crew crew;
@@ -71,7 +71,7 @@ namespace AH16N.Airborne {
             float best=36*36;
             if(crew.owner.guardPost||crew.owner.order==Instruction.Recall&&!installed)return false;
             foreach(var s in crew.owner.members){
-                if(s==null||s.state!=State.Field||s.on||s.vaulting||s.crew!=null||s.collect!=null||s.health<=0||s.stores.changing||s.launcher!=TubeRole.None)continue;
+                if(s==null||s.state!=State.Field||s.on||s.vaulting||s.crew!=null||s.collect!=null||s.health<=0||s.stores.changing||s.launcher!=TubeRole.None||FieldMedical.Busy(s))continue;
                 float cost=Flat(s.boots-at).sqrMagnitude;
                 if(s.role==Job.Marksman)cost+=6;
                 if(cost>=best||!Reachable(s,at,s.team.Pushing?12:36,1.45f))continue;

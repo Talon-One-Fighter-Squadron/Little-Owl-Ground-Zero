@@ -40,6 +40,7 @@ namespace AH16N {
         }
         void ClearGuide(){
             guideVisible=guideReady=false;guideCount=0;guidePilot=null;guideOffset=default;
+            nearPatient=null;patientPath=false;
             survivors.Clear();routes.Clear();eligible.Clear();scanAt=routeAt=0;
             scope?.Hide();
         }
@@ -80,10 +81,11 @@ namespace AH16N {
                     }
                 }
                 if(far)survivors.Add(far);
+                FindMedicalMarker(origin);
                 scanAt=Time.time+.25f;
                 routePhase=state;
             }
-            if(parked&&survivors.Count==0){scope?.Hide();return;}
+            if(parked&&survivors.Count==0&&nearPatient==null){scope?.Hide();return;}
 
             V probe=new V(origin.x,top.y+.2f,origin.z);
             bool below=RescueCable.Surface(probe,RescueCable.Limit+RescueCable.Hook+1,out var floor,out var normal,out bool wet);
@@ -136,6 +138,20 @@ namespace AH16N {
                 }
                 marks.Add(xy);
             }
+            bool medical=false;
+            if(!locked&&!validRoute&&nearPatient!=null&&Airborne.FieldMedical.Wounded(nearPatient)){
+                V delta=nearPatient.point-origin;
+                var offset=new Vector2(V.Dot(delta,right),V.Dot(delta,forward));
+                float r=offset.sqrMagnitude;
+                if(r>GuideRange*GuideRange){
+                    if(!parked&&r<outside){outside=r;bearing=offset;}
+                }else if(r<nearest||r<=Airborne.FieldMedical.BasketReach*Airborne.FieldMedical.BasketReach){
+                    reach=Airborne.FieldMedical.BasketReach;
+                    if(refresh)patientPath=!high&&!wet&&Airborne.FieldMedical.Reachable(nearPatient,bottom);
+                    medical=true;primary=marks.Count;guidePilot=null;nearest=r;
+                    guideOffset=offset;validRoute=patientPath&&r<=reach*reach;marks.Add(offset);
+                }
+            }
             if(parked&&primary<0){scope?.Hide();return;}
             guideReady=validRoute&&settled&&!high&&(parked||down);
             bool edge=primary<0&&outside<float.PositiveInfinity;
@@ -144,6 +160,7 @@ namespace AH16N {
             string cue=high?"TOO HIGH":locked?Status:edge?"OUT OF RANGE":primary<0?"NONE IN 40 M":!validRoute?
                 (nearest>reach*reach?"ALIGN":"REPOSITION"):!settled&&state!=Phase.Lowering?"HOLD HOVER":
                 parked?"FIRE TO LOWER":state==Phase.Lowering?"LOWERING":"HOLD HOVER";
+            if(medical&&!high&&nearest>reach*reach)cue="ALIGN WIA";
             if(scope==null)scope=new HoistScope(air.transform);
             if(scope.Draw(marks,edge?0:primary,reach,below,guideReady,high,cue,parked?-1:cable.Paid,edge?Sqrt(outside):-1)){
                 guideVisible=true;guideCount=visibleCount;

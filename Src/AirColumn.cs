@@ -3,8 +3,8 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 namespace AH16N.Airborne {
     internal sealed partial class ConsolePage {
-        void Column(){
-            Write(root,"INFANTRY",6,7,105,31,19,lit);
+        void Column(RectTransform root){
+            // The two crew actions share this row with HELI.
             AirSwitch(119,2,82);
             counts=Write(root,"",6,39,196,44,16,normal);
             Tint(At("Stroke",root,7,89,194,1),line);

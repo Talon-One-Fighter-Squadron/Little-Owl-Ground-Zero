@@ -38,6 +38,7 @@ namespace AH16N {
                 if(label.StartsWith("LB_",StringComparison.Ordinal))nodes[label]=t;
                 else if(label=="AH-16N pilot eye" && LittleOwl.EyeOffset!=null)
                     t.localPosition+=Vector3.up*(.01f*LittleOwl.EyeOffset.Value);
+                else IndexHelmet(t,label);
             }
             shaft=plane.GetComponentInChildren<RotorShaft>(true);
             engine=plane.GetComponentInChildren<TurbineEngine>(true);
@@ -104,8 +105,13 @@ namespace AH16N {
             ResetShoes();
             if(hooked||visorLive)StopHelmet();
         }
+        bool glassPending;
         void LateUpdate(){
             if(!ready||!a||!a.rb){FinishLighting();ResetShoes();if(visorLive)StopHelmet();return;}
+            // The network spawn can occur before this frame's LateUpdate.
+            // Reuse the staged instruments and leave nonessential animation
+            // until the next frame. Flight controls and physics run immediately.
+            if(!initialized&&Airborne.OwlInterlock.Frame(a)==0)return;
             ShoeFrame();HandleHelmet();
             UpdateFlightSound();
             float dt=Mathf.Min(.1f,Time.deltaTime);
@@ -113,6 +119,9 @@ namespace AH16N {
             if(dispenser&&!a.disabled)LiveCassettes(dispenser);
             EvaluatePanels(false);FinishLighting();ControlMotion(dt);AnimateHands(dt);
             if(!a.LocalSim||a.Player==null||!GameManager.IsLocalAircraft(a)||Time.time<next)return;
+            // The staged cockpit already has live surfaces. Don't rebuild
+            // their glass and upload five pages during the native HUD bind.
+            if(glassPending&&Airborne.OwlInterlock.BindingPanel)return;
             next=Time.time+.038f;
             if(!initialized){
                 initialized=true;
@@ -120,13 +129,18 @@ namespace AH16N {
                 // The native cockpit component has now connected its rendering
                 // and camera events. Only the local panel draws these textures.
                 auxFace.sharedMaterial=pfdFace.sharedMaterial;
-                pfd=new Instrument(pfdFace,480,396);aux=new Instrument(auxFace,480,396);
-                sys=new Instrument(systemFace,300,354);hover=new Instrument(hoverFace,300,354);
-                radio=new Instrument(radioFace,320,132);
+                pfd=Transfer(0,pfdFace,480,396);aux=Transfer(1,auxFace,480,396);
+                sys=Transfer(2,systemFace,300,354);hover=Transfer(3,hoverFace,300,354);
+                radio=Transfer(4,radioFace,320,132);
+                if(screenStep>0){
+                    preboot=.78f;screenStep=0;panelAt=0;
+                    glassPending=true;return;
+                }
                 FitPanelGlass();
             }
+            if(glassPending){glassPending=false;FitPanelGlass();}
             bool on=a.Ignition&&!a.disabled&&(!power||power.GetCharge()>.002f);
-            if(on&&!wasOn)boot=Time.time;
+            if(on&&!wasOn){boot=Time.time-preboot;preboot=0;}
             if(!on){
                 Backlight(0);
                 if(wasOn){
@@ -184,7 +198,7 @@ namespace AH16N {
         }
         bool pendingBoot,lastMode;
         int radioMode=-1;
-        float refreshSlow;
+        float refreshSlow,preboot;
         static void Boot(Instrument face,string page,float t){
             int x=face.width/2,y=face.height/2;
             face.Mid(x,y-113,"AH-16N",ice,34);

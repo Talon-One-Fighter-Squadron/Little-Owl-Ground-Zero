@@ -22,6 +22,10 @@ namespace AH16N.Airborne {
             float easeIn=.18f+.82f*E(.036f,.181f,now-shiftAt);
             speed=Min(maxSpeed*easeIn,Sqrt(Max(0,7.3f*(delta.magnitude-.074f))));
         }
+        bool SwingSet(){
+            V across=facing*V.right;
+            return swing==0&&V.Dot(rightBoot.pos-leftBoot.pos,across)>.335f;
+        }
         void GuardStep(float now,float dt,ref float amount,ref float crouch){
             float before=now-shiftAt;
             if(shelter==Shelter.Lean){
@@ -29,7 +33,7 @@ namespace AH16N.Airborne {
                 float inset=Flat(edge-boots).magnitude;
                 float reach=overTop?E(.02f,.33f,before):E(.84f,.14f,inset);
                 amount=peekSide*reach*.76f;
-                if(!overTop)crouch=Lerp(.31f,.075f,reach);
+                if(!overTop)crouch=Lerp(.344f,.306f,reach);
             }else if(!overTop){
                 if(shelter==Shelter.Wait)crouch=Max(fear*.78f,lowRest?.43f:.105f+.032f*Sin(seed+now*2.13f));
                 if(shelter==Shelter.Hide)crouch=Max(fear*.92f,.28f);
@@ -62,7 +66,7 @@ namespace AH16N.Airborne {
             // Preserve the world-space foot contacts. The ankle solver already
             // accounts for slope, stride and hip height.
             float arc=Sin(PI*rising);
-            p.lean-=shift*(2.87f+1.61f*arc);
+            p.lean-=shift*(1.2f+.9f*arc);
             p.pitch=Lerp(p.pitch,Min(19.2f,p.pitch)+2.1f*arc,weight);
             p.twist=Lerp(p.twist,p.twist*.35f+8.1f+9.7f*rising+3.4f*shift,weight);
             p.nod-=weight*(p.pitch*.76f+1.5f*arc);

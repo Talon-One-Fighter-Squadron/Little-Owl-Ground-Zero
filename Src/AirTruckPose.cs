@@ -125,10 +125,10 @@ namespace AH16N.Airborne {
                 Travel(foot,now,range>24*24,false,true);
                 return;
             }
-            way?.Clear();meeting=foot.ToGlobalPosition();advancing=true;marchSpeed=1.48f;
+            way?.Clear();meeting=foot.ToGlobalPosition();advancing=true;marchSpeed=1.71f;
             prefer=van.Tray?-Truck.SignX(bedSide)*Flat(van.root.right).normalized:-van.Axis;
             if(range<.51f){checkQueue=now+.26f;clearOfEdge=0;}
-            if(range>.039f||V.Dot(direction,prefer)<.964f||knee>.035f||swing>0||pace>.32f||tuck>.25f||
+            if(range>.039f||V.Dot(direction,prefer)<.964f||knee>.035f||swing>0||pace>(van.door!=null?.76f:.48f)||tuck>.25f||
                 !TerrainFit.Free(foot,this,null,.71f))return;
             if(!van.Tray){
                 if(van.door!=null&&!van.Enter(this))return;
@@ -198,7 +198,7 @@ namespace AH16N.Airborne {
             else RoadPose(edge,deck,sitRail,Q.identity,ref seated);
         }
         void ClimbBed(float now,V edge,Q deck,Posture seated){
-            float u=Clamp01(time/(2.18f+.094f*Sin(seed)));
+            float u=Clamp01(time/(1.878f+.079f*Sin(seed)));
             float load=E(.02f,.278f,u),lift=E(.211f,.714f,u),turn=E(.465f,.884f,u),swingIn=E(.62f,.91f,u);
             float rest=E(.743f,1,u);
             float y=Lerp(localStart.y,.182f,lift)-.075f*Sin(PI*load)-.055f*E(.80f,.962f,u);
@@ -282,7 +282,7 @@ namespace AH16N.Airborne {
         }
 
         void LeaveBed(float now,V edge,Q deck,Posture seated){
-            float u=Clamp01(time/(1.24f+.08f*Sin(seed)));
+            float u=Clamp01(time/(1.104f+.065f*Sin(seed)));
             float set=E(0,.264f,u),drop=E(.271f,.755f,u),run=E(.718f,1,u);
             // A push from the sill, a brief unweighted fall, then flex the
             // knees. The pelvis keeps moving while the boots take the load.
@@ -336,7 +336,10 @@ namespace AH16N.Airborne {
             way?.Clear();stepCheck=0;holdGap=seekUntil=0;
             landings++;movedClear=false;state=State.Field;
             Capture(true);Flight.action.activeGround=true;
-            van.Contact(this,false);van=null;
+            var wagon=van;
+            wagon.Contact(this,false);van=null;
+            wagon.RememberPassenger(this,launch);
+            wagon.FinishIfEmpty(team,Time.time);
         }
     }
 }

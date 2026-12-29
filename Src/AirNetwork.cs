@@ -17,7 +17,7 @@ namespace AH16N.Airborne {
         static readonly System.Reflection.FieldInfo hosted=AccessTools.Field(typeof(SteamLobby),"_hostedLobby");
         static readonly System.Reflection.MethodInfo data=AccessTools.Method(typeof(PlayerLobbyInstance),"GetData");
         const int MaxPayload=1100;
-        internal enum Kind:byte { Hello=1, Accept, Mission, Action, Ack, Team, Pose, Effect, Remove, Vehicle, Load, Area, Order, Road }
+        internal enum Kind:byte { Hello=1, Accept, Mission, Action, Ack, Team, Pose, Effect, Remove, Vehicle, Load, Area, Order, Road, Control, Medical, Signals, Gunner, Stand, Passenger, OwlSeat }
         internal struct GZDatagram {
             internal Kind kind;
             internal ArraySegment<byte> bytes;
@@ -150,7 +150,7 @@ namespace AH16N.Airborne {
         static partial void ResetScene();
         static void Lost(INetworkPlayer __0){
             var peer=Find(__0);
-            if(peer!=null)peers.Remove(peer);
+            if(peer!=null){FieldControl.Disconnect(peer);peers.Remove(peer);}
         }
         static void Disconnected(){if(!Host)Close();}
         internal static void Close(){

@@ -65,7 +65,9 @@ namespace AH16N.Airborne {
             }
             bool gun=crew.gun==this;
             float bend=gun?E(.235f,.835f,crew.elapsed):E(.13f,.747f,crew.elapsed);
-            float readyAt=gun?(crew.elevated?.82f:1):.94f;
+            // The gunner stays in a high crouch on the wheeled mount.
+            // The telescoping post follows that posture as the muzzle rises.
+            float readyAt=gun?(crew.cart?.578f:crew.elevated?.82f:1):.94f;
             tuck=MoveTowards(tuck,bend*(1-E(.04f,.69f,crew.rolling))*readyAt,dt*1.87f);
             wantShoulder=gun&&crew.elapsed>.475f&&crew.rolling<.3f;
             if(gun&&!crew.CanFire){
@@ -93,6 +95,17 @@ namespace AH16N.Airborne {
             if(powered){
                 float set=crew.mount;
                 if(crew.Feeding)p.fromHelper=Local(crew.hand.rig.kit.body.TransformPoint(Crew.Spare));
+                if(crew.cart&&set<1){
+                    // Keep the gun outboard until the wheel and yoke pass.
+                    // Both hands follow the spades through the reverse path too.
+                    float raise=E(.37f,.56f,u),align=E(.54f,.785f,u);
+                    p.shoulder=raise;
+                    p.seating=p.handheld=p.line=0;
+                    p.cheek=V.zero;
+                    V over=V.Lerp(new V(-.125f,.385f,.014f),new V(.080f,.181f,-.084f),align);
+                    p.inHand=support+frame*over+V.up*(.026f*Sin(PI*align));
+                    p.aim=frame*Q.Euler(-4+2*align,-9*(1-align),0);
+                }
                 if(set<=0){crew.slide=MoveTowards(crew.slide,0,dt*1.4f);return;}
                 Q aim=inv*Q.LookRotation(gaze.sqrMagnitude>.001f?gaze:crew.heading*V.forward);
                 aim=Q.RotateTowards(frame,aim,73);
@@ -101,11 +114,13 @@ namespace AH16N.Airborne {
                 float carry=E(.019f,.492f,ride);
                 aim=Q.Slerp(aim,stored,carry);
                 float recoil=punch>0?punch*E(0,.033f,Time.time-reportAt):0;
-                aim=Q.AngleAxis(-2.7f*recoil,V.right)*aim;
-                V contact=support-aim*new V(0,.033f,.192f);
+                aim=Q.AngleAxis((crew.cart?-3.75f:-2.7f)*recoil,V.right)*aim;
+                V contact=support-aim*crew.Fulcrum;
+                if(crew.cart)contact-=aim*V.forward*(.045f*recoil);
                 float swing=Sin(PI*set);
                 p.shoulder=Max(set,p.shoulder);
-                p.inHand=V.Lerp(p.inHand,contact,set)+new V(.022f,.108f,.025f)*swing;
+                p.inHand=V.Lerp(p.inHand,contact,set);
+                if(!crew.cart)p.inHand+=new V(.022f,.108f,.025f)*swing;
                 p.aim=Q.Slerp(p.aim,aim,set);
                 p.pitch=Lerp(p.pitch,18.6f+2.1f*Sin(seed+p.time)+1.45f*recoil,set*(1-carry));
                 p.twist=Lerp(p.twist,-3.2f,set*(1-carry));
@@ -144,11 +159,18 @@ namespace AH16N.Airborne {
                 Q body=Q.Euler(p.pitch,p.twist,p.lean);
                 var hinge=new V(0,.101f,-.003f)+body*GunStand.Shoulder(crew.cart);
                 float turn=Sin(PI*swing);
-                crew.sweep=V.Lerp(hinge,support,swing)+new V(-.099f,.167f,.043f)*turn;
-                crew.swing=Q.Slerp(body,frame,swing)*Q.Euler(7*turn,0,16*turn);
+                // Swing the closed bogie around the twisting torso. Ease back
+                // in before crossing the gunner, then open the wheels.
+                V arc=crew.cart?body*new V(-.44f*(1-E(.45f,.79f,swing)),.055f,-.045f)+V.up*.055f:
+                    new V(-.099f,.167f,.043f);
+                crew.sweep=V.Lerp(hinge,support,swing)+arc*turn;
+                crew.swing=Q.Slerp(body,frame,swing)*(crew.cart?Q.Euler(2*turn,0,-8*turn):Q.Euler(7*turn,0,16*turn));
                 var latch=crew.sweep+crew.swing*new V(.022f,-.109f,-.014f);
-                var box=crew.gun.rig.kit.mag;
-                V belt=Local(box.TransformPoint(Crew.LoaderGrip));
+                var weapon=crew.gun.rig.kit;
+                var box=crew.cart?weapon.cover:weapon.mag;
+                // Rest at the carriage, below and outside the sights.
+                V rest=support+frame*new V(.205f,-.122f,-.067f);
+                V belt=rest;
                 float load=E(.742f,.972f,u);
                 V aid=V.Lerp(latch,belt,load);
                 if(crew.Feeding){
@@ -157,10 +179,20 @@ namespace AH16N.Airborne {
                     // the next one up at the side webbing and guide it home.
                     V seat=Local(crew.pivot)+frame*new V(.157f,-.046f,-.066f);
                     V pocket=Local(rig.kit.body.TransformPoint(Crew.Spare))+frame*Crew.LoaderGrip;
-                    float fetch=E(.179f,.408f,t);
+                    float fetch=crew.cart?E(.396f,.555f,t):E(.179f,.408f,t);
+                    if(!crew.cart&&t>=.437f&&t<.63f)
+                        belt=Local(box.TransformPoint(Crew.LoaderGrip));
                     aid=V.Lerp(V.Lerp(belt,seat,E(.135f,.213f,t)),pocket,fetch);
                     aid+=new V(-.071f,.018f,.043f)*Sin(PI*fetch);
-                    if(t>=.437f)aid=V.Lerp(aid,belt,E(.437f,.457f,t));
+                    if(crew.cart){
+                        float track=E(.481f,.564f,t)-E(.824f,.929f,t);
+                        var handle=box.TransformPoint(new V(.024f,.006f,-.079f));
+                        if(FieldControl.LoaderHandle(crew.gun,out V localHandle))handle=localHandle;
+                        aid=V.Lerp(belt,Local(handle),track);
+                    }else if(t>=.437f){
+                        var bracePoint=rest;
+                        aid=V.Lerp(V.Lerp(aid,belt,E(.437f,.457f,t)),bracePoint,E(.533f,.628f,t));
+                    }
                     p.nod+=7*Sin(PI*fetch);
                 }
                 float scan=E(.784f,1,u)*(1-ride);

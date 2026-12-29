@@ -15,7 +15,7 @@ namespace AH16N.Airborne {
             var pos=v.transform.position;
             foreach(var p in members){
                 if(p==null||p.state==State.Gone)continue;
-                if(!Valid(p)||p.ride||p.collect!=null||p.van!=null||p.vaulting)return false;
+                if(!FieldEligible(p)||!FieldMedical.Ready(p)||p.ride||p.collect!=null||p.van!=null||p.vaulting)return false;
                 if(Flat(p.point-pos).sqrMagnitude>walkLimit*walkLimit)distant=true;
                 at+=p.point;n++;
             }
@@ -25,11 +25,12 @@ namespace AH16N.Airborne {
         }
         internal bool ArrangeRide(GroundVehicle v){
             var f=Flight.action;
-            if(!f||inbound!=null||!Truck.CanOffer(v)||!Truck.Still(v)||
+            if(!f||inbound!=null||!Truck.CanOffer(v)||!Truck.Still(v)||!Truck.OnRoadSurface(v)||
                !BoardingPoint(v,out var at,out var distant))return false;
             var existing=f.Incoming(v);
             if(existing!=null)return existing.Add(this,at);
             if(!distant)return MountTruck(v);
+            if(!v.isActiveAndEnabled)return false;
             foreach(var busy in f.trucks)if(busy.mount==v)return false;
             if(!f.routes.Rendezvous(v.transform.position,at,out var stop)||
                Flat(stop-at).sqrMagnitude>136f*136f)return false;

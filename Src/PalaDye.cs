@@ -13,10 +13,11 @@ namespace AH16N {
         // Fit the sleeve markings to the original garment, before skinning,
         // so the fabric bends with the arms in every pose and at every LOD.
         // Only a small list of sleeve triangles survives mesh construction.
-        sealed class PalaDye {
+        sealed partial class PalaDye {
             struct Patch {
                 public P uv;
-                public float down;
+                public int arm;
+                public float down,across,outward;
             }
             List<Patch> sleeves=new List<Patch>(640);
             Texture2D fabric;
@@ -33,8 +34,13 @@ namespace AH16N {
                     float Depth(int id)=>V.Dot(basis.MultiplyPoint3x4(vertices[id])-start,axis);
                     float x=Depth(a),y=Depth(b),z=Depth(c);
                     if(Max(x,Max(y,z))<.06f||Min(x,Min(y,z))>.17f)continue;
-                    sleeves.Add(new Patch{uv=uv[a],down=x});sleeves.Add(new Patch{uv=uv[b],down=y});
-                    sleeves.Add(new Patch{uv=uv[c],down=z});
+                    V outDir=V.ProjectOnPlane(arm==4?V.left:V.right,axis).normalized;
+                    V along=V.Cross(axis,outDir);
+                    Patch Sample(int id,float depth){
+                        V local=basis.MultiplyPoint3x4(vertices[id])-start-axis*depth;
+                        return new Patch{arm=arm,uv=uv[id],down=depth,across=V.Dot(local,along),outward=V.Dot(local,outDir)};
+                    }
+                    sleeves.Add(Sample(a,x));sleeves.Add(Sample(b,y));sleeves.Add(Sample(c,z));
                 }
             }
             static int Joint(Color32 w){
@@ -84,13 +90,13 @@ namespace AH16N {
                     }
                     fabric.Apply(true,true);
                 }catch(Exception ex){
-                    Release();LittleOwl.Log.LogWarning("Using charcoal cloth: "+ex.Message);
+                    if(fabric)U.Destroy(fabric);fabric=null;LittleOwl.Log.LogWarning("Keeping standard sleeve "+ex.Message);
                 }finally{
-                    RenderTexture.active=previous;RenderTexture.ReleaseTemporary(temp);sleeves=null;
+                    RenderTexture.active=previous;RenderTexture.ReleaseTemporary(temp);
                 }
                 return fabric;
             }
-            internal void Release(){if(fabric)U.Destroy(fabric);fabric=null;}
+            internal void Release(){if(fabric)U.Destroy(fabric);fabric=null;ReleaseBand();}
         }
     }
 }

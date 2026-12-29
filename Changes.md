@@ -1,3 +1,132 @@
+# Ground Zero Infantry + Little Owl
+
+## v1.2.0.18 · First-person infantry and air support
+
+> [!WARNING]
+> **Steam multiplayer is experimental.** Install the same release ZIP on both PCs. Preview builds can have a different multiplayer build ID even if the version number matches.
+
+This release includes the earlier 1.2 changes below. Start with [field controls](Guide.md#field-controls), [the C-75 launch](Guide.md#launch-a-little-owl-from-a-c-75) or [medic and evacuation procedures](Docs/Medical.md).
+
+* First-person Stinger lock range is now 3 NM on foot and from the Little Owl's gunner seats. AI gunners retain their 2 NM limit.
+* Use the game's controls menu to rebind 32 infantry actions and the separate pilot shortcuts for Quick orders and Laser code. Aircraft shortcuts yield to existing flight bindings.
+* Updated the Kestrel automatic rifle and the Clove revolver launcher. Clove's 2× sight has 100, 200 and 300 m marks.
+* The Peregrine has an open stock, a top-mounted 4× optic, a moving feed cover and a linked belt that feeds from a pouch. A short slotted flash hider finishes the barrel.
+* Condor now fires in a staggered left-right rhythm from a folding tripod. Each shot spends one round and plays its own report. The two drums reload separately. The ring sight stays clear of the hip-fire dot.
+* Updated close and distant weapon sounds. Nearby surfaces add a short reflection that fades back out in the open. The GAU-19 uses its original recordings.
+* Tern, Heron, Kestrel, Clove and Peregrine use a live magnified picture inside the sight. The Condor retains its open ring.
+* Matching laser codes add ground marks to airborne laser guidance. Your own targets stay selected. The Owl can use both onboard channels alongside up to three distinct contacts per ground designator. Per-target rocket limits still apply.
+* A visible, identified enemy soldier on foot can be designated. When cover breaks sight, that mark drops independently.
+* The game prepares first-shot effects earlier, skips work on hidden UI and reuses calculations for moving squads.
+* Smoothed first-person rope release, casualty dragging and the view during the C-75 handoff. Fixed clouds drawing over the magnified sight picture.
+
+## v1.2.0.17 · Private test
+
+* **INF → FPS** opens a soldier list that fits the selected team. Back returns to the same team. The picker uses the map's own panel and type, shows unavailable soldiers in place, and displays the aircraft parking message only when control is blocked.
+
+## v1.2.0.16 · Private test
+
+* The C-75 can carry a Little Owl and up to 32 infantry. A teammate can [take the Owl seat](Docs/Door-guns.md#little-owl-launch-from-a-c-75) and take flight after the helicopter clears the ramp. Dispatch the troops separately.
+* A passenger controlled in first person jumps with the squad on a C-75 parachute drop. The cabin lights dim under night vision.
+
+* Press **B** at a supported vehicle to board, dismount or fast rope. A nearby AI pickup can wait for you. During a group unload, move clear of the exit after the first departure. See [passenger controls](Docs/First-person.md#ride-with-the-squad).
+* Press **J** to switch to a free Ibis door gun from the cabin. Stinger-equipped passengers can use an eligible Little Owl side seat.
+* Door panels retain their vehicle paint. Enclosed seats have dim red cabin lighting and the soldiers darken as they cross the threshold.
+* Point orders preview a translucent circle on the terrain. Full-map base symbols give way to units under the pointer. Hover over the free part of a base to see the full respawn symbol.
+* Revised the Heron optic and mount and reduced highlights on first-person weapons. Use the rangefinder on **3** in place of the separate binoculars. Other equipment shortcuts are unchanged.
+
+## v1.2.0.15 · Private test
+
+* Hold **Backquote** to give quick orders on foot, on the map or in the cockpit. Scroll in flight to change teams. The wheel and infantry readouts use the flight HUD typeface. Most control prompts fade after you equip an item. Follow Me keeps squadmates on the flanks and behind the leader.
+* Choose **Ride** and click a friendly carrier or drag over it. The INF selection takes priority over aircraft targeting while you pick. Loaded vehicle options in the cargo screen carry passengers with their kits.
+* APCs get closer to quiet objectives and dismount earlier when the team has spotted more threats. Soldiers keep moving into the objective after leaving the vehicle.
+* Soldiers check alternate routes around blocked approaches. Cover and medical changes include a planted firing stance, revised treatment contacts, fabric IFAK and medic sleeve bands.
+* Rifle recoil kicks and settles faster. Equipment swaps lower the current item before raising the next one. The rangefinder rests with its lenses down.
+* Equip **3** and hold **Aim** and **Fire** while sweeping across up to three targets. A blocked target drops independently. Allied Little Owl pilots can match the code for additional guided shots. Per-target limits still apply.
+* Hold **F** with the designator out to check tripod placement. Release on a white outline to deploy. Use the phone from up to 120 m away. The remote picture picks up static as the signal weakens. See [field signals](Docs/Signals.md).
+* Night vision uses green phosphor shading with a wider peripheral view and less grain in flight. The original camera settings return when you switch it off.
+
+## v1.2.0.5
+
+### Ibis gunner audio
+
+- Turning across the door gun now keeps the helicopter sound steadier. The gunner hears less stereo movement from the Ibis’s own rotors, fans and turbines, with no Doppler shift on those loops.
+- Engine speed still controls pitch. Other aircraft, gunfire and impacts retain their directional cues. Leaving the seat restores normal sound settings.
+
+## v1.2.0.4 · Ibis impact visibility
+
+- Distant shots use the game's own ground, concrete, armor and water effects. The extra particle appears only for the gunner and scales with distance. The game chooses the surface for each hit, including hits on buildings and vehicles.
+- The host attaches a distant strike to the gunner’s existing seat updates so the effect follows the host’s shot. No new target markers or hit sounds are added.
+
+## v1.2.0.3
+
+## Ibis gunner controls and reloads
+
+- Smooth changes of direction, circular tracking and stops with the mouse. During a moving burst, a client sends aim updates more often.
+- The sight and grenade range marks now account for part of the helicopter’s movement. Rounds retain their normal spread, drop and inherited speed. The sight has no target tracking. AI aim is unchanged.
+- Press **R** for a manual reload on either gun. Change it in Controls under **INF · Gunner reload**. Your infantry reload binding stays separate.
+- The support hand opens, takes the feed box and returns to the grip as the belt changes. Reloads preserve remaining rounds and use the same timer when changing gunners.
+
+## v1.2.0.2 · Ibis door gunner fixes
+
+- Keep firing while moving the mouse with either the 12.7 mm or 40 mm gun. The sight shows ammunition during normal movement and warns when a shot is blocked.
+- Smoothed the sight, grips and recoil between physics updates. The mount eases into motion and responds sooner when you reverse direction.
+- Fixed a case where hitting the helipad sent penetration damage backward into the Ibis, destroying the mount and removing the seat. Very close obstructions pause fire until the barrel clears.
+
+## v1.2.0.1
+
+**Private development build based on v1.1.0.11.** Keep a backup of your missions. Multiplayer remains experimental. Everyone in a session needs the same player DLL and AH-16N blueprint.
+
+## Take control on the ground
+
+- Open **INF**, select one friendly team, choose **FPS** and pick an available soldier. Park your aircraft first. **Tab** moves between soldiers and **Backspace** returns to your previous view. The AI resumes with the same team, orders and kit.
+- Walk, sprint, crouch, go prone and lean. Weight affects speed. The weapon lowers near obstructions and while sprinting. The firing check uses the actual muzzle, including when you can see over cover.
+- Use iron sights or optics, reload, shoulder a launcher or set up a crew weapon with an assistant. Aiming a launcher alone never commands a launch.
+- First-person arms use the faction uniform. Sights, recoil, breathing, ejected cases, magazine movement and sight alignment respond to your weapon and stance.
+- Rebind infantry actions in the native controls menu. Field of view and sensitivity have separate settings. See the [mouse and keyboard guide](Docs/First-person.md).
+
+## Mark a target or pickup site
+
+- Carry binoculars, a laser designator, smoke, an IR strobe and chem lights. Use **N** for night vision. The sight reports the target, range and nearby aircraft with relevant equipment.
+- Eligible AI observers can illuminate a tracked threat for friendly aircraft. They break off for danger or a lost sight line. Multiple observers avoid duplicating the same assignment.
+- Teams can mark an approaching AI pickup, wave the aircraft in and signal short final. Wind and rotor wash move the smoke. Night extractions favor IR and boundary lights. Concealed teams skip smoke and chem lights. They can still use IR and hand signals.
+- Supplies follow the soldier through a trip, split or change of control. Read [field signals](Docs/Signals.md) for controls and limits.
+
+## Treat and evacuate casualties
+
+- Survivable wounds can incapacitate a soldier. Untreated casualties deteriorate. The **+ MED** role gives existing team members a medical kit while retaining their original weapons and seats.
+- Teammates wait for a break in fighting, move a casualty toward nearby cover where possible, and stabilize them. A player medic can use **8**, hold **G** to drag or hold Fire to treat.
+- The INF map distinguishes urgent and stable casualties. A text radio call and alert tone help pilots find a team requesting pickup. Transport them by vehicle, AI or player helicopter, or use the Little Owl rescue basket.
+- Stabilized patients use one passenger seat and walk on and off. Deliver them to a friendly land base to recover. A soldier can earn one evacuation award. See [medical care and CASEVAC](Docs/Medical.md) for the distance and credit rules.
+
+## Crew an Ibis
+
+- A human UH-90 pilot can open fitted windows through **INF → CREW**. Another friendly player can join an available 12.7 mm machine gun or 40 mm grenade launcher.
+- Each window has its own sight, traverse limits, ammunition and obstruction checks. The pilot retains aircraft control and can close the seats. Leaving hands the gun back to its original mode. See [door guns](Docs/Door-guns.md).
+
+## Fixes and performance work
+
+- Returning to INF restores the map and prior team selection. Equipment prompts reflect the selected soldier's kit.
+- Corrected first-person sight housings that obscured the aim point, matched the throwing hand across views and improved transitions between weapons and tools.
+- Separated aim updates from reliable button presses. Late or duplicate input cannot replay an accepted press. Lost input stops held fire and eventually returns the soldier to AI.
+- When a player takes an Ibis door gun, the original seated figure steps out of view. Exiting restores it. The other gun, gun mount and pilots stay visible.
+- A truck receiving **Unload** on a steep bank during an active squad drive can follow its current route a little farther to brake safely. It uses no new route and respects player Hold. If it still stops on a bank, select every rider and use **Move** to redirect it while the hatch is closed and everyone remains seated.
+- Fixed orders refused immediately after dismounting. The last passenger now frees the team's vehicle assignment and their seat together.
+- Improved boot placement during large toe rolls on supported ground. This uses the existing foot surface and leaves step timing and movement unchanged.
+- Fixed a medical Ibis sitting at base with a fully open ramp and passengers inside. A shallow ramp can now unload once its door reaches its stop and the exit passes the ground and clearance checks.
+- Added checks against duplicate occupancy, passenger or ammunition credit and evacuation rewards. Friendly occupancy and treatment state travel with the existing roster updates.
+- Releasing a soldier or restarting a mission clears the old camera, player control and roster references. The parked aircraft retains its firing interlock until you release the trigger.
+- Added a live tracking cue to launcher sights. A nearby AI aircraft keeps detailed physics briefly if you exit a soldier's view just as their Stinger reaches it. This prevents an impact and a camera-driven physics change from replacing the same aircraft part in one frame.
+- A disabled transport clears its occupied seats and medical cases. A canceled hoist cannot award evacuation credit. A disconnected pilot can still return to an intact aircraft.
+- Enemy markers respect the same visibility limits for the host and guests. Delayed network updates retain the timing of a throw. Nearby medical markers use a grid to reduce overlap checks.
+- Folded Javelins and Stingers on wounded soldiers follow the slope of the ground beside the leg.
+- A team called to a pickup can still aid a teammate wounded on the approach. Assigned passengers keep their seats and medics still wait for danger to pass.
+- Releasing Fire on the same frame as an unavailable soldier switch stops firing immediately. A guest waiting for local target identification sees **TRACK PENDING**.
+- A guest recovering from a brief faction link interruption can request the roster again. The sight prompts you to release Fire after a gap in controls. A fresh press resumes firing.
+- An AI signaler can cancel a pending throw if a threat appears before release.
+- Only active player views build first-person rigs. Marker effects use pooled objects and distance limits. Medic and signal decisions reuse the squad's threat information and run at intervals.
+
+---
+
 # Ground Zero Infantry + Little Owl v1.1.0.11
 
 ## Group targeting

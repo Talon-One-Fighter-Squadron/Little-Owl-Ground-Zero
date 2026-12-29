@@ -1,20 +1,55 @@
 # Ground Zero Infantry + Little Owl
 
-**v1.1.0.11 · Single-player and experimental Steam multiplayer** · [Installation and rollback](README.md#install) · [Little Owl pilot notes](Pilot-notes.txt)
+**v1.2.0.18 · Single-player and experimental Steam multiplayer** · [Installation and rollback](README.md#install) · [Little Owl pilot notes](Pilot-notes.txt)
+
+> [!WARNING]
+> **Steam multiplayer is experimental.** Expect bugs and possible disconnects. Back up your missions and start with two players. Everyone needs the **exact same Ground Zero build**, even if both copies say v1.2.0.18. [Check your builds before joining](#steam-multiplayer).
 
 The Little Owl, Ibis, Tarantula and C-75 Mercator all carry Ground Zero troops. The same people can leave an aircraft, fight, board a ground vehicle and return to a helicopter. Ordinary AI traffic and vehicles leaving a depot start without these passengers. Your existing player loadout controls still apply.
 
-[Steam multiplayer](#steam-multiplayer) · [First flight](#first-flight) · [Mission Editor](#set-up-infantry-in-the-mission-editor) · [Aircraft loads](#build-a-manifest) · [Orders](#direct-teams-and-ground-vehicles) · [My helicopter](#pick-up-troops-in-your-helicopter) · [AI airlift](#call-an-ai-helicopter) · [Ground transport](#ground-transport) · [Troubleshooting](#troubleshooting)
+[Field controls](#field-controls) · [Quick orders](#quick-orders) · [Steam multiplayer](#steam-multiplayer) · [First flight](#first-flight) · [C-75 Owl launch](#launch-a-little-owl-from-a-c-75) · [Mission Editor](#set-up-infantry-in-the-mission-editor) · [Aircraft loads](#build-a-manifest) · [Orders](#direct-teams-and-ground-vehicles) · [My helicopter](#pick-up-troops-in-your-helicopter) · [AI airlift](#call-an-ai-helicopter) · [Ground transport](#ground-transport) · [Troubleshooting](#troubleshooting)
+
+## Field controls
+
+Before spawning or with your aircraft parked, open the full map, select **one friendly team on foot** under **INF** and choose **FPS**. Pick an available soldier. Use the mouse to look, **WASD** to move, **Tab** to switch soldiers and **Backspace** to hand control back to the AI.
+
+| Task | Default controls |
+| --- | --- |
+| [Fight on foot](Docs/First-person.md) | Hold **Left Shift** to sprint forward. Press **C** to crouch or **Z** to go prone. Hold right mouse to aim, left mouse to fire. **R** reloads. **1** selects your primary weapon. |
+| Give [quick orders](#quick-orders) | Look at the destination, hold **Backquote**, move toward an order and release. Choose **Follow Me** to bring squadmates along. Release in the center to cancel. |
+| [Ride with the squad](Docs/First-person.md#ride-with-the-squad) | Approach a stopped friendly vehicle and press **B** at **BOARD**. Use **B** again to dismount at a stop or descend when **FAST ROPE** appears. On a C-75 parachute drop, wait for the pilot to dispatch your team. |
+| Use a Stinger | On foot or in a Little Owl gunner seat, press **2** as a Stinger operator. Aim at an identified hostile aircraft, outboard if seated. Wait for **LOCK**, then hold **Fire**. Player range is **3 NM**. AI range is **2 NM**. |
+| [Crew an Ibis door gun](Docs/Door-guns.md) | The pilot fits window guns and chooses **INF → CREW → OPEN SEATS**. A teammate can **JOIN** a free side under **CREW**. As a passenger, press **J** to switch to a free gun and again to return. **R** reloads a partial belt. |
+| [Give first aid](Docs/Medical.md) | Pick a **+ MED** soldier and press **8**. Move within **1.55 m** of a wounded friendly. Hold **G** to drag them to cover, then release. Stand still and hold **Fire** for **4.8 seconds** until **STABLE**. Evacuate to a friendly land base. |
+| [Signal at night](Docs/Signals.md) | Press **N** on foot to toggle night vision and see friendly laser beams and IR flashes. Equip smoke with **5**, an IR strobe with **6** or a chem light with **7**. Press **Fire** to throw. |
+
+### Guide a pilot with a laser
+
+1. **Observer** — Equip **3**, hold **Aim** and use **V** to zoom. Tap **Semicolon** to choose a code from **1–4**. Tell the pilot your code.
+2. **Pilot** — Select a laser-guided weapon and tap **Semicolon** to match the code. The receiver starts at **OFF** and cycles back to **OFF** after 4. The Owl keeps its two onboard channels alongside friendly marks.
+3. **Observer** — Hold **Aim** and **Fire** together and sweep over up to three visible, identified enemies within **4.5 km**, including soldiers on foot. Keep both buttons held until impact. Cover can break an individual mark. Releasing either button clears all your marks.
+
+For [remote designation](Docs/Signals.md#use-the-phone-and-tripod), equip **3** on level ground, hold **F** and release when the tripod outline turns white. Use the phone from up to **120 m** away. Return within **2.3 m**, lower the phone and tap **F** to pack up.
+
+## Choose your bindings
+
+Open **Controls → Edit Bindings** to change the 32 **INF** actions. The two **Flight** actions start unbound. Leave them empty to share your infantry shortcuts, or assign a separate key or controller button for either action.
+
+| Action | Default key | Shared binding | Pilot override |
+| --- | --- | --- | --- |
+| Open the [order wheel](#quick-orders) | Hold **Backquote** | **INF · Quick orders** | **Flight · Quick orders** |
+| Cycle the [laser code](Docs/Signals.md#share-a-laser-code) | Tap **Semicolon** | **INF · Laser code** | **Flight · Laser code** |
+
+A pilot override applies to that action across all your flight controls. If you want both a keyboard key and a stick button in flight, bind both to the **Flight** action. Clear all its assignments to use the shared binding again. Clearing the **INF** binding restores the default key. The INF map always uses **INF · Quick orders**.
+
+If an active game binding already uses the same input in flight, the game action takes priority. For example, if you use **Semicolon** for radar, leave radar as it is and assign **Flight · Laser code** to a free button. Use separate inputs for the two pilot actions. On the INF map, choose a free **INF · Quick orders** binding if an existing action blocks the wheel.
 
 ## Steam multiplayer
 
-> [!WARNING]
-> **Multiplayer is VERY EXPERIMENTAL. Expect bugs.** Start with a friend and back up your missions. [Report issues here](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml) so we can reproduce and fix them. Tell us who hosted, which factions you chose and what each player saw.
-
-1. **Both players** install the exact same combined ZIP, game build, Blueprinter version and aircraft files. Remove the standalone Owl and older copies. Check the `Ground Zero session build` line in each BepInEx log if the game reports a build mismatch. A locally compiled DLL can differ even when its version number matches.
+1. **Both players** install the same combined release ZIP, game build, Blueprinter version and aircraft files. Remove the standalone Owl and older copies. Compare the ID after `Ground Zero session build` in each BepInEx log. If the IDs differ, reinstall from the same ZIP. A local compilation can have a different ID even when the version number matches.
 2. **Host** opens **Multiplayer → Create New Lobby**, chooses a multiplayer mission and sets the player limit. Start with two. A public lobby appears in search, even with a password. Anyone can attempt to join an unlocked public lobby.
 3. **Guest** opens **Multiplayer**, sets Server Type to **Hosted**, Max Distance to **Global** and Mission Type to **All**. Turn off **Hide Requires Password**, enter the lobby name and press **Refresh**. Select the row, click **Join** and supply the password if prompted.
-4. **For a private game**, set the lobby to Private and use a Steam invitation. Private lobbies do not appear in the public list. Our private tests used the game's Steam lobby join function and a password. We did not test the Steam overlay invitation screen.
+4. **For an invitation-only game**, set the lobby to **Private** and invite your teammate through Steam. These lobbies stay out of the public list. The Steam overlay invitation screen remains unverified.
 
 If a public lobby is missing, clear the search and check the filters, available seats, installed versions and whether the host is on your in-game block list. The game hides lobbies from blocked hosts. The browser compares the lobby’s advertised game and Blueprinter version, blueprint signature and Ground Zero build. A lobby may take a moment to appear while Steam supplies that information. Other plugins can differ. The filter uses lobby metadata and does not inspect anyone’s computer. Listings without a Ground Zero build tag, including current dedicated servers, stay hidden. Private invitations still use the usual join checks.
 
@@ -24,7 +59,7 @@ Each player controls their own aircraft and map selection. Teammates can command
 
 If the guest disconnects, keep the host running. Rejoin the same mission and wait for the faction, roster and aircraft to appear. Reselect a reunited team if its highlight disappears. Enemy contacts can disappear when your faction loses sight of them.
 
-Testing covered two Windows PCs on one network using Steam player-hosted lobbies. Larger groups, dedicated servers, direct IP and high latency remain unverified. Keep passwords, Steam IDs and personal file paths out of public reports.
+Testing covered two Windows PCs on one network using Steam player-hosted lobbies. Larger groups, dedicated servers, direct IP and high latency remain unverified. When [reporting an issue](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml), include who hosted, the factions and what each player saw. Omit passwords, Steam IDs and personal file paths.
 
 ## First flight
 
@@ -32,6 +67,15 @@ Testing covered two Windows PCs on one network using Steam player-hosted lobbies
 2. Pick a land objective. Select the cargo station, take the safety off and fly a steady pass above clear ground. For a first test, leave plenty of altitude and use a gentle bank.
 3. Tap **Fire**. The ramp opens, the team gets up and the jump begins when the path clears. On the ground, stop on a flat surface before giving the same command. The team walks out.
 4. Open the map's **INF** page. Select a team, press **MOVE**, then click dry ground. To recover the team yourself, land the Ibis, come to a stop and select the team. Open **HELI → MY HELI**, then press **BOARD SELECTED**. Wait for **Secured**. A second drop uses the survivors and their remaining equipment.
+
+## Launch a Little Owl from a C-75
+
+1. **C-75 pilot** — Open **Manage Cargo → Ground Zero Infantry** in the main bay. Toggle **Little Owl ON**, choose **8, 16, 24 or 32** troops and add the load. The folded Owl occupies the rear of the bay.
+2. **C-75 pilot** — Open **INF → CREW → OPEN SEATS**. Wait for **CREWED** before dispatch.
+3. **Owl pilot** — Join the same faction. Before spawning an aircraft, open **INF → CREW** and select **JOIN** beside **C-75 / LITTLE OWL**. Your rank and the mission must allow the Owl. Leave any infantry or door gun position first. **Backspace** leaves the stowed seat before dispatch.
+4. **C-75 pilot** — Fly straight and level above **120 m radar altitude** at **45–98 m/s** airspeed. Select the cargo station, take the safety off and tap **Fire** in **Deploy**. Hold steady while the ramp opens and the Owl rolls out. If launch pauses, check the altitude, speed and bank cues.
+5. **Owl pilot** — Wait for the Owl to clear the ramp and unfold. Normal flight controls take over. Release any held fire or countermeasure buttons before pressing them again.
+6. **C-75 pilot** — The troops are still aboard. When the [parachute pass](#parachute-pass) is safe, press **Fire** again to dispatch them.
 
 ## Set up infantry in the Mission Editor
 
@@ -87,9 +131,11 @@ Use **After landing** and the troop position or target controls to direct the pa
 | --- | --- | --- |
 | UH-90 Ibis | 4, 8, 12 | Heavy machine guns |
 | VL-49 Tarantula | 8, 12, 16, 24 | Heavy machine gun and two-person mobile cannon crews |
-| C-75 Mercator | 8, 16, 24, 32, 48, 64 | Heavy machine gun and two-person mobile cannon crews |
+| C-75 Mercator | 8, 16, 24, 32, 48, 64 · [With Little Owl](#launch-a-little-owl-from-a-c-75) up to 32 | Heavy machine gun and two-person mobile cannon crews |
 
 The stock cargo menu shows **Ground Zero Infantry** once. Select it to choose headcount, role and launchers. A list that exposes individual presets can show labels such as **8 INF · Mixed + AT/AA · C-75**. Use a preset for the aircraft you selected. Only one troop load fits at a time. You can still add compatible freight if space and weight allow.
+
+To carry a team **inside a vehicle**, select the vehicle in the aircraft’s cargo list. In **PASSENGERS**, choose the number of occupied seats, team type and equipment before adding it. **Empty** is the default. Each addition applies to that vehicle alone. The load includes passenger weight. A vehicle with passengers still needs a parachute for airborne delivery. The team stays aboard until ordered out or until its mounted order calls for a dismount.
 
 In flight, the compact cargo label shows the headcount and role. **MIX** means Mixed, **GND** means Ground heavy and **AIR** means Air cover. A **+** means the team has the launcher kit. For example, **16 INF AIR+** is a 16-person air cover load with launchers.
 
@@ -105,7 +151,7 @@ Space depends on the entire manifest. Read the fit message before buying. Use **
 
 ## Deploy and recover
 
-These cargo controls apply to the Ibis, Tarantula and C-75. The Little Owl uses **SQUAD**. See [pilot notes](Pilot-notes.txt) for dismount and rope cues.
+These cargo controls apply to the Ibis, Tarantula and C-75. If the C-75 carries a [Little Owl](#launch-a-little-owl-from-a-c-75), launch it before deploying troops. The Little Owl uses **SQUAD** for its own passengers. See [pilot notes](Pilot-notes.txt) for dismount and rope cues.
 
 | With the troop cargo station selected | Action |
 | --- | --- |
@@ -147,15 +193,25 @@ Keep the bow facing a clear stretch of dry land. Stop with room for the ramp to 
 
 ## Direct teams and ground vehicles
 
+### Quick orders
+
+Hold **Quick orders** (default **Backquote**, below Esc on a US keyboard), move toward an order, then release. Release in the center to cancel. You can [choose separate pilot and infantry bindings](#choose-your-bindings).
+
+* **Piloting** — Look at the destination and hold **Quick orders**. The center shows the team. Scroll to change teams, or release on **Next Team** to select without ordering. While the wheel is open, the view stays steady as you move the pointer and scroll. Your flight axes stay live. The wheel remembers your INF selection. Otherwise it picks the available team closest to the point in view, or to your aircraft if you are looking at the sky. Move and Defend use the original ground point. Attack uses a spotted enemy, an enemy objective or the aircraft’s selected hostile track. Hold stops the team.
+* **On foot** — Look at dry ground within **400 m** before opening the wheel. Choose **Move**, **Attack** or **Defend** to use the marked point. **Follow Me** puts available squadmates behind you and on your flanks. **Hold** stops them. Leaving the soldier ends Follow Me.
+* **On the INF map** — Select units first. Open the wheel over the intended destination or contact. Move, Attack, Hold, Defend, Ride or Unload, and Fire use the map’s usual selection and confirmation rules.
+
 Open **INF** on the map. For a shortcut, open **Controls → Edit Bindings** and assign **Toggle Infantry Menu** to an unused key or button. It starts unbound. From flight the shortcut opens the map and infantry panel together. Press it again to return to flight. With the map already open the shortcut toggles just the infantry panel.
 
 Click a team in the roster, its numbered badge, or a friendly vehicle square. Drag a box with the left button to select several teams and vehicles. Cyan squares are friendly, green outlines mark your selection and red diamonds mark enemy contacts. A badge such as **+3** represents three teams. Drag over it to select the whole stack, or click it repeatedly to cycle through the teams.
+
+To select an AI helicopter from **INF**, click its icon or drag a box around just the helicopter. **HELI** opens with that pilot selected. Press **BACK** to return to the same infantry team. Mouse clicks on unit icons stay in **INF** while the panel is open. Close it to select aircraft weapon targets as usual.
 
 **Shift-click** adds or removes one selection. **Shift-drag** adds a group. **ALL** selects every infantry team across roster pages. **CLEAR** clears the selection and leaves existing orders in force. **Right-drag** pans the map without moving the camera or losing a pending order. **Alt-drag** still works. Right-click cancels a pending order or a box in progress. Closing INF restores the regular aircraft map controls.
 
 **Split fire across a group.** Select friendly infantry, vehicles or both. Choose **ATTACK** or **FIRE**, then hold the left mouse button and drag the orange box over up to 32 visible enemy contacts. Release to issue one group order. An empty box leaves your selection and order ready to try again.
 
-**ATTACK** uses a shared approach near the center of the ground contacts, with separate stopping points for vehicles. **FIRE** keeps units in position. An attack containing only airborne or sea contacts also holds position. Units can switch priority to another tracked contact in the box without replanning the approach. With six armed vehicles and three contacts, two vehicles initially prioritize each contact. Range, ammunition, weapon type and sight lines still determine who can shoot.
+**ATTACK** uses a shared approach near the center of the ground contacts, with separate stopping points for vehicles. **FIRE** keeps units in position. An attack containing only airborne or sea contacts also holds position. Units can switch priority to another tracked contact in the box without replanning the approach. When the last contact disappears, attacking infantry spread out to defend the marked area. Teams on **FIRE** stay put. With six armed vehicles and three contacts, two vehicles initially prioritize each contact. Range, ammunition, weapon type and sight lines still determine who can shoot.
 
 **Click a red diamond to focus fire from here.** If markers overlap, use **FIRE** first to filter out friendlies, then check the contact and range with the arrows before pressing **CONFIRM**. The closest selected unit determines the displayed range. An accepted order sets a priority. A unit may wait for sight, range or a safe shot, or use a different weapon against an immediate threat. Choose **HOLD** to clear that priority.
 
@@ -166,14 +222,14 @@ Click a team in the roster, its numbered badge, or a friendly vehicle square. Dr
 | FIRE | Click a hostile marker or drag across several. Dismounted troops and armed vehicles hold position and prioritize those contacts. |
 | DEFEND | Ground for the group to hold after arrival |
 | HOLD | No second click. The team stops where it is. |
-| PICKUP | A friendly landed transport with a compatible troop deck and free places |
-| RIDE | A friendly parked vehicle with passenger space. Confirm the correct vehicle. The button changes to UNLOAD when the selected teams have a carrier. |
+| PICKUP | Click or drag over a friendly landed aircraft with troop seats. If several overlap, use the arrows to choose one and confirm. |
+| RIDE | Click or drag over a parked APC or truck. Check its name and free seats, then press **CONFIRM**. The button changes to UNLOAD when the selected teams have a carrier. |
 
 For **PICKUP** or **RIDE**, select just the infantry first. Command an occupied vehicle through its passengers. Select all teams to move a shared carrier. Check the available passenger places before confirming. Check the accepted count after a group order. A blocked route or a vehicle in the middle of a bridge can prevent a vehicle order. Embarked infantry normally dismount to fight. A Stinger operator on a Little Owl gunner seat can engage aircraft in flight.
 
 ### Recover survivors from more than one team
 
-On **INF**, select the teams on foot. Use **PICKUP** for a compatible landed aircraft with a troop deck, or **RIDE** for a friendly ground vehicle. Keep the sides and the ramp clear. Let everyone finish boarding before moving off.
+On **INF**, select the teams on foot. Use **PICKUP** for a compatible landed aircraft with a troop deck, or **RIDE** for a friendly ground vehicle. Select only teams on foot before arming either order. If the box misses the carrier, the order stays active so you can try again. Keep the sides and ramp clear. Let everyone finish boarding before moving off. If a stopped APC shows **Exit blocked**, move it a few metres away from the obstacle, leave space behind its ramp and issue **Unload** again. An aircraft unloading a vehicle should taxi clear once the vehicle has rolled out.
 
 One survivor can share four places with three from a different team. A group of one, a pair and another single can also ride together. They keep their own weapons, remaining ammunition, health and team membership. The new passengers do not replace missing specialists with fresh ones.
 
@@ -254,7 +310,7 @@ Park on level ground with clear space beside the cab, behind the ramp or along t
 
 ## After a capture
 
-An advancing team works toward the interior of the capture area. Incoming fire, blocked routes and surviving defenders can interrupt the move. An armed escort can follow the troops after unloading. Leave it room to steer around friendlies. Trucks, tanks and APCs have different passenger limits and handling.
+For a mounted capture order, a quiet approach lets the driver get closer. Recent friendly reports of enemy troops and armed vehicles near the objective increase the planned stopping distance. Reports can also prompt an earlier stop on suitable ground during the last part of the drive. The team still advances into the interior of the capture area. Incoming fire, blocked routes and surviving defenders can interrupt the move. An armed escort can follow the troops after unloading. Leave it room to steer around friendlies. Trucks, tanks and APCs have different passenger limits and handling.
 
 Once the team secures a hostile site and reaches the interior, it pauses to regroup. An active threat can delay departure. If there’s a reachable enemy objective, the team first tries to reboard a compatible landed player transport with enough room. Look for the pickup cue and next destination. **You fly the aircraft.** Otherwise, the team tries a suitable stopped friendly vehicle within 320 m, preferring its previous ride. If none is available, it can continue on foot. Use **HOLD**, **DEFEND** or a new order to change the plan.
 

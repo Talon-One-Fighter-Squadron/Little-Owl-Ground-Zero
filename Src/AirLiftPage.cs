@@ -28,19 +28,13 @@ namespace AH16N.Airborne {
         }
         bool ClickLift(P pixel){
             if(!flyer){
-                Decide(false);
-                float radius=20*surface.lossyScale.x;
-                foreach(var i in map.mapIcons){
-                    if(i is UnitMapIcon m&&m&&m.unit is Aircraft&&m.iconImage&&
-                       ((P)m.iconImage.transform.position-pixel).sqrMagnitude<=radius*radius&&Selectable(m))matches.Add(m);
-                }
-                if(matches.Count==0){if(myHeli)return false;Show("Select a friendly AI helicopter",true);return true;}
-                if(matches.Count==1){Accept();return true;}
-                matches.Sort((a,b)=>(((P)a.iconImage.transform.position-pixel).sqrMagnitude).CompareTo(((P)b.iconImage.transform.position-pixel).sqrMagnitude));
-                Decide(true);Cycle(0);return true;
+                PositionContacts(true);
+                if(ChooseCarrier(Local(pixel),null,true))return true;
+                if(myHeli)return false;
+                Show("Select a friendly AI helicopter",true);return true;
             }
             if(airPick==0)return false;
-            var pt=World(pixel).ToLocalPosition();
+            var pt=MedicalPad(pixel,out var approach)?approach:World(pixel).ToLocalPosition();
             pt.y=Datum.LocalSeaY+12000;
             if(!Physics.Raycast(pt,V.down,out var hit,12200,PhysicsLayers.StaticsMask,QueryTriggerInteraction.Ignore)||
                hit.point.y<=WaterManager.GetPositionOnWater(hit.point).y+.24f){
@@ -98,6 +92,7 @@ namespace AH16N.Airborne {
             int cargo=view.freight,aboard=view.aboard,available=view.room;
             bool free=flyer&&!view.busy,capable=view.capable;
             bool mapping=view.mapping,collecting=view.collecting,load=view.canLoad;
+            bool carryingWounded=collecting&&aboard>0&&FieldMedical.Aboard(AirCargo.LiftDeck(flyer));
             int ng=chosen.Count+vehicles.Count;
             summary.text=flyer?flyer.definition.code+"   "+(view.escort?"Escort":view.busy?view.phase:"Available"):"AIRLIFT / ESCORT";
             string next=collecting&&view.hasNext?" · DROP SET":"";
@@ -120,11 +115,14 @@ namespace AH16N.Airborne {
             hint.text=report?message:!flyer?"Select an AI helicopter on the map":
                 airPick==3?"Select drop LZ · Orders or capture":
                 airPick!=0&&cargo>0?"Set pickup LZ · Unloads cargo first":
+                airPick==1&&usedPins>0?"Set LZ or choose MED for pickup":
                 airPick==1?"Set LZ · Auto-board within 100 m":
                 airPick==2?(chosen.Count>0?"Set LZ · Selected teams walk in":"Set LZ · Manual boarding"):
                 view.escort?"Select a new escort target or release":
                 collecting&&view.incomplete?"Pickup incomplete · BOARD or DROP":
+                carryingWounded&&view.unsafeZone?"No safe base LZ · DROP to choose":
                 collecting&&view.unsafeZone?"No safe objective LZ · DROP to choose":
+                carryingWounded&&view.onward>0&&!view.hasNext?"CASEVAC in "+Max(0,CeilToInt(view.onward-Time.time))+"s · DROP to override":
                 collecting&&view.onward>0&&!view.hasNext?"Auto capture in "+Max(0,CeilToInt(view.onward-Time.time))+"s · DROP to override":
                 load?"Select teams + BOARD · DROP for next LZ":
                 collecting?"DROP to set destination · RELEASE to end":

@@ -143,6 +143,7 @@ namespace AH16N {
                 air.radarAlt<(groundTrim?.68f:.32f)&&air.rb.linearVelocity.sqrMagnitude<(groundTrim?5f:2.56f));
             UpdateBench();
             SetContacts(true);
+            if(enlisted&&squad&&air.disabled&&squad.ClearWreck())return;
             if(active){ResetSupply();Cycle(Min(Time.deltaTime,.12f));DrawCue();return;}
             if(Time.time>=lockout)Status=Condition();
             Recall(Time.deltaTime);

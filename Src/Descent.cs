@@ -148,7 +148,7 @@ namespace AH16N {
             }
             return false;
         }
-        bool PlanLines(V origin,Q heading,V[] floors,float max,out int count){
+        bool PlanLines(V origin,Q heading,V[] floors,float max,out int count,Airborne.Team only){
             count=0;
             float deploy=Sqrt(2*max/9.81f)+.11f;
             for(int line=0;line<2;line++){
@@ -156,6 +156,8 @@ namespace AH16N {
                 for(int rank=0;rank<4;rank++){
                     int index=seats[2*rank+line];
                     if(riders[index]==null||!riders[index].Root)continue;
+                    if(only!=null&&squad.seats[index]?.team!=only)continue;
+                    if(squad&&Airborne.PassengerRope.KeepSeat(squad.seats[index]))continue;
                     var from=floors[line];
                     float angle=(line==0?1:-1)*arcs[sectors[index]];
                     var look=heading*Q.Euler(0,angle,0);
@@ -172,19 +174,28 @@ namespace AH16N {
             }
             return true;
         }
-        internal void Request(){
+        internal void Request()=>RequestGroup(null);
+        internal bool PersonalExit(Airborne.Team only){
+            if(active||!squad||only==null)return false;
+            RequestGroup(only);
+            return active;
+        }
+        void RequestGroup(Airborne.Team only,bool ropeOnly=false){
             if(active||stowing||PickingUp||!Active||air.disabled||Time.time<lockout||team.ammo<=0)return;
             if(Airborne.AirNetwork.Authority&&!enlisted){
                 JoinFlight();
                 if(!enlisted){Deny("FORMING");return;}
             }
-            PilotRequest();
+            if(only==null)PilotRequest();
             var reason=Condition();
             bool parked=reason=="ON FOOT";
+            if(only!=null&&(ropeOnly?parked:!parked))return;
+            if(!parked&&Airborne.FieldMedical.Aboard(squad)){Deny("CASEVAC LAND");return;}
+            if(!parked&&squad&&squad.RopeCount==0){Deny("LAND TO UNLOAD");return;}
             if(!parked&&reason!="READY"){Deny(reason);return;}
             // Let the gunner sling the tube before using the normal exit pose.
             // Request rechecks the landing zone after this short transition.
-            if(WeaponsRaised){stowing=true;return;}
+            if(WeaponsRaised){if(only==null)stowing=true;return;}
             if(!Encyclopedia.Lookup.TryGetValue(GuardId,out var definition)||!definition.unitPrefab){Deny("KIT FAIL");return;}
             var floors=new V[2];
             float max=0;
@@ -199,19 +210,21 @@ namespace AH16N {
             Q heading=Q.LookRotation(V.ProjectOnPlane(transform.forward,V.up),V.up);
             trips=new Trip[8];int count=0;
             if(parked){
-                if(!PlanWalk(origin,heading,out count)){Deny("NO LZ");return;}
-            }else if(!PlanLines(origin,heading,floors,max,out count)){Deny("NO LZ");return;}
+                if(!PlanWalk(origin,heading,out count,only)||only!=null&&count!=only.LiveSeats()){Deny("NO LZ");return;}
+            }else if(!PlanLines(origin,heading,floors,max,out count,only)||only!=null&&count!=only.LiveSeats()){
+                Deny("NO LZ");return;
+            }
             if(count==0)return;
             if((bool)passive.GetValue(team)){
                 air.ModifyCaptureStrength(-Convert.ToSingle(strength.GetValue(team)));passive.SetValue(team,false);
             }
             foreach(var trip in trips)if(trip!=null)trip.passenger=roster[trip.index];
-            if(squad)BriefOwl();
+            if(squad)BriefOwl(only);
             ArmAfterDeparture(parked);
             group=new Perimeter{radio=radio,carrier=this};active=true;hauling=cut=landedDuringDrop=false;
             foreach(var trip in trips)if(trip!=null)group.Reserve(trip.index,trip.destination);
             delivered=engaged=0;elapsed=stopAt=excess=0;
-            walking=parked;
+            walking=parked;privateWalk=only!=null;
             if(walking){
                 Status="EXITING";
                 LittleOwl.Log.LogInfo("Ground dismount started, "+count+" seats");
@@ -287,6 +300,7 @@ namespace AH16N {
         bool Touch(Trip t,V ground,Q turn){
             if(!team||!air)return false;
             if(air.IsServer&&!PlaceGuard(air,group,t,ground,turn,riders[t.index],false,false))return false;
+            if(air.IsServer&&walking&&squad)squad.RememberPassenger(t.passenger?.member,ground);
             Debit(t.index,t.passenger?.member!=null);phase[t.index]=4;delivered++;
             return true;
         }

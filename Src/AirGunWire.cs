@@ -56,13 +56,16 @@ namespace AH16N.Airborne {
                 bank.fired++;
                 // The same native shot renderer as the host. ForceServerAuthority
                 // + a non-server owner selects the game's visual-only path.
-                if((count&128)==0)continue;
+                bool trace=(count&128)!=0;
+                bool personal=ReferenceEquals(s,FieldControl.local);
+                if(!trace&&!personal)continue;
                 var cam=CameraStateManager.i;
                 if(cam&&(cam.transform.position-at).sqrMagnitude>3600*3600)continue;
                 if(!s.simulation)s.simulation=BulletSim.Create(s.body,a.template,null);
                 if(!s.simulation)continue;
                 bank.emitter.SetPositionAndRotation(at,Q.LookRotation(speed));
-                s.simulation.AddBullet(bank.emitter,speed,0,a.timeOut,true,a.light?.055f:a.lob?.098f:a.fuse?.127f:.082f,a.color,0,null);
+                s.simulation.AddBullet(bank.emitter,speed,0,a.timeOut,trace,a.light?.055f:a.lob?.098f:a.fuse?.127f:.082f,a.color,0,null);
+                if(personal)FieldControl.SeeRound(s.simulation,at);
             }
         }
         static partial void ListenGear(int code,ref Input p);

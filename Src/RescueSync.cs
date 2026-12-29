@@ -30,7 +30,7 @@ namespace AH16N {
         internal void SendWinch(Net.Packet p){
             p.B((int)state);p.H(Saved);
             if(state==Phase.Docked)return;
-            p.B((cable.Down?1:0)|(cable.Wet?2:0)|(slow>.1f?4:0)|(cable.Gap>.18f?8:0));
+            p.B((cable.Down?1:0)|(cable.Wet?2:0)|(slow>.1f?4:0)|(cable.Gap>.18f?8:0)|(litter!=null?16:0));
             p.Short(air.transform.InverseTransformPoint(box.position),800);p.Turn(Q.Inverse(air.transform.rotation)*box.rotation);
             p.H(RoundToInt(cable.Paid*1000));p.Short(cable.Velocity,125);p.Unit(cable.Draft);
             p.Short(cable.loadVector,4);p.H(RoundToInt(cable.loadBalance*100));
@@ -43,7 +43,8 @@ namespace AH16N {
                 int bits=p.B();V local=p.Short(800);Q angle=p.Turn();
                 float length=p.H()*.001f;V velocity=p.Short(125);float draft=p.Unit();
                 V load=p.Short(4);float balance=(short)p.H()*.01f;
-                if(!p.ok||length>24.01f||local.sqrMagnitude>32*32||bits>15){p.ok=false;return;}
+                if(!p.ok||length>24.01f||local.sqrMagnitude>32*32||bits>31){p.ok=false;return;}
+                remoteLitter=(bits&16)!=0;
                 bool cut=remoteStamp==0||state==Phase.Docked||now-received>.35f;
                 startBox=cut?local:endBox;startAtt=cut?angle:endAtt;endBox=local;endAtt=angle;
                 span=Clamp(now-received,.02f,.14f);
@@ -52,13 +53,15 @@ namespace AH16N {
             }else if(state!=Phase.Docked){cable.Park();Enter(Phase.Docked);}
             if(count>Saved){hold=Time.time+3;Notify("Pilot rescued");}
             else if(state!=next){
-                if(next==Phase.Raise)Notify("Pilot secured   /   Winching in");
+                if(next==Phase.Raise)Notify(remoteLitter?"Casualty secured   /   Winching in":"Pilot secured   /   Winching in");
+                if(next==Phase.Docked&&state==Phase.Transfer&&remoteLitter)Notify("Casualty ashore");
                 if(next==Phase.Docked&&state==Phase.Recall)Notify("Basket stowed");
             }
+            if(next==Phase.Docked)remoteLitter=false;
             state=next;Saved=count;received=now;remoteStamp=stamp;
         }
         internal void ClearReplica(){
-            remoteStamp=0;visiblePilot=null;
+            remoteStamp=0;visiblePilot=null;remoteLitter=false;
             if(Equipped&&state!=Phase.Docked&&!air.IsServer){cable.Park();Enter(Phase.Docked);}
         }
         void RemoteForce(){

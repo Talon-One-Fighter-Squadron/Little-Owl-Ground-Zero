@@ -354,11 +354,11 @@ namespace AH16N.Airborne {
             return best<float.MaxValue;
         }
 
-        internal bool Approach(V start,V marker,float margin,float zone,out V stop,out bool finishOnFoot)=>
-            PlanApproach(start,marker,margin,zone,out stop,out finishOnFoot,false);
+        internal bool Approach(V start,V marker,float margin,float zone,out V stop,out bool finishOnFoot,bool staged=false)=>
+            PlanApproach(start,marker,margin,zone,out stop,out finishOnFoot,false,staged);
         internal bool Rendezvous(V start,V marker,out V stop)=>
             PlanApproach(start,marker,29f,0,out stop,out _,true);
-        bool PlanApproach(V start,V marker,float margin,float zone,out V stop,out bool finishOnFoot,bool pickup){
+        bool PlanApproach(V start,V marker,float margin,float zone,out V stop,out bool finishOnFoot,bool pickup,bool staged=false){
             stop=start;finishOnFoot=false;
             if(!LandAt(start,out var origin,.67f))return false;
             bool field=zone>1;
@@ -387,7 +387,14 @@ namespace AH16N.Airborne {
             for(int i=0;i<attempts;i++){
                 V probe=request;
                 if(i==0)probe+=back*Min(length,margin);
-                else if(field){
+                else if(staged){
+                    // Same bank first. Search shallow shoulders in both directions
+                    // before trying a wider bend. Never put the fallback on the far side.
+                    int pair=(i-1)/2;
+                    float angle=(pair<3?13f+pair*15f:8f+(pair-3)*13f)*((i&1)==0?1:-1);
+                    float r=Min(length,margin+(pair<3?0:pair<5?19f:34f));
+                    probe+=Quaternion.AngleAxis(angle,V.up)*back*r;
+                }else if(field){
                     float r=Min(190f,zone*.53f)*(i<5?.43f:1f);
                     probe+=Quaternion.AngleAxis((i-1)*137.5078f,V.up)*back*r;
                 }else{
@@ -397,6 +404,7 @@ namespace AH16N.Airborne {
                 }
                 if(!Parking(probe,out var p))continue;
                 if(!field&&i>0&&!DryLine(request,p))continue;
+                if(staged&&!FootPass(p,request))continue;
                 V roadEnd=end;int side=exit;
                 bool joined=connected;
                 if(field&&i!=0&&fromRoad){
@@ -412,6 +420,17 @@ namespace AH16N.Airborne {
             }
             // A grade that is too steep for the truck can still be
             // walkable. Reject open water and sheer cliffs outright.
+            // On a small, heavily defended objective the nearest road to the
+            // center can be inside the threat ring. Search at the intended
+            // stop first. Require a connected road and a dry walk to the flag.
+            if(staged&&fromRoad&&margin>zone*.67f&&DriveLeg(first,origin)){
+                float stand=Min(length,margin);
+                var shoulder=request+back*stand;
+                if(FindPullOff(shoulder,entry,Min(stand*.27f,45f),out var nearby)&&
+                   FootPass(nearby,request)){
+                    stop=nearby;finishOnFoot=true;return true;
+                }
+            }
             float limit=field?Min(300f,zone*.67f):pickup?136f:225f;
             if(!connected||Flat(end-request).sqrMagnitude>limit*limit)return false;
             if(!DriveLeg(first,origin))return false;
@@ -425,6 +444,11 @@ namespace AH16N.Airborne {
                 if(!FindPullOff(request,entry,limit,out roadside)&&!BetweenStops(request,entry,limit,out roadside)){
                     if(field||!Parking(end,out roadside)||!FootTurn(roadside,request,roadside,out _))return false;
                 }
+            }
+            if(staged){
+                var near=Flat(roadside-request);
+                float r=near.magnitude;
+                if(r>margin+55f||V.Dot(near,back)<Min(length,margin)*.67f||!FootPass(roadside,request))return false;
             }
             stop=roadside;finishOnFoot=true;
             return true;

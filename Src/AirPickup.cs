@@ -14,7 +14,7 @@ namespace AH16N.Airborne {
         internal bool Receiving=>reserved>0||climbing>0;
         internal int climbing;
         internal int Vacant=>seats==null?0:seats.Length-aboard-reserved;
-        internal bool CanReceive=>!disposed&&live&&plane&&!plane.disabled&&bay&&floor&&ramp&&
+        internal bool CanReceive=>!OwlAboard&&!disposed&&live&&plane&&!plane.disabled&&bay&&floor&&ramp&&
             Grounded&&plane.rb.linearVelocity.sqrMagnitude<2.56f&&plane.transform.up.y>.972f&&
             !returning&&queued==0&&inTransit==climbing&&AirCargo.physical(bay).Count==1&&!AirCargo.Occupied(bay);
 
@@ -39,7 +39,7 @@ namespace AH16N.Airborne {
                 need++;kg+=p.Weight;
             }
             if(need==0)return group.recall==this;
-            int room=PickupRoom;
+            int room=group.Offered(PickupRoom-PassengerSeats.Held(plane));
             if(room<need){
                 if(group.LiveSeats()!=need||group.recall||group.inbound!=null||group.truck!=null)return false;
                 need=group.Booking(room);
@@ -49,7 +49,7 @@ namespace AH16N.Airborne {
                 kg=0;
                 for(int i=0;i<4;i++)if((seatsToTake&(1<<i))!=0)kg+=group.members[i].Weight;
             }
-            if(bay.currentMass+reservedKg+kg+5.5f*(PickupLimit-seats.Length)>cabin.kg+.01f)return false;
+            if(bay.currentMass+reservedKg+PassengerSeats.HeldKg(plane)+kg+5.5f*(PickupLimit-seats.Length)>cabin.kg+.01f)return false;
             return true;
         }
         internal bool Invite(Team group){
@@ -143,7 +143,7 @@ namespace AH16N.Airborne {
                 free=false;
                 // Only this carrier's own idle dismounts can take a short
                 // safety step. Keep the original team, task and orders.
-                if(p.team.order!=Instruction.Hold||p.team.guardPost||!p.ReadyForRamp||
+                if(p.directControlled||p.team.order!=Instruction.Hold||p.team.guardPost||!p.ReadyForRamp||
                    p.Sheltered||p.Shifting(now)||now<p.arrange||p.pace>.48f)continue;
                 p.arrange=now+.29f;
                 float side=local.x<0?-1:1;
@@ -208,7 +208,7 @@ namespace AH16N.Airborne {
         }
         internal void ReturnFile(float now){
             if(now<callNext)return;
-            callNext=now+.124f;
+            callNext=now+.124f*(cabin.HeloRamp?HeloWalkScale:1f);
             if(!CanReceive){
                 if(rollingSince<0)rollingSince=now;
                 if(!Grounded||now-rollingSince>.89f){

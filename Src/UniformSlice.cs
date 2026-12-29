@@ -11,6 +11,9 @@ namespace AH16N {
         static readonly Bounds poseBounds=new Bounds(Vector3.zero,new Vector3(2.3f,2.6f,2.3f));
         MeshFilter pendingUniform;
         MeshRenderer coarse,middle;
+        // A local window crew rig is shadow-only for its entire lifetime.
+        // Its lower levels can arrive after the initial renderer setup.
+        internal bool windowShadowOnly;
         internal float IdleInterval(int seat){
             // Any detailed camera, including optics, gets full-rate poses.
             if(!native||pendingUniform!=null||!uniform||uniform.isVisible)return 0;
@@ -65,7 +68,8 @@ namespace AH16N {
                     draw.sharedMaterial=shader;draw.localBounds=poseBounds;
                     draw.allowOcclusionWhenDynamic=false;
                     draw.motionVectorGenerationMode=MotionVectorGenerationMode.Camera;
-                    draw.shadowCastingMode=ShadowCastingMode.On;draw.receiveShadows=true;
+                    draw.shadowCastingMode=windowShadowOnly?ShadowCastingMode.ShadowsOnly:ShadowCastingMode.On;
+                    draw.receiveShadows=true;
                     return draw;
                 }
                 coarse=Level(slice.outline,"Uniform at distance");

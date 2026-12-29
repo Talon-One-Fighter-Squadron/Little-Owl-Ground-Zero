@@ -19,7 +19,10 @@ namespace AH16N {
             AirObjects.Set(kit.belt,false);
             kitFalls=kit.weapon&&kit.weapon.parent==Root;
             if(kitFalls){
-                if(kit.moved){kit.moved=false;kit.lostMag=true;AirObjects.Set(kit.mag,false);}
+                if(kit.moved){
+                    if(kit.job==Job.Grenadier||kit.job==Job.Cannon)kit.LockMag();
+                    else{kit.moved=false;kit.lostMag=true;AirObjects.Set(kit.mag,false);}
+                }
                 gearSpan=(kit.muzzle.z+.296f)*.5f;
                 carriedMiddle=new V(0,.066f,kit.muzzle.z-gearSpan);
                 poseP[3]=kit.weapon.localPosition+kit.weapon.localRotation*carriedMiddle;

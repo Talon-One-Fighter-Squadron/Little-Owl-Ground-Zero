@@ -167,42 +167,28 @@ def telescope(g,x=0,y=.204):
         for j in range(10):
             t=j*.628
             g.box(INK,(x+.018*cos(t),y+.049,.051+.018*sin(t)),(.002,.001,.003),(0,-36*j,0))
-def optic(g,k):
+def optic(g,k,first_person=False):
     if k=='Heron':telescope(g);return
-    heavy=k in ('Condor','Peregrine')
-    x=-.072 if heavy else -.052 if k=='Clove' else 0
-    y=.207 if heavy else .194
-    if k in ('Kite','Condor'):
-        if heavy:
-            g.box(BLACK,(-.053,.14,.013),(.066,.019,.088),edge=.004)
-            g.box(FE,(-.072,.155,.011),(.047,.025,.063),edge=.003)
-        g.box(FE,(x,y-.031,.013),(.048,.036,.088),edge=.006)
-        g.rod(FE,(x-.025,y-.016,.006),(x+.026,y-.016,.006),.012,10)
-        # Open reflex sight with separate legs and an angled brow
-        for a in [-1,1]:
-            g.box(BLACK,(x+.023*a,y+.006,.049),(.005,.054,.026),(-12,0,0),.002)
-            g.bar(FE,(x+.023*a,y+.029,.045),(x+.014*a,y+.037,.045),.005,.024)
-        g.box(BLACK,(x,y+.036,.045),(.031,.005,.025),edge=.002)
-        if g.hi:
-            g.box(GLASS,(x,y+.019,.047),(.042,.004,.003))
-            g.box(RUB,(x,y-.009,-.005),(.04,.012,.034),edge=.003)
-            g.rod(OD,(x+.018,y-.017,.005),(x+.033,y-.017,.005),.013,10)
-            g.box(RED,(x,y-.001,-.011),(.004,.003,.002))
-            g.box(BLACK,(x,y-.014,-.035),(.044,.012,.02),edge=.002)
-        return
-    if abs(x)>.01:
-        g.box(BLACK,(x*.8,.142,.047),(abs(x)*.89,.016,.114),edge=.004)
-        g.box(FE,(x,.157 if heavy else .152,.036),(.038,.033,.059),edge=.004)
-    g.box(FE,(x,y-.028,.034),(.047,.029,.08),edge=.004)
-    r=.027 if k!='Clove' else .022
-    spin(g,[(-.028,r,RUB),(-.021,r,BLACK),(-.016,r*.85,FE),(.041,r*.85,BLACK),
-            (.064,r*1.18,FE),(.089,r*1.18,BLACK),(.09,r*.91,EDGE),(.079,r*.91,RUB)],y,x,14,False,False)
-    face_glass(g,.0792,y,x,r*.904);face_glass(g,-.0279,y,x,r*.88,-1)
+    if k!='Condor':
+        from prism import optic as prism
+        prism(g,k,first_person);return
+    x,y=-.072,.207
+    g.box(BLACK,(-.053,.14,.013),(.066,.019,.088),edge=.004)
+    g.box(FE,(-.072,.155,.011),(.047,.025,.063),edge=.003)
+    g.box(FE,(x,y-.031,.013),(.048,.036,.088),edge=.006)
+    g.rod(FE,(x-.025,y-.016,.006),(x+.026,y-.016,.006),.012,10)
+    # Open reflex sight with separate legs and an angled brow
+    for a in [-1,1]:
+        g.box(BLACK,(x+.023*a,y+.006,.049),(.005,.054,.026),(-12,0,0),.002)
+        g.bar(FE,(x+.023*a,y+.029,.045),(x+.014*a,y+.037,.045),.005,.024)
+    g.box(BLACK,(x,y+.036,.045),(.031,.005,.025),edge=.002)
     if g.hi:
-        g.rod(FE,(x,y+.013,.009),(x,y+.034,.009),.012,11)
-        g.rod(EDGE,(x-.031,y,.008),(x-.017,y,.008),.009,9)
-        knurl(g,y,.077,r*1.19,14,.012,x,FE)
-        g.box(RUB,(x,y-.022,-.002),(.058,.014,.058),edge=.003)
+        g.box(GLASS,(x,y+.019,.047),(.042,.004,.003))
+        g.box(RUB,(x,y-.009,-.005),(.04,.012,.034),edge=.003)
+        g.rod(OD,(x+.018,y-.017,.005),(x+.033,y-.017,.005),.013,10)
+        g.box(RED,(x,y-.001,-.011),(.004,.003,.002))
+        g.box(BLACK,(x,y-.014,-.035),(.044,.012,.02),edge=.002)
+    return
 def casting(g,k,w,paint):
     heavy=k in ('Peregrine','Condor')
     # Split the top and bottom shells visibly. Narrow waist with a low
@@ -295,8 +281,9 @@ def front(g,k,z,t):
         lip(g,t,.024,.0092,shell=FE)
         rect(g,-.009,.009,.306,.344,.146,.164,FE)
         g.rod(EDGE,(-.014,.157,.315),(.014,.157,.315),.006,8)
-        g.box(BLACK,(0,.173,.317),(.012,.042,.021),(-11,0,0),.0028)
-        g.rod(INK,(0,.19,.312),(0,.2,.312),.0028,7)
+        # Back-up post folds forward underneath the magnified sight.
+        g.box(BLACK,(0,.159,.333),(.012,.012,.041),(4,0,0),.002)
+        g.rod(FE,(0,.158,.351),(0,.157,.359),.0028,7)
     elif k=='Kestrel':
         spin(g,[(z-.015,.014,FE),(z+.005,.017,FE),(z+.025,.019,BLACK),(z+.026,.014,EDGE),
              (t-.088,.012,FE),(t-.08,.017,EDGE),(t-.014,.017,BLACK)],n=16,front=False)

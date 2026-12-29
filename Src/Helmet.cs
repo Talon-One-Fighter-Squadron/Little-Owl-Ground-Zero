@@ -44,20 +44,24 @@ namespace AH16N {
             var device=NightVision.i;
             return device&&tube?.GetValue(device) is Volume v&&v&&v.isActiveAndEnabled&&v.weight>.01f;
         }
+        void IndexHelmet(Transform t,string label){
+            if(label=="SkidL")leftShoe=t.GetComponent<AeroPart>();
+            else if(label=="SkidR")rightShoe=t.GetComponent<AeroPart>();
+            else if(label.StartsWith("DAS ",StringComparison.Ordinal)){
+                int k=Array.IndexOf(station,label.Substring(4));
+                if(k>=0)lenses[k]=new Aperture{mount=t};
+            }
+        }
         void FindHelmet(){
             mountGlass=Surface("Visor");
             portShoe=new TraceRail(Surface("SkidL"));
             starboardShoe=new TraceRail(Surface("SkidR"));
-            foreach(var t in a.GetComponentsInChildren<Transform>(true)){
-                string label=t.name;
-                if(label=="SkidL")leftShoe=t.GetComponent<AeroPart>();
-                if(label=="SkidR")rightShoe=t.GetComponent<AeroPart>();
-                if(!label.StartsWith("DAS ",StringComparison.Ordinal))continue;
-                int k=Array.IndexOf(station,label.Substring(4));
-                if(k>=0){
-                    lenses[k]=new Aperture{mount=t,owner=t.GetComponentInParent<UnitPart>()};
-                    apertureAxes[k]=a.transform.InverseTransformDirection(t.forward);
-                }
+            // Sample the six existing mounts after structural and sensor setup.
+            for(int k=0;k<lenses.Length;k++){
+                var lens=lenses[k];
+                if(lens==null)continue;
+                lens.owner=lens.mount.GetComponentInParent<UnitPart>();
+                apertureAxes[k]=a.transform.InverseTransformDirection(lens.mount.forward);
             }
             badVisor=!mountGlass||!mountGlass.sharedMaterial||!mountGlass.sharedMaterial.shader.isSupported||mountGlass.sharedMaterial.passCount<3||Array.Exists(lenses,b=>b==null);
             if(badVisor)LittleOwl.Log.LogWarning("Check the AH-16N blueprint and plugin versions. No helmet camera rig was found.");
@@ -81,7 +85,8 @@ namespace AH16N {
                     return;
                 }
                 if(GameManager.flightControlsEnabled&&LittleOwl.visorAction>=0&&
-                    GameManager.playerInput!=null&&GameManager.playerInput.GetButtonDown(LittleOwl.visorAction))PressHelmet();
+                    GameManager.playerInput!=null&&GameManager.playerInput.GetButtonDown(LittleOwl.visorAction)&&
+                    Airborne.FieldKeys.AssignedFree(LittleOwl.visorAction))PressHelmet();
                 if(!visorRequested&&!visorLive)return;
                 if(!visorLive)StartHelmet(state);
                 if(!visorLive)return;

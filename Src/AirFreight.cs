@@ -241,6 +241,7 @@ namespace AH16N.Airborne {
             freightNotice=null;
         }
         internal bool ServiceFreight(){
+            if(OwlAboard){carriedOwl.Dispatch();return true;}
             if(AirCargo.Occupied(bay)){Notify(freightNotice="Ramp in use");return true;}
             var freight=AirCargo.NextFreight(bay);
             if(!freight){

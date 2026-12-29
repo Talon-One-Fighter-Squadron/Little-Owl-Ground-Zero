@@ -58,7 +58,21 @@ namespace AH16N.Airborne {
                 goal.target=Flight.NextMark(goal.volley,goal.offset,faction);
                 if(goal.target)return;
                 if(goal.priority)BeginOrder(Instruction.Hold,null,default);
-                else{goal.volley=null;goal.task=Directive.Defend;}
+                else{
+                    // Until the last track is lost the teams share one pin.
+                    // Reserve a normal defend slot only on that transition.
+                    // Keep the current file, personal orders and contact memory.
+                    goal=new Goal{task=Directive.Defend,fixedPoint=true,marker=goal.marker};
+                    // Tracks are reported at vehicle centre height. Start
+                    // clearance checks at the floor, keeping the plotted fix
+                    // untouched for the HUD and every member of the group.
+                    var ground=goal;
+                    if(Transport.Support(goal.At+V.up*.3f,4.5f,out var foot,out _)&&foot.y>Datum.LocalSeaY+.021f)
+                        ground.marker=foot.ToGlobalPosition();
+                    deploymentSlot=SlotAt(ground,null);
+                    arrivedAt=chooseRoute=roadAfter=previewAfter=0;
+                    route.Clear();heldUp=false;
+                }
                 return;
             }
             // An editor attack point is valid without a tracked object. If a
@@ -92,11 +106,12 @@ namespace AH16N.Airborne {
                 return;
             }
         }
+        internal bool remoteExitBlocked;
         internal string Activity {
             get {
                 if(order==Instruction.Recall&&(recall||AirNetwork.Client))return "Returning";
                 if(inbound!=null||remoteInbound)return "Pickup en route";
-                if(remoteRide&&truck==null)return dismount?"Unloading":OnRoad?"Riding":"Boarding";
+                if(remoteRide&&truck==null)return dismount?(remoteExitBlocked?"Exit blocked":"Unloading"):OnRoad?"Riding":"Boarding";
                 if(truck!=null)return truck.Label(this);
                 if(working)return "Engaging";
                 if(heldUp)return "Path blocked";
@@ -106,6 +121,7 @@ namespace AH16N.Airborne {
                 }
                 if(pair!=null&&pair.Busy&&!pair.CanFire&&!pair.Walk)return "Repositioning";
                 if(order==Instruction.Hold)return goal.priority?"Covering":"Holding";
+                if(Following)return "Following";
                 if(!formed)return "Regrouping";
                 if(secured)return rolling?"Regrouping":"Secured";
                 if(moving)return "Advancing";

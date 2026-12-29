@@ -20,7 +20,7 @@ namespace AH16N.Airborne {
             int count=0;float x=0;
             foreach(var p in members){
                 if(p==null||p.state==State.Gone)continue;
-                if(!Valid(p)||p.ride||p.van!=null||p.collect!=null||p.vaulting||
+                if(!FieldEligible(p)||!FieldMedical.Ready(p)||p.ride||p.van!=null||p.collect!=null||p.vaulting||
                    Flat(p.point-v.transform.position).sqrMagnitude>walkLimit*walkLimit)return false;
                 count++;x+=v.transform.InverseTransformPoint(p.point).x;
             }
@@ -28,10 +28,13 @@ namespace AH16N.Airborne {
             Truck carrier=null;
             foreach(var unit in f.trucks)if(unit.mount==v){carrier=unit;break;}
             if(carrier==null)carrier=new Truck(v);
+            bool alreadyWaiting=PassengerSeats.Held(v)>0;
             if(!carrier.Reserve(this,x>0?1:0)){
+                if(!alreadyWaiting)PassengerSeats.Clear(v);
                 if(!f.trucks.Contains(carrier))carrier.Reset();
                 return false;
             }
+            personalRide=PassengerSeats.Personal;
             if(!f.trucks.Contains(carrier))f.trucks.Add(carrier);
             f.NoticeHull(v);
             return true;
@@ -198,12 +201,26 @@ namespace AH16N.Airborne {
         internal bool roadEnd,routeRejected;
         internal bool Trip=>advancing||driving;
         readonly string passengerLabel;
-        internal string Label(Team g)=>g.dismount?"Unloading":g.OnRoad?
+        // Reuse the hatch sampling result. A blocked exit must not be
+        // presented as an unloading countdown that will never finish.
+        internal bool ExitBlocked=>door!=null&&!offload&&stillSince>=0&&Time.time-stillSince>.85f&&
+            (door.Failed||!clearPath&&door.Closed&&sampleRoad>Time.time);
+        internal string Label(Team g)=>offload?"Parking":g.dismount?(ExitBlocked?"Exit blocked":"Unloading"):g.OnRoad?
             (gunWait?"Guns busy":blocked?"Stopped":advancing?(roadEnd?"To drop-off":"En route"):driving?(queueBridge?"Crossing":"Waiting"):passengerLabel):"Boarding";
         internal static bool CanOffer(GroundVehicle v){
             if(!v||v.disabled||!v.definition||!v.rb||v.IsSlung()||(!v.IsServer||!v.UnitCommand)&&!AirNetwork.Client)return false;
             var code=v.definition.jsonKey;
             return MotorLayout.Match(code)!=null;
+        }
+        // Ramp deployment can leave the native drive script asleep until
+        // the aircraft taxis away. Test actual support at pick and reservation
+        // time, without waking the driver or sampling physics on map refresh.
+        internal static bool OnRoadSurface(GroundVehicle v){
+            if(!v||!v.definition||!v.gameObject.activeInHierarchy)return false;
+            V p=v.transform.position;
+            float h=Clamp(Abs(v.definition.spawnOffset.y)+.55f,1.32f,1.98f);
+            return Transport.Support(p+V.up*.2f,h+.2f,out var floor,out _)&&
+                floor.y<p.y+.04f&&floor.y>WaterManager.GetPositionOnWater(floor).y+.035f;
         }
         internal static bool Still(GroundVehicle v)=>v.transform.up.y>.957f&&v.rb.linearVelocity.sqrMagnitude<.43f*.43f&&v.rb.angularVelocity.sqrMagnitude<.057f;
         Truck(GroundVehicle v,MotorLayout fit){
@@ -257,9 +274,10 @@ namespace AH16N.Airborne {
         }
         internal bool Reserve(Team g,int preferred){
             if(Trip||layout==null)return false;
+            if(!PassengerSeats.Personal&&PassengerStop)PassengerSeats.Refresh(mount,Vacancies,true);
             if(!Tray)return StartTransit(g);
             int demand=g.LiveSeats();
-            int space=layout.count-Reserved(out int used);
+            int space=g.Offered(layout.count-Reserved(out int used)-PassengerSeats.Held(mount));
             if(space<=0||demand<=0||!ClearTop())return false;
             // Keep a group on its nearest clear side when possible. Only
             // straddle the bed if neither side alone fits the survivors.
@@ -331,7 +349,17 @@ namespace AH16N.Airborne {
             if(boarded<=0)supplies=default;
             else supplies.Changed(board?p:null);
         }
+        internal void DriverReassigned(){
+            passengerExit=default;
+            PassengerSeats.Clear(mount);after=default;
+            if(landing)landing.Forget();
+            locked=offload=advancing=driving=gunWait=false;
+            braking=-1;backing=null;
+        }
         internal void Reset(){
+            passengerExit=default;
+            PassengerSeats.Clear(mount);
+            landing=null;
             for(int r=0;r<row.Length;r++){
                 var g=row[r];if(g==null)continue;
                 foreach(var p in g.members)if(p!=null&&p.van==this){Contact(p,false);p.van=null;}
@@ -362,28 +390,49 @@ namespace AH16N.Airborne {
             routeRejected=false;
             if(who==null||who.truck!=this||!CanOffer(mount)||mount.NetworkHQ!=side)return false;
             if(plan.task==Directive.Embark){
+                PassengerSeats.Clear(mount);
                 after=default;
-                CancelTrip();
+                if(!offload){
+                    if(OurDrive()&&mount.rb.linearVelocity.sqrMagnitude>1&&AllSeated(false)&&
+                       (driver==null||!driver.IsOnBridge())&&!BrakeSite()){
+                        offload=true;stopUntil=Time.time+4;requestedStop=root.position.ToGlobalPosition();
+                        check=0;
+                    }else CancelTrip();
+                }
                 Unload(who,default);
+                if(landing)landing.Request();
                 return true;
             }
             if(plan.task==Directive.Hold){
+                PassengerSeats.Clear(mount);
                 after=default;
                 CancelTrip();
                 if(!who.OnRoad)Unload(who,default);
+                if(landing)landing.Request();
                 return true;
             }
             if(!plan.field&&!plan.fixedPoint)return false;
             if(plan.field&&plan.field.CurrentHQ!=side)plan.contested=true;
+            if(PassengerStop&&PassengerSeats.Held(mount)>0&&mount.GetHoldPosition()){
+                Follow(plan,Time.time);return true;
+            }
             if(after.task!=Directive.None){
                 for(int r=0;r<row.Length;r++)if(row[r]!=null&&!row[r].OnRoad){Follow(plan,Time.time);return true;}
             }
-            if(!who.OnRoad)return false;
-            for(int r=0;r<row.Length;r++)if(row[r]!=null&&!row[r].OnRoad)return false;
+            // A player may redirect a stopped, sealed truck if an unsafe
+            // grade prevented the first exit. Never interrupt a transfer.
+            bool redirect=who.dismount&&plan.task==Directive.Move&&mount.GetHoldPosition()&&
+                root.up.y<=.957f&&AllSeated(true);
+            if(!redirect){
+                if(!who.OnRoad)return false;
+                for(int r=0;r<row.Length;r++)if(row[r]!=null&&!row[r].OnRoad)return false;
+            }
             var f=Flight.action;
             float radius=plan.task==Directive.Attack&&!plan.field?55f:6.5f;
             float zone=plan.field&&plan.field.SavedAirbase!=null?plan.field.SavedAirbase.CaptureRange:0;
-            if(zone>1&&plan.task==Directive.Attack&&plan.contested)
+            bool staged=zone>1&&Assault(plan);
+            if(staged&&f)radius=CaptureStop(f.Defenders(side,plan.field,Time.time),CanPush(plan));
+            else if(zone>1&&plan.task==Directive.Attack&&plan.contested)
                 radius=Min(zone*.74f,CanPush(plan)?138f:205f);
             V start=root.position;
             var span=driver!=null&&driver.IsOnBridge() ? currentSpan?.GetValue(driver) as RoadPathfinding.Road : null;
@@ -392,18 +441,23 @@ namespace AH16N.Airborne {
             if(crossing&&!LandingRoutes.ExitBank(span,root.forward,out start)){
                 routeRejected=true;return false;
             }
-            if(!f||!f.routes.Approach(start,plan.At,radius,zone,out var to,out var byFoot)){
+            if(!f||!f.routes.Approach(start,plan.At,radius,zone,out var to,out var byFoot,staged)){
                 routeRejected=true;
                 return false; // retain previous valid orders and rider state
             }
+            if(redirect)foreach(var g in row)if(g!=null)g.dismount=false;
+            if(landing)landing.Forget();
             after=default;
             motorGoal=to.ToGlobalPosition();roadEnd=byFoot;
+            plannedStop=staged?Flat(to-plan.At).magnitude:0;nextReport=0;
             queueBridge=crossing;queuedDeck=span;shiftCount=0;walkCorner=false;
             priorOrder=mount.GetDestination();wasHolding=mount.GetHoldPosition();
+            offload=false;
             destination=plan;driving=true;advancing=false;assigned=true;blocked=gunWait=false;
             braking=-1;check=0;return true;
         }
         void CancelTrip(){
+            offload=false;
             blocked=gunWait=driving=advancing=false;assigned=true;braking=-1;
             if(mount&&!mount.disabled&&!mount.GetHoldPosition())mount.SetHoldPosition(true,true);
         }
@@ -463,7 +517,7 @@ namespace AH16N.Airborne {
                 var g=row[j];
                 if(g==null||!g.dismount)continue;
                 foreach(var p in g.members){
-                    if(p==null||p==next||p.van!=null||!p.ReadyForRamp||p.Shifting(now)||p.pace>.42f)continue;
+                    if(p==null||p==next||p.van!=null||p.directControlled||!p.ReadyForRamp||p.Shifting(now)||p.pace>.42f)continue;
                     V delta=Flat(p.point-landing);
                     if(delta.sqrMagnitude>2.62f*2.62f)continue;
                     V side=lateral*(V.Dot(delta,lateral)<0?-1:1);
@@ -534,6 +588,43 @@ namespace AH16N.Airborne {
             }
             return true;
         }
+        // Unload ordered in motion on a bank. Follow the existing route only
+        // as far as the first level brake point, without asking for a new path.
+        bool offload;
+        float stopStamp,stopUntil;
+        GlobalPosition requestedStop;
+        bool OurDrive()=>advancing&&braking<0&&!mount.GetHoldPosition()&&
+            Flat(mount.GetDestination()-dest).sqrMagnitude<1&&mount.UnitCommand&&
+            mount.UnitCommand.GetCommandCached().time==stopStamp&&!mount.Networkowner;
+        bool AllSeated(bool exiting){
+            if(boarded==0||door!=null&&(!door.Closed||door.Failed))return false;
+            int seated=0;
+            foreach(var g in row)if(g!=null){
+                if(g.dismount!=exiting||g.onward.task!=Directive.None)return false;
+                foreach(var p in g.members){
+                    if(p==null||p.state==State.Gone)continue;
+                    if(p.van!=this||p.state!=State.Road||p.slidingTo!=0)return false;
+                    seated++;
+                }
+            }
+            return seated==boarded;
+        }
+        bool BrakeSite(){
+            var v=Flat(mount.rb.linearVelocity);
+            var stop=root.position+V.ClampMagnitude(v*(v.magnitude*.05f),14f);
+            return root.up.y>.961f&&LandingRoutes.Parking(stop,out _);
+        }
+        void BrakeOnLevel(float now){
+            if(!OurDrive()||mount.IsSlung()){
+                offload=false;advancing=false;
+                foreach(var g in row)if(g!=null&&g.dismount)g.dismount=false;
+                return;
+            }
+            if(now<stopUntil&&Flat(root.position-requestedStop.ToLocalPosition()).sqrMagnitude<30*30&&
+               mount.rb.linearVelocity.sqrMagnitude>1&&AllSeated(true)&&
+               (driver==null||!driver.IsOnBridge())&&!BrakeSite())return;
+            CancelTrip();
+        }
         bool SeekShoulder(bool stoppedOnSlope=false,bool walkIn=false){
             if(shiftCount>=(door!=null||Tray?3:2)||door!=null&&(!door.Closed||door.Failed)||!stoppedOnSlope&&!mount.GetHoldPosition()||
                 driver!=null&&driver.IsOnBridge()||boarded<1)return false;
@@ -542,6 +633,15 @@ namespace AH16N.Airborne {
             V axis=Flat(root.forward).normalized;
             var mark=destination.At;
             float limit=destination.field&&destination.field.SavedAirbase!=null?Min(261,destination.field.SavedAirbase.CaptureRange*.66f):(roadEnd||walkIn)?223:45;
+            // A threatened approach can stage outside a small objective.
+            // Keep retries near the chosen drop, including when the nominal
+            // capture radius would reject every nearby shoulder on this bank.
+            float standOff=0;
+            if(plannedStop>0&&Assault(destination)){
+                float band=Min(plannedStop,Flat(at-mark).magnitude);
+                standOff=Max(0,band-16);
+                limit=Min(261,band+34);
+            }
             V goal=default;float top=float.MaxValue;
             // Test flat ground ahead first. Keep each retry on this bank
             // and within walking distance of the original order.
@@ -549,7 +649,7 @@ namespace AH16N.Airborne {
                 float dist=shiftCount==2?(k<6?44:k<12?54:36):k<6?(shiftCount==0?16:25):k<12?31:42;
                 V spot=at+Q.AngleAxis((k%6)*60f,V.up)*axis*dist;
                 float delta=Flat(spot-mark).magnitude;
-                if(delta>limit)continue;
+                if(delta>limit||delta<standOff)continue;
                 float gradePenalty=1-Clamp01(V.Dot(Flat(spot-at).normalized,axis));
                 float cost=delta*(walkIn?1f:.47f)+dist*(walkIn?.38f:1f)+gradePenalty*21;
                 if(cost>=top||!LandingRoutes.Parking(spot,out var park)||
@@ -559,7 +659,7 @@ namespace AH16N.Airborne {
             }
             if(top==float.MaxValue&&(stoppedOnSlope||Tray||Rail)){
                 float reach=destination.field?Min(205,limit):188;
-                if(Flight.action.routes.ParkAlongRoad(at,mark,reach,out goal)){
+                if(Flight.action.routes.ParkAlongRoad(at,mark,reach,out goal)&&Flat(goal-mark).sqrMagnitude>=standOff*standOff){
                     top=0;
                     roadEnd=true;
                 }else{
@@ -570,7 +670,7 @@ namespace AH16N.Airborne {
                         var pos=at+Q.AngleAxis((k%12)*30f+15,V.up)*axis*dist;
                         float delta=Flat(pos-mark).magnitude;
                         float cost=delta+dist*.53f;
-                        if(delta>reach||cost>=top||!LandingRoutes.Parking(pos,out var park)||
+                        if(delta>reach||delta<standOff||cost>=top||!LandingRoutes.Parking(pos,out var park)||
                             !LandingRoutes.DriveLeg(at,park)||!LandingRoutes.FootPass(park,mark))continue;
                         if(!destination.field&&!LandingRoutes.WalkIn(park,mark))continue;
                     goal=park;top=cost;roadEnd=true;
@@ -595,10 +695,11 @@ namespace AH16N.Airborne {
                     if(driver!=null&&driver.IsOnBridge()||LandingRoutes.OnSpan(queuedDeck,root.position))return;
                     queuedDeck=null;queueBridge=false;
                 }
-                if(door!=null&&!door.Closed||WaitingForGun(now))return;
+                if(PassengerBlocked||door!=null&&!door.Closed||WaitingForGun(now))return;
                 var to=motorGoal;
                 mount.UnitCommand.SetDestination(to,true);
                 dest=mount.GetDestination();locked=false;driving=false;
+                stopStamp=mount.UnitCommand.GetCommandCached().time;
                 if(Flat(to-dest).sqrMagnitude>90*90){blocked=true;return;}
                 tiltedSince=-1;
                 roadStart=closerAt=probeAt=shortcutAt=now;closestLeg=float.PositiveInfinity;
@@ -618,6 +719,17 @@ namespace AH16N.Airborne {
             }
             float range=Flat(root.position-dest.ToLocalPosition()).magnitude;
             blocked=braking<0&&atRest&&now-Max(roadStart,stillSince)>9f;
+            // A short final approach across a clear level field can be routed
+            // through a junction behind the APC. Inspect the lane once, after
+            // the native driver owns this command. Keep normal avoidance.
+            if(plannedStop>0&&shiftCount==0&&!lastMile&&range<=230&&range>12&&
+               now>roadStart+.11f&&driver!=null&&!driver.IsOnBridge()&&
+               V.Dot(Flat(root.forward),Flat(dest.ToLocalPosition()-root.position))>.83f*range&&
+               OurDrive()&&!mount.IsSlung()&&LandingRoutes.ApproachSlot()){
+                lastMile=true;
+                if(LandingRoutes.ClearApproach(root.position,dest.ToLocalPosition(),true))
+                    driver.Shortcut(dest);
+            }
             if(!lastMile&&shiftCount>0&&range>12&&range<=82&&braking<0&&now>=shortcutAt&&
                driver!=null&&!driver.IsOnBridge()&&V.Dot(Flat(root.forward),Flat(dest.ToLocalPosition()-root.position))>.55f*range){
                 shortcutAt=now+.97f;
@@ -640,7 +752,7 @@ namespace AH16N.Airborne {
             // Brake only on an unloadable grade, not merely when close
             // in plan view. Leave the native driver room to finish.
             if(braking<0&&(driver==null||!driver.IsOnBridge())&&
-               (range<(Tray&&shiftCount>0?6.4f:11f)&&(root.up.y>.962f||root.up.y>.862f&&mount.rb.linearVelocity.sqrMagnitude<.04f)||range<38f&&atRest&&stillSince>=roadStart&&now-stillSince>2.3f||ShortApproach(now,range))){
+               (range<(Tray&&shiftCount>0?6.4f:11f)&&(root.up.y>.962f||root.up.y>.862f&&mount.rb.linearVelocity.sqrMagnitude<.04f)||range<38f&&atRest&&stillSince>=roadStart&&now-stillSince>2.3f||BreakApproach(now)||ShortApproach(now,range))){
                 mount.SetHoldPosition(true,!CanPush(destination));braking=now;
             }
             if(braking>=0&&!atRest&&now-braking>4&&now>=probeAt&&mount.GetHoldPosition()&&
@@ -674,9 +786,36 @@ namespace AH16N.Airborne {
                 for(int r=0;r<row.Length;r++)if(row[r]!=null)Unload(row[r],destination);
             }
         }
+        void ReleaseRow(int r,Team g,float now){
+            row[r]=null;g.truck=null;g.dismount=g.personalRide=g.personalLeaving=false;
+            if(g.onward.task!=Directive.None){
+                if(g.Task(g.onward)){
+                    if(mount&&mount.UnitCommand&&g.onward.field)g.RememberDrive(mount,dest);
+                    if(walkCorner&&g.order==Instruction.Advance&&!g.onward.field&&
+                       Flat(g.onward.At-destination.At).sqrMagnitude<1f){
+                        g.bendThrough=nextCorner;g.bendUntil=now+55;
+                    }
+                    BackUp(g,g.onward);
+                }
+            }else g.BeginOrder(Instruction.Hold,null,default);
+            NoteExit(g,now);
+            g.onward=default;
+        }
+        // Retire the row in the same frame as its last seat. Guests can
+        // issue a follow-up order before the next throttled truck tick.
+        internal void FinishIfEmpty(Team g,float now){
+            if(g==null||g.truck!=this)return;
+            foreach(var p in g.members)if(p!=null&&p.van==this)return;
+            for(int r=0;r<row.Length;r++)if(row[r]==g){ReleaseRow(r,g,now);return;}
+        }
         internal bool Tick(float now,float dt){
             var v=mount;
-            bool dead=!v||v.disabled||!v.rb||v.NetworkHQ!=side||root.up.y<.24f;
+            bool dead=!v||v.disabled||!v.rb||v.NetworkHQ!=side;
+            // The stock chute can roll the suspended APC through vertical
+            // as its lines tension. A grounded rollover still loses its crew.
+            // Only tilted, drive-disabled vehicles need this component check.
+            if(!dead&&root.up.y<.24f)
+                dead=v.enabled||!v.GetComponentInChildren<CargoDeploymentSystem>()||OnRoadSurface(v);
             if(!dead){
                 V vel=v.rb.linearVelocity;
                 V force=root.InverseTransformDirection(V.ClampMagnitude((vel-lastVelocity)/Max(dt,.01f),11));
@@ -695,8 +834,13 @@ namespace AH16N.Airborne {
                 (braking>=0||v.GetHoldPosition()||advancing&&Flat(root.position-dest.ToLocalPosition()).sqrMagnitude<31*31))
                 atRest=Unloadable();
             if(!atRest)stillSince=-1;else if(stillSince<0)stillSince=now;
-            if(!dead){LeaveWhenLoaded(now,atRest);CheckOrders(now,atRest);}
-            bool any=false;
+            PassengerTick(atRest);
+            if(!dead){
+                if(offload)BrakeOnLevel(now);
+                else {LeaveWhenLoaded(now,atRest);CheckOrders(now,atRest);}
+            }
+            bool any=false,waiting=atRest&&PassengerBlocked;
+            var first=atRest?FirstExit():null;
             for(int r=0;r<row.Length;r++){
                 var g=row[r];if(g==null)continue;
                 if(atRest&&Tray&&!g.dismount)QueueTray(g);
@@ -723,6 +867,8 @@ namespace AH16N.Airborne {
                     occupants=true;
                     if(!atRest||now-stillSince<.23f)continue;
                     if(p.state==State.Field&&p.FreeBoardingLane(now))continue;
+                    if(g.dismount&&p.state==State.Road&&(waiting||first!=null&&
+                        (first!=p||!g.personalLeaving&&FieldPassenger.WaitForExit(first))))continue;
                     if(!Tray){Transit(p,g,now);continue;}
                     if(p.state==State.Field&&Room(p.bedSide,p.baySeat,out V at)){
                         p.ApproachTruck(at,now);
@@ -734,25 +880,10 @@ namespace AH16N.Airborne {
                     }
                 }
                 if(occupants)any=true;
-                else {
-                    row[r]=null;g.truck=null;g.dismount=false;
-                    if(g.onward.task!=Directive.None){
-                        if(mount&&g.onward.field){g.lastCarrier=mount;g.lastStop=dest;}
-                        if(g.Task(g.onward)){
-                                if(walkCorner&&g.order==Instruction.Advance&&!g.onward.field&&
-                                   Flat(g.onward.At-destination.At).sqrMagnitude<1f){
-                                    g.bendThrough=nextCorner;g.bendUntil=now+55;
-                                }
-                                BackUp(g,g.onward);
-                            }
-                    }
-                    else g.BeginOrder(Instruction.Hold,null,default);
-                    NoteExit(g,now);
-                    g.onward=default;
-                }
+                else ReleaseRow(r,g,now);
             }
             if(any&&Tray)Steps();
-            return any||!dead&&door!=null&&!door.Closed&&!door.Failed;
+            return any||!dead&&(PassengerBlocked||door!=null&&!door.Closed&&!door.Failed);
         }
     }
 }

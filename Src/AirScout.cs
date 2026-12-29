@@ -18,7 +18,7 @@ namespace AH16N.Airborne {
         internal float optics,directAt=-12,waveAt;
         // directAt is the time the last instruction started. An old order must
         // not keep passive people on the immediate gesture path forever.
-        bool Signalling(float now)=>liftLeft>0||now-directAt<1.067f||
+        bool Signalling(float now)=>signals!=null&&(signals.tool!=0||signals.blend>0)||liftLeft>0||now-directAt<1.067f||
                                       (role==Job.Scout&&(optics>0||now<putAway));
         internal int spotChecks,points;
         float putAway,scoutAt,nextGlass,liftLeft,signalTime,waveSweep;
@@ -36,6 +36,10 @@ namespace AH16N.Airborne {
             spotChecks++;
         }
         internal void SignalPose(ref Posture p,float now,float dt){
+            if(signals!=null&&FieldSignals.Pose(this,ref p,now,dt)){
+                putAway=-1;optics=liftLeft=0;directAt=-12;
+                return;
+            }
             bool scout=role==Job.Scout;
             bool gesture=GestureFree&&!Follows;
             float u=now-directAt;

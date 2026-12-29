@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 using V=UnityEngine.Vector3;
@@ -16,7 +15,14 @@ namespace AH16N {
             pilot=p;cabin=aircraft;
             if(!p)return;
             var rig=p.GetComponentsInChildren<Transform>(true);
-            Transform Locate(string item)=>Array.Find(rig,x=>x.name==item);
+            // Each Unity name read allocates. Preserve the first matching bone
+            // in hierarchy order when the rig contains duplicate names.
+            var bones=new Dictionary<string,Transform>(rig.Length,StringComparer.Ordinal);
+            foreach(var bone in rig){
+                string key=bone.name;
+                if(!bones.ContainsKey(key))bones.Add(key,bone);
+            }
+            Transform Locate(string item)=>bones.TryGetValue(item,out var bone)?bone:null;
             skull=Locate("head");
             for(int i=0;i<2;i++){
                 string s=i==0?"_L":"_R";float side=i==0?-1:1;

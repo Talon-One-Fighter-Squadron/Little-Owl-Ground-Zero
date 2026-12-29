@@ -17,7 +17,7 @@ namespace AH16N.Airborne {
         internal static Material finish;
         static Texture2D color,metal;
         internal static Stream Data(string name)=>typeof(AirObjects).Assembly.GetManifestResourceStream(name)??throw new FileNotFoundException(name);
-        static Texture2D Texture(string name,bool linear){
+        internal static Texture2D Texture(string name,bool linear){
             using(var f=Data(name))
             using(var r=new BinaryReader(f)){
                 var tex=new Texture2D(4,4,TextureFormat.RGBA32,true,linear){name=name,filterMode=FilterMode.Trilinear,anisoLevel=3};
@@ -30,6 +30,52 @@ namespace AH16N.Airborne {
             new VertexAttributeDescriptor(VertexAttribute.Normal),
             new VertexAttributeDescriptor(VertexAttribute.TexCoord0,VertexAttributeFormat.Float32,2)
         };
+        static Mesh ReadLevel(BinaryReader r,string key){
+            int v=r.ReadInt32(),n=r.ReadInt32();
+            if(v<3||v>65534||n<3||n>500000||n%3!=0)throw new InvalidDataException(key);
+            Mesh mesh=new Mesh{name=key};
+            var vertices=r.ReadBytes(v*32);
+            var indices=new ushort[n];
+            Buffer.BlockCopy(r.ReadBytes(n*2),0,indices,0,n*2);
+            mesh.SetVertexBufferParams(v,format);
+            mesh.SetVertexBufferData(vertices,0,0,vertices.Length);
+            mesh.SetIndices(indices,MeshTopology.Triangles,0,false);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+        // Only the controlled player needs open reflex tubes. Cache each
+        // once on first use, with the same atlas and lifetime as the kits.
+        internal static Transform FirstPerson(string key,Transform parent){
+            if(key!="Feed"&&key!="CondorDrum"&&key!="CloveShell"&&key!="CloveArm"&&key!="Condor"&&key!="Kite"&&key!="Heron"&&key!="Case"&&key!="Clove"&&key!="Peregrine"&&key!="Kestrel")return Attach(key,parent);
+            Load();
+            string name=key+"Sight";
+            if(!shapes.TryGetValue(name,out var level)){
+                using(var f=Data(name+".bytes"))
+                using(var r=new BinaryReader(f)){
+                    var main=ReadLevel(r,name);
+                    if(key=="Heron"){
+                        // Retain the action at child zero for the bolt cycle.
+                        level=new[]{main,ReadLevel(r,name+" bolt"),ReadLevel(r,name+" fore")};
+                    }else level=f.Position==f.Length?new[]{main}:new[]{main,ReadLevel(r,name+" fore")};
+                }
+                foreach(var m in level)m.UploadMeshData(true);
+                shapes.Add(name,level);
+            }
+            var gun=Piece(level[0],parent);
+            for(int i=1;i<level.Length;i++)Piece(level[i],gun);
+            return gun;
+            Transform Piece(Mesh mesh,Transform anchor){
+                var go=new GameObject(mesh.name){layer=anchor.gameObject.layer};
+                go.transform.SetParent(anchor,false);
+                go.AddComponent<MeshFilter>().sharedMesh=mesh;
+                var m=go.AddComponent<MeshRenderer>();
+                m.sharedMaterial=finish;
+                m.allowOcclusionWhenDynamic=false;
+                m.motionVectorGenerationMode=MotionVectorGenerationMode.Camera;
+                m.shadowCastingMode=ShadowCastingMode.Off;
+                return go.transform;
+            }
+        }
         static void Load(){
             if(store)return;
             color=Texture("AirWeave.png",false);
@@ -48,16 +94,7 @@ namespace AH16N.Airborne {
                     string key=r.ReadString();
                     var levels=new Mesh[3];
                     for(int j=0;j<3;j++){
-                        int v=r.ReadInt32(),n=r.ReadInt32();
-                        if(v<3||v>65534||n<3||n>500000||n%3!=0)throw new InvalidDataException(key);
-                        Mesh mesh=levels[j]=new Mesh{name=key+" "+j};
-                        var vertices=r.ReadBytes(v*32);
-                        var indices=new ushort[n];
-                        Buffer.BlockCopy(r.ReadBytes(n*2),0,indices,0,n*2);
-                        mesh.SetVertexBufferParams(v,format);
-                        mesh.SetVertexBufferData(vertices,0,0,vertices.Length);
-                        mesh.SetIndices(indices,MeshTopology.Triangles,0,false);
-                        mesh.RecalculateBounds();
+                        Mesh mesh=levels[j]=ReadLevel(r,key+" "+j);
                         if(key=="Silk")mesh.bounds=new Bounds(new V(0,5,3.7f),new V(11,16,16));
                         // Kept readable for the brief combine step below.
                     }
@@ -66,7 +103,7 @@ namespace AH16N.Airborne {
             }
             MakeEquipment();
             foreach(var part in shapes){
-                bool retain=part.Key=="CabinTunnel"||part.Key=="ScoutWell"||part.Key=="Seat";
+                bool retain=part.Key=="CabinTunnel"||part.Key=="ScoutWell"||part.Key=="EntrySeal"||part.Key=="Seat";
                 foreach(var item in part.Value)if(item)item.UploadMeshData(!retain);
             }
             store=new GameObject("Airborne / resident equipment").transform;
@@ -116,6 +153,7 @@ namespace AH16N.Airborne {
         }
         internal static void Release(){
             ReleaseBatches();
+            ReleaseDressing();
             if(store)Object.Destroy(store.gameObject);
             foreach(var set in shapes.Values)foreach(var mesh in set)if(mesh)Object.Destroy(mesh);
             shapes.Clear();masters.Clear();field=null;

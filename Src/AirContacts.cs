@@ -89,10 +89,19 @@ namespace AH16N.Airborne {
     }
     internal sealed partial class Person {
         internal void Shadows(){
+            if((medical&Triage.Sling)!=0)return;
             var data=Flight.action.contacts;
             var at=point;
             float density=data.Shade(at);
             if(density<=.01f)return;
+            if(injury!=null&&!EvacWalking&&knee>.94f&&legReach>.1f&&Time.time>patientAt+.87f){
+                // The walking solver's last stamps belong to an earlier
+                // kneel. The seated casualty has two new contacts and a hip.
+                data.Stamp(at,facing,.382f,.325f,density*.376f);
+                data.Stamp(at+facing*new V(-.236f,leftPad,legReach),facing,.122f,.184f,density*.352f);
+                data.Stamp(at+facing*new V(.131f,rightPad,legReach*.695f),facing,.127f,.221f,density*.412f);
+                return;
+            }
             data.Stamp(at,facing,.485f,.571f,density*(.083f+.047f*knee));
             for(int k=-1;k<=1;k+=2){
                 ref var foot=ref (k<0?ref leftBoot:ref rightBoot);

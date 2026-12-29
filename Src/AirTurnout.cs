@@ -11,20 +11,29 @@ namespace AH16N.Airborne {
         // A short pull-off sometimes gets routed right back to the road node.
         // Require a continuous dry wheel track and clear body envelope before
         // asking the game's driver to omit the intermediate waypoints.
-        internal static bool ClearApproach(V here,V end){
+        // Limit the long, three-track check to one vehicle per rendered
+        // frame, even when a whole column receives the same attack order.
+        static int lastApproachFrame=-1;
+        internal static bool ApproachSlot(){
+            int now=Time.frameCount;
+            if(lastApproachFrame==now)return false;
+            lastApproachFrame=now;
+            return true;
+        }
+        internal static bool ClearApproach(V here,V end,bool flagRun=false){
             V axis=Flat(end-here);
             float length=axis.magnitude;
-            if(length<12||length>82||Deck(here)!=null||Deck(end)!=null)return false;
+            if(length<12||length>(flagRun?230:82)||Deck(here)!=null||Deck(end)!=null)return false;
             V flank=new V(axis.z,0,-axis.x);flank*=1.83f/length;
-            if(!LandAt(here,out V last,.94f))return false;
-            int count=CeilToInt(length/2.42f);
-            float rise=length/count*.348f+.095f;
+            if(!LandAt(here,out V last,.94f)||flagRun&&FieldBarricade.AcrossLane(last,end))return false;
+            int count=CeilToInt(length/(flagRun?3.85f:2.42f));
+            float rise=length/count*(flagRun?.14f:.348f)+.095f;
             for(int i=1;i<=count;i++){
                 V at=here+axis*((float)i/count);
                 if(!LandAt(at,out V center,.909f)||Abs(center.y-last.y)>rise||
                    !LandAt(at+flank,out V l,.909f)||!LandAt(at-flank,out V r,.909f)||
                    Abs(l.y-center.y)>.56f||Abs(r.y-center.y)>.56f||
-                   Physics.CheckCapsule(center+V.up*1.77f,center+V.up*2.13f,1.48f,
+                   Physics.CheckCapsule((flagRun?last:center)+V.up*1.77f,center+V.up*2.13f,1.48f,
                        PhysicsLayers.StaticsMask,QueryTriggerInteraction.Ignore))return false;
                 last=center;
             }

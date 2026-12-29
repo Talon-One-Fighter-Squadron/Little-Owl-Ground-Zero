@@ -46,7 +46,7 @@ namespace AH16N.Airborne {
                 if(icon.gameObject.activeSelf!=show)icon.gameObject.SetActive(show);
             }
         }
-        readonly List<MapIcon> matches=new List<MapIcon>(12);
+        readonly List<MonoBehaviour> matches=new List<MonoBehaviour>(12);
         Button prior,next,approve;
         int candidate,lastSpace=-1;
         bool lastParked,lastSplit,lastCall;
@@ -111,18 +111,15 @@ namespace AH16N.Airborne {
             candidate=(candidate+matches.Count+direction)%matches.Count;
             var which=matches[candidate];
             string meter=matches.Count==1?"":(candidate+1)+"/"+matches.Count+"  ";
-            if(!which||!which.isActiveAndEnabled){Cancel();Show("Contact lost",true);return;}
-            string vehicle=DisplayName(which);
-            if(pending==Directive.Pickup&&which is UnitMapIcon flight&&flight.unit is Aircraft air){
-                Available(air,true);return;
+            if(!which||(!(which is Unit)&&!which.isActiveAndEnabled)){Cancel();Show("Contact lost",true);return;}
+            if(which is Unit ally){
+                if(!EligibleCarrier(ally)){Cancel();Show("Carrier unavailable",true);return;}
+                CarrierInfo(ally,true);return;
             }
-            if(pending==Directive.Embark&&which is UnitMapIcon icon&&icon.unit is GroundVehicle van){
-                if(!Truck.CanOffer(van)){Cancel();Show("Carrier unavailable",true);return;}
-                Available(van,true);
-                return;
-            }
+            var icon=which as MapIcon;
+            string vehicle=DisplayName(icon);
             if((pending==Directive.Attack||pending==Directive.Fire)&&which is UnitMapIcon&&Any){
-                var fix=World(which.iconImage.transform.position);
+                var fix=World(icon.iconImage.transform.position);
                 float range=float.PositiveInfinity;
                 foreach(var g in chosen)range=Min(range,Person.Flat(Where(g)-fix).magnitude);
                 foreach(var v in vehicles)if(v)range=Min(range,Person.Flat(v.GlobalPosition()-fix).magnitude);
@@ -131,18 +128,19 @@ namespace AH16N.Airborne {
             Show(meter+vehicle);
         }
         internal void ShowCandidate(){
-            bool has=matches.Count>0;var icon=has?matches[candidate]:null;
-            if(has&&(!icon||!icon.isActiveAndEnabled||!icon.iconImage||!icon.iconImage.enabled||
-                icon is UnitMapIcon unit&&!Selectable(unit)||icon is AirbaseMapIcon site&&!CanOrder(site.airbase))){
-                Cancel();Show("Contact lost",true);has=false;
+            bool has=matches.Count>0;
+            if(has&&matches[candidate] is Unit ally){
+                if(EligibleCarrier(ally)&&FriendlyFix(ally,out var point)){
+                    focusMark.position=surface.TransformPoint(point);
+                    if(!airPage&&Time.unscaledTime>=nextCheck)CarrierInfo(ally,false);
+                }else{Cancel();Show("Carrier unavailable",true);has=false;}
+            }else if(has){
+                var icon=matches[candidate] as MapIcon;
+                if(!icon||!icon.isActiveAndEnabled||!icon.iconImage||!icon.iconImage.enabled||
+                   icon is UnitMapIcon unit&&!Selectable(unit)||icon is AirbaseMapIcon site&&!CanOrder(site.airbase)){
+                    Cancel();Show("Contact lost",true);has=false;
+                }else focusMark.position=icon.iconImage.transform.position;
             }
-            if(has&&pending==Directive.Pickup&&Time.unscaledTime>=nextCheck&&
-                icon is UnitMapIcon m&&m.unit is Aircraft a)Available(a,false);
-            if(has&&pending==Directive.Embark&&Time.unscaledTime>=nextCheck&&icon is UnitMapIcon marker){
-                if(marker.unit is GroundVehicle v&&Truck.CanOffer(v)&&v.NetworkHQ==side)Available(v,false);
-                else{Cancel();Show("Carrier unavailable",true);has=false;}
-            }
-            if(has)focusMark.position=icon.iconImage.transform.position;
             if(has!=focusMark.gameObject.activeSelf)focusMark.gameObject.SetActive(has);
         }
         internal void Arm(Directive what){
@@ -157,7 +155,7 @@ namespace AH16N.Airborne {
                 Cancel();Show(unloaded>0?"Unloading when stopped":"No team aboard",unloaded==0);
                 return;
             }
-            pending=what;noticeUntil=0;
+            Decide(false);pending=what;noticeUntil=scanAt=0;
             if(what==Directive.Hold)Issue(new Goal{task=Directive.Hold});
             else Refresh();
         }
@@ -174,6 +172,11 @@ namespace AH16N.Airborne {
                 }
                 Issue(new Goal{task=pending,marker=hit.ToGlobalPosition(),fixedPoint=true});return;
             }
+            if(Boarding){
+                PositionContacts(true);
+                ChooseCarrier(Local(pixel),null,false);
+                return;
+            }
             float radius=19*surface.lossyScale.x;
             foreach(var icon in map.mapIcons){
                 if(!(icon is UnitMapIcon mark)||!mark||!mark.iconImage||((P)mark.iconImage.transform.position-pixel).sqrMagnitude>radius*radius||!Selectable(mark))continue;
@@ -184,26 +187,20 @@ namespace AH16N.Airborne {
                 if(!icon||!icon.isActiveAndEnabled||!icon.iconImage||!icon.iconImage.enabled||!CanOrder(pair.Key))continue;
                 if(((P)icon.iconImage.transform.position-pixel).sqrMagnitude<=radius*radius)matches.Add(icon);
             }
-            if(matches.Count==0){Show(pending==Directive.Attack||pending==Directive.Fire?"No hostile contact here":"No friendly transport here",true);return;}
+            if(matches.Count==0){Show("No hostile contact here",true);return;}
             if(matches.Count==1&&pending!=Directive.Embark&&!(matches[0] is AirbaseMapIcon)){Accept();return;}
-            matches.Sort((a,b)=>(((P)a.iconImage.transform.position-pixel).sqrMagnitude).CompareTo(((P)b.iconImage.transform.position-pixel).sqrMagnitude));
+            matches.Sort((a,b)=>(((P)((MapIcon)a).iconImage.transform.position-pixel).sqrMagnitude).CompareTo(((P)((MapIcon)b).iconImage.transform.position-pixel).sqrMagnitude));
             Decide(true);Cycle(0);
         }
         bool Selectable(UnitMapIcon icon){
-            if(!Shown(icon))return false;
-            if(airPage)return icon.unit is Aircraft helo&&AirCargo.FriendlyPilot(helo,side);
-            var u=icon.unit;
-            if(pending==Directive.Attack||pending==Directive.Fire)return Hostile(u);
-            if(u.NetworkHQ!=side)return false;
-            if(pending==Directive.Pickup)return u is Aircraft a&&AirCargo.PassengerAircraft(a);
-            return pending==Directive.Embark&&u is GroundVehicle g&&Truck.CanOffer(g);
+            return !airPage&&(pending==Directive.Attack||pending==Directive.Fire)&&Shown(icon)&&Hostile(icon.unit);
         }
         internal void Accept(){
             if(matches.Count==0||!Visible)return;
             var m=matches[candidate];Decide(false);
+            if(m is Unit ally){UseCarrier(ally);return;}
             if(!m||!m.isActiveAndEnabled){Show("Contact lost",true);return;}
             if(m is UnitMapIcon icon&&Selectable(icon)){
-                if(airPage){PickPilot(icon.unit as Aircraft);return;}
                 // Use exactly the last displayed fix. No current enemy position
                 // is consulted when the player clicks a stale track.
                 bool here=pending==Directive.Fire||pending==Directive.Attack&&Goal.FireFromHere(side,icon.unit);
@@ -241,7 +238,7 @@ namespace AH16N.Airborne {
                     if(point.target is Aircraft plane&&AirCargo.Collect(s,plane))accepted++;
                 }else if(point.task==Directive.Embark){
                     if(point.target is GroundVehicle v&&s.ArrangeRide(v))accepted++;
-                
+
                 }else if(s.Task(point)){
                     accepted++;
                     if(s.truck!=null&&s.truck.Trip&&s.truck.roadEnd)footFinish=true;

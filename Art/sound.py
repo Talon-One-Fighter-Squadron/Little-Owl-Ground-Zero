@@ -5,6 +5,7 @@ PCM output is packed using the Owl's existing 32kHz resource path.
 """
 from pathlib import Path
 import numpy as np, soundfile as sf
+import sys
 from scipy.signal import resample_poly, butter, sosfilt, sosfiltfilt
 from fractions import Fraction
 base=Path(__file__).parent
@@ -92,19 +93,74 @@ def actions():
                    ('Foot',11.642,12.283),('Tripod',12.313,13.192),('Fold',14.034,15.029),
                    ('Cover',15.895,16.389),('Link',16.454,17.712),('Brass',19.711,20.763),('Shell',23.039,23.746)]:
         snip(name,'Action',a,b)
-    for name,t0,t1 in [('Heron',.106,1.759),('Clove',6.48,7.237),('KiteBolt',9.43,10.044),
-                       ('KestrelBolt',12.384,12.557),('Condor',15.49,16.292),('Condor2',18.044,18.732)]:
+    for name,t0,t1 in [('KiteBolt',9.43,10.044),('KestrelBolt',12.384,12.557)]:
         snip(name,'Reports',t0,t1,hp=48)
-    for k,(a,b) in enumerate([(.204,1.537),(5.076,6.062),(10.069,10.983),(10.979,11.942)]):
-        x=cut('Range',a,b,1,56)
-        i=np.argmax(abs(x)>.084)
-        hit=x[max(0,i-298):]
-        put('Small'+str(k),hit)
-        a,b=[(3.42,3.598),(3.609,3.85),(3.86,4.58),(3.433,3.588)][k]
-        bark=cut('Reports',a,b,1.044-.033*k,46)
-        j=np.argmax(abs(bark)>.12)
-        put('Burst'+str(k),join((.004,bark[max(0,j-132):],.872),(0,hit,.58)))
     snip('Distant','Range',15.93,16.971,.94)
+
+def outdoor():
+    from reports import reports
+    reports(stream,put,band,trim,join,norm,r)
+
+def section():
+    """Edit our existing field, mechanism and fabric recordings into new
+    perspectives. No looping noise, synthesized substitute shots or extra DSP.
+    Every cut here is a single event, even at the fastest allowed cadence.
+    """
+    def part(stem,a,b,rate=1,hp=60,lp=13940,decay=.019):
+        raw=band(stream(stem,a,b,rate),hp,lp)
+        onset=int(np.argmax(np.abs(raw)>.096*np.max(np.abs(raw))))
+        start=max(0,onset-round(r*.0013))
+        return norm(trim(raw[start:],.00054,decay))
+    def mech(a,b,rate=1,hp=210,lp=12800):
+        return part('Action',a,b,rate,hp,lp)
+    def body(x,hz):
+        return norm(band(x,42,hz))
+    def mix(name,*items):
+        # Gentle compression on coincident impacts. Keep levels below the
+        # existing per-source headroom and avoid offset on the large hits.
+        x=band(np.tanh(join(*items)*1.39),38,14400)
+        put(name,x)
+    latch=mech(15.967,16.272,.96)
+    link=mech(8.59,9.206,1.11,340)
+    box=mech(16.401,16.81,.841,72,7220)
+    lever=mech(1.449,1.88,.929,113)
+    slide=mech(1.093,1.418,.887)
+    metal=mech(23.023,23.355,1.11,726)
+    arm=part('Cabin',.193,.397,.786,100)
+    knock=part('Cabin',1.103,1.305,.869,71,7430)
+    fabric=part('Cabin',3.059,3.539,.844,200,5110)
+    # Hand contacts. The game triggers short, discrete sounds from reload
+    # progress, including when a reload pauses for cover or a missing helper.
+    mix('CylinderOpen',(0,mech(.901,1.076,1.219),.48),(.029,arm,.35),
+        (.08,mech(4.607,4.974,1.34,248),.265),(.186,box,.43))
+    mix('CylinderOut',(0,knock,.44),(.012,metal,.6),(.061,mech(19.847,20.268,.894),.29))
+    for i,(a,b) in enumerate(((3.826,3.934),(4.061,4.182),(5.644,5.792))):
+        rim=mech(a,b,.77+.053*i,427)
+        glide=mech(1.123+.032*i,1.283+.048*i,1.33+.073*i,457,8400)
+        mix('RoundIn'+str(i),(0,glide,.22),(.022+.003*i,trim(box[:4900]),.49),
+            (.042+.005*i,rim,.66),(.077,metal,.122))
+    mix('CylinderClose',(0,arm,.55),(.009,lever,.71),(.053,latch,.34))
+    mix('TrayLift',(0,latch,.69),(.04,slide,.25),(.151,arm,.42))
+    mix('BoxOff',(0,lever,.6),(.049,link,.35),(.087,fabric,.22))
+    mix('FeedLay',(0,mech(9.712,10.259,1.158,442),.79),(.134,link,.371))
+    mix('BoxOn',(0,arm,.62),(.013,lever,.53),(.08,metal,.225))
+    mix('TrayClose',(0,box,.48),(.008,knock,.58),(.024,latch,.75))
+    mix('Charge',(0,mech(1.11,1.873,1.48,86),.675),(.052,slide,.332))
+    mix('Catch',(0,mech(15.967,16.27,.791),.8),(.06,box,.4))
+    mix('DrumOff',(0,knock,.6),(.07,slide,.43),(.214,fabric,.141),(.206,metal,.117))
+    mix('DrumOn',(0,mech(16.401,16.935,.699,56),.64),(.021,arm,.51),
+        (.03,lever,.52),(.162,metal,.22))
+    mix('Clamp',(0,part('Cabin',.196,.631,.825,73),.49),(.014,latch,.71),(.221,box,.45))
+    # Three lighter foot contacts on the tripod, two broader thuds from
+    # the wheels followed by the carriage trail settling onto its stop.
+    mix('StandOpen',(0,mech(12.325,12.535,.854),.64),(.076,slide,.31),
+        (.202,mech(12.549,12.883,.91),.44))
+    mix('StandSet',(0,arm,.49),(.063,box,.57),(.134,knock,.56),(.15,metal,.19))
+    mix('CarriageOpen',(0,mech(11.68,11.918,.70,120),.65),(.125,slide,.36),
+        (.24,part('Cabin',.388,.627,.764,68),.67))
+    rubber=part('Cabin',6.434,6.787,.813,50,3900)
+    mix('CarriageSet',(0,rubber,.67),(.074,body(rubber,316),.46),
+        (.139,arm,.45),(.19,mech(11.916,12.009,.804),.34))
 
 # One command voice and one section voice. Ranges include the breaths of
 # the intended take only. The clipped opening syllable in A is not used.
@@ -140,8 +196,19 @@ def voices():
         sf.write(logs/'Infantry-Voices.wav',track,r)
 
 if __name__=='__main__':
+    if sys.argv[1:]==['--reports']:
+        outdoor()
+        print(len(pieces),'outdoor effects',sum(2*len(x) for x in pieces.values()),'bytes')
+        sys.exit(0)
+    if sys.argv[1:]==['--section']:
+        outdoor()
+        section()
+        print(len(pieces),'section effects',sum(2*len(x) for x in pieces.values()),'bytes')
+        sys.exit(0)
     fabric()
     actions()
+    outdoor()
+    section()
     voices()
     print(len(pieces),'effects', sum(2*len(x) for x in pieces.values()),'bytes')
     if logs.exists():

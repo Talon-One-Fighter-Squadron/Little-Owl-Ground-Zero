@@ -8,158 +8,141 @@ from shapes import *
 config={
  'Kite':(.215,.101,.473,.352,.058),
  'Heron':(.246,.103,.774,.475,.074),
- 'Clove':(.281,.124,.446,.279,.084),
+ 'Clove':(.300,.137,.446,.279,.084),
  'Kestrel':(.258,.105,.608,.418,.063),
- 'Peregrine':(.194,.112,.724,.448,.089),
- 'Condor':(.194,.113,.755,.383,.097)}
+ 'Peregrine':(.334,.155,.800,.448,.089),
+ 'Condor':(0,.177,.835,.383,.097)}
 from forge import *
-def chassis(g,k):
-    left,_,tip,nose,w=config[k]
-    paint=OD if k in ('Kite','Kestrel','Clove','Condor') else FE
-    if not g.mid:
-        # Keep muzzle, both hand positions and a sight silhouette at distance.
-        g.box(BLACK,(0,.056,-.114),(.039,.097,.17),(-2.5,0,0))
-        g.box(paint,(0,.099,.061),(w,.096,.24))
-        g.box(FE,(0,.108,(.16+nose)*.5),(w*.87,.064,nose-.16))
-        g.box(BLACK,(0,.107,(nose+tip)*.5),(.049 if k=='Clove' else .028,.031,tip-nose))
-        g.box(BLACK,(0,.192,.061),(.043,.077,.259 if k=='Heron' else .092))
-        for j in [0,left]:
-            x=-.111 if j and k in ('Peregrine','Condor') else -.075 if j and k=='Clove' else 0
-            g.box(BLACK,(x,.018,j),(.033,.124,.038))
-            if x:g.box(FE,(x*.5,.084,j),(-x,.02,.04))
-        return
-    # The butt and its guides travel as one rigid assembly. Seat them just
-    # below the receiver centre. Preserve straight rods and round fasteners.
-    from support import part
-    from shapes import turn
-    sink=.024 if k=='Clove' else .016
-    part(g,lambda o:heel(o,k,paint),(0,-sink,0),turn(-2.5,0,0))
-    handle(g,0,0,False)
+def chassis(g,k,first_person=False,fore=None):
+    if k=='Kestrel':
+        from kestrel import rifle
+        return rifle(g,first_person,fore)
     if k=='Clove':
-        # Offset the front grip so the elbow and glove can clear the drum.
-        from support import part
-        part(g,lambda x:handle(x,0,0,True),(-.075,.017,left))
-        g.box(FE,(-.04,.071,left-.01),(.105,.027,.049),edge=.005)
-        if g.hi:
-            screw(g,-.093,.07,left-.011,.0075)
-            g.box(BLACK,(-.048,.086,left),(.029,.02,.032),edge=.003)
-    elif k in ('Condor','Peregrine'):
-        # Offset grab handle beside the saddle, keeping the wrist clear of
-        # the post and the folding cover throughout the elevation arc.
-        from support import part
-        part(g,lambda x:handle(x,0,0,True),(-.111,.017,left))
-        g.box(FE,(-.075,.083,left),(.104,.024,.056),edge=.004)
-        g.box(BLACK,(-.052,.089,left),(.025,.038,.069),edge=.003)
-        if g.hi:
-            for z in [-.021,.021]:screw(g,-.064,.089,left+z,.006)
-    else:handle(g,left,.017,True)
-    casting(g,k,w,paint)
-    guard(g,k,w,nose,paint)
-    front(g,k,nose,tip)
-    # The base and the sight share their animation transform at every LOD.
-    g.box(BLACK,(0,.151,.031),(.044,.014,.090),edge=.002)
-    part(g,lambda o:optic(o,k),(0,.008,0))
+        from clove import launcher
+        return launcher(g,first_person,fore)
+    if k=='Kite':
+        from tern import rifle
+        return rifle(g,first_person,fore)
+    if k=='Heron':
+        from heron import rifle
+        return rifle(g,first_person,fore)
+    from crew_arms import chassis as mounted
+    return mounted(g,k,first_person,fore)
 
 def mag(g,key):
-    if key=='Clove':
-        if not g.mid:
-            g.rod(OD,(0,0,-.057),(0,0,.061),.091,10)
-            return
-        spin(g,[(-.059,.079,FE),(-.054,.098,BLACK),(-.047,.098,EDGE),(-.043,.094,BLACK),
-                (-.034,.091,OD),(.035,.091,OD),(.041,.094,BLACK),(.045,.098,FE),
-                (.052,.098,BLACK),(.056,.088,EDGE),(.056,.078,FE),(.05,.074,BLACK)],y=0,n=26)
-        g.rod(EDGE,(0,0,.049),(0,0,.063),.028,14)
-        if g.hi:
-            g.rod(BLACK,(0,0,.052),(0,0,.065),.019,12)
-            for i in range(10):
-                t=i*pi/5
-                x=.087*cos(t);y=.087*sin(t)
-                g.rod(FE,(x,y,-.042),(x,y,.04),.01,9)
-                g.rod(BLACK,(x*.693,y*.693,.05),(x*.693,y*.693,.054),.016,11)
-                g.rod(OD,(x*.693,y*.693,.053),(x*.693,y*.693,.0543),.012,8)
-                if i in [0,6]:
-                    g.box(OCHRE,(x*1.11,y*1.11,-.017),(.002,.008,.027),(0,0,36*i))
-        return
-    if key in ('Peregrine','Condor'): 
-        bag=key=='Peregrine'
-        g.box(CANVAS if bag else FE,Z,(.128,.137,.118),edge=.014 if bag else .007)
-        if not g.mid:return
-        g.box(WEB if bag else BLACK,(0,.049,0),(.138,.033,.125),edge=.006)
-        g.box(BIND if bag else BLACK,(0,-.06,0),(.136,.019,.124),edge=.004)
-        g.bar(FE,(-.028,.045,0),(-.088,.064,0),.058,.02,.003)
-        if g.hi:
-            if bag:
-                for side in (-1,1):
-                    slot(g,12,side,.0644,-.044,.044,-.039,.03)
-                    for z in [-.041,.041]:
-                        g.box(BIND,(side*.065,-.002,z),(.007,.128,.015),edge=.0015)
-                        g.box(FE,(side*.069,.037,z),(.006,.012,.022),edge=.0015)
-                g.box(RUB,(0,.002,-.06),(.038,.043,.006),edge=.003)
-                g.box(EDGE,(0,.015,-.064),(.032,.005,.004))
-            else:
-                for x in [-.066,.066]:
-                    g.box(BLACK,(x,0,.027),(.004,.085,.013))
-                    g.box(BLACK,(x,.015,-.017),(.004,.041,.052),edge=.002)
-                    for j in range(5):
-                        g.box(OCHRE if j<2 else FE,(x*1.042,.023,-.032+j*.007),(.003,.016,.004))
-                for j in range(4):
-                    g.box(BLACK,(-.066,-.019-j*.008,-.015),(.005,.005,.054))
-            g.ribbon(BIND,[(.015,.069,-.008),(-.022,.099,-.008),(-.052,.099,-.008),(-.089,.065,-.008)],.031,axis=(0,0,1),thick=.012)
-            for i in range(6):
-                x=.008-.0175*i;y=.072+.028*math.sin(i*math.pi/6)
-                g.rod(BRASS if bag else EDGE,(x,y,-.041),(x,y,.023),.0068,9)
-                g.rod(BLACK,(x,y,.023),(x,y,.041),.006,7,end=.002)
-                g.rod(FE,(x,y,-.017),(x,y,.007),.008,7)
-                g.box(BLACK,(x,y+.005,-.005),(.018,.006,.019))
-        return
-    if key=='Heron':
-        g.box(FE,Z,(.054,.138,.091),(-3,0,0),.007)
-        if g.mid:
-            g.box(BLACK,(0,-.064,.003),(.059,.015,.096),(-3,0,0),.003)
-            if g.hi:
-                for s in [-1,1]:
-                    for z in [-.025,-.004,.017]:
-                        g.box(BLACK,(.027*s,-.019,z),(.005,.077,.01),(-3,0,0),.002)
-                    for i in range(3):
-                        screw(g,.0274*s,-.012-.017*i,.031,.003,RUB)
-        return
+    if key=='Kite':
+        from tern import magazine
+    elif key=='Heron':
+        from heron import magazine
+    elif key=='Kestrel':
+        from kestrel import magazine
+    elif key=='Clove':
+        from clove import drum as magazine
+    else:
+        from crew_arms import mag as mounted
+        return mounted(g,key)
+    return magazine(g)
+
+def hatch(g,eye=False):
+    from peregrine_optic import fit
+    from section_arms import cast,pad,plate,pin,m
+    from peregrine import OXIDE,SHELL
+    fit(g,eye)
+    # One pivot local to the front knuckle. The skirt narrows behind
+    # the feed opening. Its rolled shoulder carries the rail, not the box.
     if not g.mid:
-        g.box(BLACK,Z,(.037,.16,.07))
+        pad(g,BLACK,(0,3,-96),(63,27,191))
         return
-    # Lenticular front. Ribs follow the curve. The forward face clears the glove.
-    r=turn(90,0,0)
-    sections=[(-.075,.036,.072,0,.004),(-.016,.036,.072,0,.004),
-              (.026,.037,.074,.003,.005),(.063,.039,.075,.012,.006),(.095,.038,.076,.026,.006)]
-    g.form(OD if key=='Kestrel' else BLACK,Z,sections,r)
-    g.box(RUB,(0,-.098,.027),(.043,.014,.083),(-3,0,0),.003)
-    if g.hi:
-        for sign in (-1,1):
-            for offset in [-.026,-.012,.025]:
-                pts=[(.018*sign,.021,offset),(.019*sign,-.028,.004+offset),
-                    (.020*sign,-.062,.012+offset),(.02*sign,-.094,.025+offset)]
-                for a,b in zip(pts,pts[1:]):g.bar(FE,a,b,.003,.006)
-            g.box(RUB,(.019*sign,-.027,.012),(.005,.074,.014),(-13,0,0),.002)
-            for j in range(4):
-                g.box(BRASS if j%2==0 else FE,(.022*sign,-.034-.007*j,.013+j*.0016),(.001,.004,.008),(-13,0,0))
-def hatch(g):
-    # The origin sits on the hinge and this part rotates for belt changes.
-    if not g.mid:
-        g.box(FE,(0,.008,-.093),(.082,.024,.186))
+    if not g.hi:
+        cast(g,OXIDE,[(-201,-9,3,51,3),(-169,-12,17,63,6),
+                      (-82,-12,17,63,6),(-68,-12,14,77,5),
+                      (-34,-12,13,77,5),(-8,-9,10,54,5)])
+        g.rod(BLACK,(-.036,0,0),(.036,0,0),.009,8)
         return
-    hull(g,BLACK,[(-.197,-.006,.008,.05,.004),(-.187,-.012,.02,.084,.009),
-                  (-.058,-.011,.026,.084,.006),(-.006,-.009,.017,.074,.006)])
-    g.rod(FE,(-.05,.002,0),(.05,.002,0),.012,12)
-    if g.hi:
+    # Drawn steel shell, almost flat along the rear. The top rolls into
+    # the sides with a small radius, then turns under at the leading edge.
+    rows=[(-203,-9,1,48,3),(-201,-11,4,53,4),(-189,-11.5,9,60,5),
+          (-180,-11.5,13,62,6),(-161,-11.5,16,62,7),
+          (-91,-11.5,16,62,7),(-79,-11.5,15.6,64,6),
+          (-70,-10,14,73,6),(-64,-10,13,76,6),
+          (-33,-10,13,76,6),(-26,-10,12,73,6),
+          (-19,-10,11,64,6),(-12,-9,10,55,5),(-6,-7,8,51,5)]
+    prev=None
+    for z,base,top,width,radius in rows:
+        w=width/2
+        ring=[(w-1.6,base),(w,base+1.6)]
+        for sign in (1,-1):
+            for i in range(5):
+                a=(i+(0 if sign==1 else 4))*pi/8
+                ring.append((sign*(w-radius)+radius*cos(a),top-radius+radius*sin(a)))
+        ring.extend([(-w,base+1.6),(-w+1.6,base)])
+        ring=[m((x,y,z)) for x,y in ring]
+        if prev is None:g.face(OXIDE,ring[::-1])
+        else:
+            for i in range(len(ring)):
+                g.face(OXIDE if i!=0 else BLACK,[prev[i-1],prev[i],ring[i],ring[i-1]])
+        prev=ring
+    g.face(OXIDE,prev)
+    # Independent overlapping lower lip, sprung keeper and a rear catch.
+    cast(g,BLACK,[(-203,-11,-8,47,1),(-189,-12,-8,65,1),
+                  (-87,-12,-8,65,1),(-77,-11,-8,66,1)])
+    cast(g,BLACK,[(-183,11,16.2,27,1.7),(-164,13,18,39,2),
+                  (-87,13,18,39,2),(-55,9,16.9,33,2),(-43,10,16,26,1)])
+    cast(g,BLACK,[(-207,-8,-2,26,1),(-205,-10,2,33,2),
+                  (-198,-9,5,34,2),(-194,-8,6,31,2)])
+    for y in (-6,-3.4,-.8):
+        pad(g,OXIDE,(0,y,-206.85),(22,1.1,1.9),.4)
+    for s in (-1,1):
+        # Rear ears, side latch and impressed strap along the flank.
+        plate(g,BLACK,[(-195,-9),(-191,1),(-181,6),(-98,8),
+                       (-85,3),(-83,-3),(-94,-9)],2.3,s*30.6)
+        plate(g,OXIDE,[(-183,-7),(-180,2),(-172,4),(-100,5),
+                       (-94,0),(-97,-6)],1.7,s*31.6)
+        plate(g,BLACK,[(-202,-9),(-202,-1),(-192,6),(-183,6),
+                       (-180,-8)],5,s*28.5)
+        pin(g,s*31.5,-2,-192,3.8,eye)
+        for z in (-161,-104):
+            g.rod(BLACK,m((s*32,-.9,z)),m((s*34.3,-.9,z)),.0039,10,end=.0034)
+        if eye:
+            g.tube(FE,[m((s*34,y,z)) for z,y in ((-161,-1),(-165,0),(-165,3),
+                (-162,4),(-104,4),(-100,2.7),(-100,0),(-103,-1),(-161,-1))],.00072,6)
+            pad(g,BLACK,(s*34,1,-133),(2.5,7,4),.65)
+        # Rounded guide ears over the tray opening, with a turned hem.
+        plate(g,BLACK,[(-74,-10),(-73,6),(-67,9),(-32,9),(-27,5),
+                       (-27,-10)],4.5,s*37.4)
+        plate(g,OXIDE,[(-72,-9),(-71,5),(-67,7),(-34,7),(-30,4),
+                       (-30,-9)],2,s*39.4)
+        for z in (-70,-32):
+            pad(g,OXIDE,(s*39,-4,z),(4.5,20,4.3),1.25)
+        if eye:
+            pad(g,BLACK,(s*40.15,-8.6,-51),(1.25,1.5,34),.42)
+            pad(g,FE,(s*19.9,16,-128),(2,1.35,75),.55)
+            g.tube(FE,[m((s*31.7,-3,-25)),m((s*31.7,-3,-8)),m((s*31.7,0,0))],.00085,6)
+    # A pair of radiused knuckles straddle the central fixed yoke.
+    g.rod(BLACK,(-.036,0,0),(.036,0,0),.0045,14)
+    for s in (-1,1):
+        plate(g,OXIDE,[(-23,-7),(-22,9),(-2,9),(5,6),(7,0),
+                       (3,-7)],11,s*22)
+        g.rod(OXIDE,m((s*16,0,0)),m((s*28.5,0,0)),.009,16)
+        g.rod(FE,m((s*28,0,0)),m((s*30,0,0)),.0067,12)
+        pin(g,s*36.3,0,0,4,eye)
+    if eye:
+        # The reverse face actually comes into view at full lift.
+        # Recessed follower channel with paired shoes and a transverse cam.
+        cast(g,RUB,[(-184,-12.1,-9,30,1),(-156,-12.1,-9,43,1),
+                    (-85,-12.1,-9,43,1),(-78,-11.6,-8,36,1)])
         for s in (-1,1):
-            screw(g,s*.05,.002,0,.008)
-            slot(g,15,s,.04245,-.174,-.067,-.003,.012)
-            g.box(FE,(s*.039,.014,-.122),(.007,.006,.118),edge=.002)
-        g.box(OD,(0,.005,-.19),(.056,.021,.028),edge=.003)
-        g.rod(EDGE,(-.027,.011,-.204),(.027,.011,-.204),.005,9)
-        g.box(FE,(0,.019,-.128),(.049,.01,.112),edge=.003)
-        for i in range(6):g.box(BLACK,(0,.024,-.087-.015*i),(.049,.003,.008))
+            pad(g,OXIDE,(s*17.5,-12,-126),(5,2.2,93),.8)
+            pad(g,FE,(s*16,-12,-43),(4,5,36),1)
+            pad(g,BLACK,(s*16,-12.5,-54),(7,5.8,11),1.1)
+        g.bar(FE,m((-13,-12.5,-156)),m((12,-12.5,-82)),.006,.0019,.0006)
+        pad(g,OXIDE,(0,-11,-31),(51,4,10),1)
+        for z in (-165,-94):
+            g.rod(BLACK,m((0,-12,z)),m((0,-13.6,z)),.005,12)
+
 def weapons():
-    items={'Feed':hatch}
+    from tern import latch
+    items={'Feed':hatch,'TernLatch':latch}
     for name in config:
         items[name]=lambda g,k=name:chassis(g,k)
         items[name+'Mag']=lambda g,k=name:mag(g,k)

@@ -55,16 +55,16 @@ namespace AH16N {
         internal bool ParkedBasket=>state==Phase.Docked;
         internal string ActionText=>state==Phase.Docked?"FIRE TO LOWER":
             state==Phase.Ready||state==Phase.Approach||state==Phase.Lowering?"FIRE TO RECALL":
-            state==Phase.Recall?"EMPTY":state==Phase.Transfer?"TO CABIN":"HOLD HOVER";
+            state==Phase.Recall?"EMPTY":state==Phase.Transfer?(MedicalLoad?"LAND AT BASE":"TO CABIN"):"HOLD HOVER";
         internal string Status {
             get{
                 switch(state){
                     case Phase.Lowering:return cable.Paid>23.96f&&cable.Gap>.18f?"TOO HIGH":"LOWERING";
                     case Phase.Ready:return slow>.1f?"HOLD HOVER":cable.Wet?"AFLOAT":"ON GROUND";
                     case Phase.Approach:return rider!=null&&rider.Water?"SWIMMING":"APPROACH";
-                    case Phase.Board:return "BOARDING";
+                    case Phase.Board:return MedicalLoad?"CASEVAC":"BOARDING";
                     case Phase.Raise:return "LIFTING";
-                    case Phase.Transfer:return "TRANSFER";
+                    case Phase.Transfer:return MedicalLoad?"CASUALTY":"TRANSFER";
                     case Phase.Recall:return "RECALL";
                     default:return Time.time<hold?"RESCUED":"STOWED";
                 }
@@ -147,6 +147,7 @@ namespace AH16N {
             }
         }
         void ReleasePilot(){
+            ReleasePatient();
             if(rider!=null){rider.Release(cable!=null?cable.Velocity:V.zero);rider=null;}
             weight=0;
         }
@@ -171,12 +172,15 @@ namespace AH16N {
             }
             bool up=state==Phase.Recall||state==Phase.Raise||state==Phase.Transfer;
             if(rider!=null)weight=rider.Mass*(state==Phase.Board?SmoothStep(0,1,InverseLerp(.26f,1.84f,timer)):state==Phase.Approach?0:1);
+            else if(litter!=null)weight=litter.patient.Weight*(state==Phase.Board?SmoothStep(0,1,timer/StrapTime):
+                handOff?1-SmoothStep(0,1,timer/StrapTime):1);
             bool wetBoard=state==Phase.Board&&rider!=null&&rider.Water;
             cable.Step(dt,up,weight,wetBoard?timer/RescuePilot.SeatTime:0,
                 wetBoard?rider.BoardingSide*rider.Mass:0);
             MeasureTravel(dt);
             bool quiet=CanReach&&WithinPickupSpeed(cable.Wet,cable.Velocity);
             slow=quiet?0:slow+dt;
+            if(litter!=null){UpdatePatient();return;}
             switch(state){
                 case Phase.Lowering:
                     if(cable.Rest>=.18f)Enter(Phase.Ready);
@@ -187,6 +191,7 @@ namespace AH16N {
                         nextSearch=Time.time+.36f;
                         rider=RescuePilot.Find(air,cable.Base,cable.Wet,cable.Orientation);
                         if(rider!=null){Enter(Phase.Approach);Notify(rider.Water?"Pilot swimming to basket":"Pilot moving to basket");}
+                        else BoardPatient();
                     }
                     break;
                 case Phase.Approach:
@@ -257,7 +262,7 @@ namespace AH16N {
             QuietWinch();
             ReleaseGuide();
             if(!active)return;
-            active=false;visiblePilot=null;remoteStamp=0;
+            active=false;visiblePilot=null;remoteStamp=0;remoteLitter=false;
             if(manager)manager.OnStationFiring-=Trigger;
             ReleasePilot();
             wake?.Dispose();wake=null;

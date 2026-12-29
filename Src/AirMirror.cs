@@ -16,10 +16,20 @@ namespace AH16N.Airborne {
             internal float updated,duration,retry;
             internal bool fresh,active;
             internal Unit anchor;
+            BoxCollider basketProxy;
             internal V initial;
+            bool boardingCut,benchBlend;
+            float boardingUntil;
+            V hipOffset;
+            Q headingOffset;
             internal void Accept(in Sample s){
                 if(fresh&&s.clock<latest.clock)return;
                 float gap=s.clock-latest.clock;
+                if(active&&(s.frame!=latest.frame||s.seat!=latest.seat)){
+                    boardingCut=s.frame!=0&&gap>=0&&gap<.65f&&
+                        (s.seat||info.state==State.Climb||info.state==State.Mount||info.state==State.Road);
+                    boardingUntil=0;
+                }
                 bool cut=!fresh||gap>.65f||s.frame!=latest.frame||s.seat!=latest.seat||
                      (latest.root-s.root).sqrMagnitude>400;
                 before=cut?s:latest;
@@ -27,7 +37,34 @@ namespace AH16N.Airborne {
                 latest=s;updated=Time.unscaledTime;
                 fresh=true;
             }
+            // The previous sample may be in global coordinates and the next
+            // in the moving cabin. Ease the rendered residual in cabin space
+            // only, leaving the reported feet, velocity and facing intact.
+            void JoinBoarding(Rider rig,float now,ref V v,ref Q q){
+                if(benchBlend&&(boardingUntil<=now||boardingCut)){
+                    rig.Rise(1);benchBlend=false;
+                }
+                if(!anchor||latest.frame==0)return;
+                var tr=anchor.transform;
+                if(boardingCut){
+                    boardingCut=false;
+                    rig.ReadTransform(out V old,out Q turn);
+                    if((old-v).sqrMagnitude>1.3f*1.3f)return;
+                    hipOffset=tr.InverseTransformVector(old-v);
+                    headingOffset=Q.Inverse(q)*turn;
+                    boardingUntil=now+.17f;
+                    if(latest.owl&&latest.bench){rig.Recover(rig);benchBlend=true;}
+                }
+                if(now>=boardingUntil)return;
+                float u=Clamp01(1-(boardingUntil-now)/.17f);
+                float weight=1-SmoothStep(0,1,u);
+                v+=tr.TransformVector(hipOffset)*weight;
+                q*=Q.Slerp(Q.identity,headingOffset,weight);
+                if(benchBlend)rig.Rise(u);
+            }
             internal void Unbind(){
+                if(basketProxy)basketProxy.enabled=true;
+                basketProxy=null;
                 var b=member;if(b==null)return;
                 if(b.team!=null){
                     var row=b.team.members;
@@ -66,12 +103,21 @@ namespace AH16N.Airborne {
                 }
                 var b=member;b.team=team;
                 if(b.role!=info.job)b.simulation=null;
-                b.role=info.job;b.health=info.hp*(1f/255);
+                b.role=info.job;b.health=info.hp*(1f/255);b.assistingId=info.assistingId;b.remoteOccupied=info.claimed;
+                if(b.medical!=info.medical){
+                    b.medical=info.medical;
+                    FieldMedical.Fit(b);
+                }
                 b.remainingTubes=info.remaining;b.state=info.state;
                 b.slot=info.slot;team.members[info.row]=b;
                 if(info.body!=0&&!b.body){
                     b.body=Entity<Container>(info.body);
-                    if(b.body)Flight.AddBody(b);
+                    if(b.body){
+                        Flight.AddBody(b);
+                        if((b.medical&Triage.Sling)!=0&&b.body.TryGetComponent<BoxCollider>(out var proxy)&&proxy.enabled){
+                            basketProxy=proxy;proxy.enabled=false;
+                        }
+                    }
                 }
                 if(info.carrier!=0&&!b.on){
                     anchor=Entity<Unit>(info.carrier);
@@ -113,6 +159,8 @@ namespace AH16N.Airborne {
                 b.pace=duration<=.001f?0:Min(9,(latest.root-before.root).magnitude/duration);
                 b.boots=(v-V.LerpUnclamped(before.rise,f.rise,t)).ToGlobalPosition();
                 var rig=b.rig;
+                rig.mirrorFrame=f.frame!=0?anchor:null;
+                if(boardingCut||benchBlend||boardingUntil>now)JoinBoarding(rig,now,ref v,ref q);
                 if(f.support.set||post!=null||f.support.backpack||stowed)ShowStand(t);
                 if(f.seat){
                     if(f.owl&&anchor&&info.slot>=0&&info.slot<8){
@@ -134,8 +182,12 @@ namespace AH16N.Airborne {
                     return;
                 }
                 Posture anim=f.pose;
-                if(t<1)Mix(before.pose,f.pose,t,out anim);
+                if(t<1){
+                    Mix(before.pose,f.pose,t,out anim);
+                    if((b.medical&Triage.Helping)!=0)MixAssistance(before.pose,f.pose,t,ref anim);
+                }
                 anim.time=local+b.seed;anim.launch.now=anim.time;
+                if(b.signals!=null&&b.signals.tool!=0)FieldSignals.Present(b.signals,ref anim);
                 if(b.state==State.Field||b.state==State.Approaching)
                     rig.FieldPose(ref anim,v,q,true,Flight.action.fieldSolves,true);
                 else {rig.Place(v,q);rig.AirPose(ref anim);}

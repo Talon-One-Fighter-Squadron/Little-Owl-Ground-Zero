@@ -35,7 +35,7 @@ namespace AH16N.Airborne {
             stores=new Stores(j);
             rig=new Rider(AirCargo.model,holder,true,pala);
             rig.Root.name="Airborne "+j+" "+identity;
-            rig.EnableFormation();rig.AirFit(role);
+            rig.passenger=this;rig.EnableFormation();rig.AirFit(role);
             launcher=kit;
             if(launcher!=TubeRole.None)FitLauncher(index);
         }
@@ -61,6 +61,9 @@ namespace AH16N.Airborne {
                 float ack=E(0,.34f,u)*(1-E(1.15f,2.3f,u));
                 p.look=Lerp(p.look,41f*on.cabin.Toward(slot),ack);
                 p.nod+=7*ack*Sin(5*u);
+            }
+            if(FieldMedical.Wounded(this)){
+                p.pitch+=9;p.nod+=17;p.lean+=6*Sin(seed);p.look*=.31f;
             }
             return p;
         }
@@ -94,7 +97,10 @@ namespace AH16N.Airborne {
         internal Person[] seats;
         internal int aboard;
         internal bool live,disposed,recoveryRig;
-        internal float CurrentValue=>manifest==null?0:manifest.price*aboard/manifest.count;
+        internal OwlSeat carriedOwl;
+        internal bool OwlAboard=>carriedOwl!=null&&!carriedOwl.released;
+        internal float CurrentValue=>manifest==null?0:(manifest.price-(manifest.packed?OwlArrival.LoadedCost:0))*aboard/manifest.count+
+            (OwlAboard?OwlArrival.LoadedCost:0);
         internal Hardpoint station;
         internal CargoRamp ramp;
         internal Cabin cabin;
@@ -129,12 +135,12 @@ namespace AH16N.Airborne {
         // An eight-person load is the purchased complement, not the airframe's
         // extraction limit. Open empty rails only for an actual boarding, after
         // the last physical freight item clears. Never create reserve soldiers.
-        internal int PickupLimit=>!disposed&&live&&bay&&rack&&frames&&cabin!=null&&!owl&&
+        internal int PickupLimit=>!disposed&&!OwlAboard&&live&&bay&&rack&&frames&&cabin!=null&&!owl&&
             seats!=null&&manifest!=null&&seats.Length<cabin.Limit&&reserved==0&&inTransit==0&&
             climbing==0&&queued==0&&!returning?cabin.Limit:seats?.Length??0;
         internal int PickupRoom=>Max(0,PickupLimit-aboard-reserved);
         internal bool ExtendSeats(int capacity,bool replica){
-            if(!frames||!bay||!rack||!live||owl||disposed||cabin==null||manifest==null||
+            if(!frames||!bay||!rack||!live||owl||OwlAboard||disposed||cabin==null||manifest==null||
                capacity!=cabin.Limit||capacity<=seats.Length||AirCargo.physical(bay).Count!=1||
                AirCargo.Occupied(bay)||!replica&&(capacity!=PickupLimit||!CanReceive))return false;
             int initial=seats.Length;
@@ -168,6 +174,7 @@ namespace AH16N.Airborne {
             station=a.weaponManager.hardpointSets[cabin.slot].hardpoints[0];
             foreach(var d in station.bayDoors)if(d is CargoRamp r){ramp=r;break;}
             live=a.networked;
+            if(live&&cabin==Cabin.Mercator)MercatorLights.Bind(a,part);
             active.Add(this);
             if(live&&AirNetwork.Host)AirNetwork.TrackDeck(this);
             seats=new Person[plan.count];
@@ -185,6 +192,12 @@ namespace AH16N.Airborne {
                 s.SitStill(Time.time,V.zero);
                 aboard++;
             }
+            if(plan.packed&&!empty){
+                // Keep the first bench forward of the tips of the folded
+                // blades. Keep every row in the same place after deployment.
+                Shift(4.87f);
+                carriedOwl=new OwlSeat(this);
+            }
             if(empty){Payload(plan.mass-5.5f*plan.count);return;}
             if(live&&AirNetwork.Authority)Flight.Enlist(this);
             LittleOwl.Log.LogDebug($"Airborne {cabin.label} {(live?"live":"preview")} {aboard}, {plan.mass} kg, uniform {seats[0].rig.Uniform}");
@@ -195,6 +208,7 @@ namespace AH16N.Airborne {
         }
         internal void DisposeRack(){
             if(disposed)return;
+            carriedOwl?.Dispose();carriedOwl=null;
             AirNetwork.ForgetDeck(this);
             if(mirrored)reserved=climbing=0;
             ReleaseLip(Time.time,true);ReleaseLine();RestoreRampTravel();Withdraw();disposed=true;active.Remove(this);
@@ -209,12 +223,13 @@ namespace AH16N.Airborne {
         void OnDestroy(){DisposeRack();}
         void LateUpdate(){
             if(lipPairs!=null&&lipPairs.Count!=0)ReleaseLip(Time.time);
-            if(disposed||!plane||!floor||!bay||!rack)return;
+            if(disposed||!plane||plane.disabled&&ClearWreck()||!floor||!bay||!rack)return;
             float now=Time.time;
             if(live&&plane.rb){
                 var w=plane.transform.InverseTransformDirection(plane.rb.angularVelocity);
                 sway=V.Lerp(sway,V.ClampMagnitude(new V(w.z,0,w.x),1),1-Exp(-5*Time.deltaTime));
             }
+            if(live&&OwlAboard)carriedOwl.Step(now);
             if(live&&AirNetwork.Client){RemoteDeck(now);return;}
             if(live&&AirNetwork.Authority)Operate(now,Time.deltaTime);
             else foreach(var p in seats)if(p!=null&&p.on==this&&p.state==State.Seated&&p.rig.Root)p.SitStill(now,sway);

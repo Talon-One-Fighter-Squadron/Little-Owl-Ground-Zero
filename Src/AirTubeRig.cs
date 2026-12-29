@@ -19,6 +19,7 @@ namespace AH16N {
     internal sealed partial class Rider {
         internal Transform RemoveTube(out StingerArt.Fold fold){
             var removed=tube;
+            if(tubeOwner){Coat(cabinTube,null);tubeOwner=null;cabinTube=null;}
             ReleaseGloves();
             fold=stingerRig;
             fold?.Set(0);
@@ -43,6 +44,29 @@ namespace AH16N {
         static readonly Q seatedAA=Q.Euler(-90,0,0);
         static readonly V cradleAT=new V(.329f,.423f,-.092f);
         static readonly V cradleAA=new V(.303f,.382f,-.040f);
+        internal const float PatientSole=.103f;
+        static readonly Q lowAT=Q.AngleAxis(161,V.forward),lowAA=Q.AngleAxis(-98,V.forward);
+        static void PatientRack(in Posture p,int side,bool aa,ref V home,ref Q rack){
+            // The planted right sole is already replicated. Follow its plane
+            // longitudinally, keeping both caps outside the bent knee. The
+            // optics face clear and closed meshes extend 138 / 77 mm below
+            // their axes. Allow for centimetre-quantized ankle positions
+            // and the Javelin sight rolling close to the ground on a drag.
+            float down=p.casualty;
+            V n=p.rotR*V.up;
+            if(down<1)n=V.Lerp(V.up,n,Person.E(.78f,1,down)).normalized;
+            if(n.y<.76f)n=V.up;
+            float x=side*((aa?.603f:.551f)+.17f*Clamp(.50f-p.footR.z,0,.30f));
+            const float z=.051f;
+            float floor=p.footR.y+((aa?.090f:.160f)-PatientSole-n.x*(x-p.footR.x)-n.z*(z-p.footR.z))/n.y;
+            Q low=Q.LookRotation(new V(0,-n.z,n.y),n)*(aa?lowAA:lowAT);
+            var rest=new V(x,floor,z);
+            if(down>=1){home=rest;rack=low;return;}
+            rack=Q.Slerp(rack,low,down);
+            home=V.Lerp(home,rest,down);
+            // Keep the rear cap up during the turn off the backpack.
+            home.y=Max(home.y,floor+(aa?-StingerArt.Rear:-JavelinArt.Rear)*Max(0,V.Dot(rack*V.forward,n))/n.y);
+        }
         internal static void TubeRack(in Posture p,int side,bool aa,Q chest,V center,out V home,out Q rack){
             bool inRack=p.cabinSeat&&p.seat>.22f;
             if(inRack&&p.seat>=.9999f){
@@ -71,6 +95,7 @@ namespace AH16N {
             float limit=Min(p.footL.y,p.footR.y)-.047f;
             float end=home.y+(aa?StingerArt.Rear:JavelinArt.Rear)*(rack*V.forward).y;
             home.y+=Max(0,limit-end)*(1-strap);
+            if(p.casualty>0)PatientRack(in p,side,aa,ref home,ref rack);
             if(inRack){
                 float stowed=Person.E(.22f,1,p.seat);
                 home=V.Lerp(home,aa?cradleAA:cradleAT,stowed);

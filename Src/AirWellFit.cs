@@ -35,6 +35,36 @@ namespace AH16N.Airborne {
             float x=v.x*(scout?1f/Max(.55f,1-.306f*v.y):1f);
             return new V(x*(half/.516f),y,LerpUnclamped(front,depth+.039f,v.z));
         }
+        // The stock hull only has an outer skin. Return the four inside
+        // edges of the liner to the raked gasket, leaving the door itself
+        // clear. Bake into each cached LOD, with no extra renderer or tick.
+        internal void CloseReturns(Mesh mesh,MotorLayout bay){
+            var v=new System.Collections.Generic.List<V>(mesh.vertices);
+            var uv=new System.Collections.Generic.List<Vector2>(mesh.uv);
+            var indices=new System.Collections.Generic.List<int>(mesh.triangles);
+            var cloth=(uv[0]+uv[1]+uv[2])*(1f/3f);
+            float w=bay.span*.486f,h=bay.high*.984f;
+            float outside=Max(Max(low,waist),crown)+.025f;
+            float floor=threshold-.025f,roof=top+.025f,z=front+.048f;
+            // Keep the return hidden behind the deeply recessed top trim
+            // on the scout and six-wheeler. Leave the lower sill intact.
+            float lip=bay.Side?.145f:.035f;
+            float head=bay.SpareDoor?.102f:bay.hull=="6x6_1_chassis"?.121f:lip;
+            V Jamb(int side,float y)=>new V(side*w,y,(y>h*.5f?head:lip)-bay.slope*y);
+            void Face(V a,V b,V c,V d){
+                int i=v.Count;
+                v.Add(a);v.Add(b);v.Add(c);v.Add(d);
+                for(int n=0;n<4;n++)uv.Add(cloth);
+                indices.Add(i);indices.Add(i+1);indices.Add(i+2);
+                indices.Add(i);indices.Add(i+2);indices.Add(i+3);
+            }
+            void Panel(V a,V b,V c,V d){Face(a,b,c,d);Face(a,d,c,b);}
+            V bl=new V(-outside,floor,z),br=new V(outside,floor,z);
+            V tl=new V(-outside,roof,z),tr=new V(outside,roof,z);
+            V a=Jamb(-1,.003f),b=Jamb(1,.003f),c=Jamb(1,h),d=Jamb(-1,h);
+            Panel(bl,br,b,a);Panel(br,tr,c,b);Panel(tr,tl,d,c);Panel(tl,bl,a,d);
+            mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.SetTriangles(indices,0,false);
+        }
         // Keep the contact surface at its original height. Shorten the seat
         // supports beneath it so they finish on the wheel housings.
         internal V Chair(V p,MotorLayout bay){
@@ -49,7 +79,7 @@ namespace AH16N.Airborne {
     internal static partial class AirObjects {
         // Fit once per distinct compartment, including all LODs, before
         // the first door opens. No extra materials, cameras or runtime ticks.
-        static Transform Furnish(string key,string source,Transform root,V position,Func<V,V> map){
+        static Transform Furnish(string key,string source,Transform root,V position,Func<V,V> map,MotorLayout surround=null){
             Load();
             if(!shapes.ContainsKey(key)){
                 var fitted=new Mesh[3];
@@ -59,15 +89,28 @@ namespace AH16N.Airborne {
                     var verts=mesh.vertices;
                     for(int i=0;i<verts.Length;i++)verts[i]=map(verts[i]);
                     mesh.vertices=verts;
+                    if(surround!=null)WellFit.For(surround).CloseReturns(mesh,surround);
                     mesh.RecalculateNormals();mesh.RecalculateBounds();mesh.UploadMeshData(true);
                 }
                 shapes.Add(key,fitted);
             }
             var t=Attach(key,root,position);t.name=source;return t;
         }
+        internal static Transform Gasket(Transform root,MotorLayout bay,float recess){
+            // End the jamb at the returns. The stock deep tunnel intersects
+            // the rear passenger's helmet and rifle in short compartments.
+            // Keep the handrail and hinge detail at their original depths.
+            return Furnish("EntrySeal/shallow/"+bay.hull,"EntrySeal",root,V.zero,p=>{
+                if(p.z>.11f)p.z=.11f+(p.z-.11f)*.145f;
+                // Tuck the outer moulding under the painted header without
+                // moving the inside edge any closer to a passenger's head.
+                if(p.z<.032f)p.z+=recess*Mathf.InverseLerp(.032f,-.106f,p.z);
+                return p;
+            });
+        }
         internal static void Liner(MotorLayout bay,WellFit fit,Transform root,float depth){
             string source=bay.SpareDoor?"ScoutWell":"CabinTunnel";
-            Furnish(source+"/"+bay.hull+"/"+bay.count,source,root,V.zero,p=>fit.Shape(p,bay.SpareDoor,depth));
+            Furnish(source+"/"+bay.hull+"/"+bay.count,source,root,V.zero,p=>fit.Shape(p,bay.SpareDoor,depth),bay);
         }
         internal static Transform Cushion(MotorLayout bay,WellFit fit,Transform root,V at){
             if(bay.Side)return Attach("Seat",root,at);

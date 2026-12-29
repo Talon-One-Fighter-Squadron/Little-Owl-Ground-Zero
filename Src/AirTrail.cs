@@ -156,18 +156,33 @@ namespace AH16N.Airborne {
                 float along=i%3==0?11.6f:i%3==1?6.37f:3.14f;
                 var dirSide=tangent*sign;
                 var p=a+dirSide*along+normal*(i%3==2?1.87f:1.09f);
-                if(!Footing.Leg(a,p,out p))continue;
                 float merit=along+V.Dot(dirSide,dir)*5.45f;
                 if(following)merit+=V.Dot(dirSide,skirt)*13;
+                // Even a clear view cannot improve this tangent. Equal
+                // scores retain the first reachable option as before.
+                const float clearBonus=19f;
+                if(merit+clearBonus<=best||!Footing.Leg(a,p,out p))continue;
                 if(!Physics.Linecast(p+V.up*.91f,goal+V.up*.91f,ray,QueryTriggerInteraction.Ignore)&&
-                    !Physics.Linecast(p+V.up*.243f,goal+V.up*.243f,PhysicsLayers.StaticsMask,QueryTriggerInteraction.Ignore))merit+=19;
+                    !Physics.Linecast(p+V.up*.243f,goal+V.up*.243f,PhysicsLayers.StaticsMask,QueryTriggerInteraction.Ignore))merit+=clearBonus;
                 if(merit<=best)continue;
                 best=merit;step=p;
             }
             if(best==float.NegativeInfinity)return false;
             around++;skirt=Flat(step-a).normalized;edge=step.ToGlobalPosition();return true;
         }
-        internal bool Steer(V from,V destination,float jump,float now,out V aim,float radius=.36f,Person runner=null){
+        // A clear stride can end deep inside a blind alley. Only pay for
+        // lateral checks if a tall static face closes the lane ahead.
+        static bool BlindAlley(V floor,V forward,float remaining){
+            V eye=floor+V.up*1.32f;
+            const QueryTriggerInteraction skip=QueryTriggerInteraction.Ignore;
+            int mask=PhysicsLayers.StaticsMask;
+            if(!Physics.Raycast(eye,forward,out var end,Min(10.8f,remaining-.7f),mask,skip)||
+                V.Dot(end.normal,forward)>-.84f)return false;
+            V side=new V(forward.z,0,-forward.x);
+            return Physics.Raycast(eye,side,out var right,7.4f,mask,skip)&&V.Dot(right.normal,side)<-.84f&&
+                Physics.Raycast(eye,-side,out var left,7.4f,mask,skip)&&V.Dot(left.normal,side)>.84f;
+        }
+        internal bool Steer(V from,V destination,float jump,float now,out V aim,float radius=.36f,Person runner=null,V? rejected=null,bool preview=false){
             var diff=Flat(destination-from);
             if(pending){
                 // Keep the origin of an in-progress search. Only a new order
@@ -216,7 +231,15 @@ namespace AH16N.Airborne {
             }
             float r=diff.magnitude;
             V first=from+diff*(r>jump?jump/r:1);
-            if(Footing.Leg(from,first,out aim)){
+            // Reuse only this call's failed straight leg, with exactly
+            // matching coordinates. Recheck after movement or a new tick.
+            if((!rejected.HasValue||!first.Equals(rejected.Value))&&Footing.Leg(from,first,out aim)){
+                if(preview&&r>jump+1.4f&&!wide&&now>=next&&Flight.action.trails.CanPreview&&
+                    BlindAlley(aim,diff/r,r-jump)){
+                    // Route from the entrance before committing the file.
+                    // Use the same queue, collision checks and visit budget.
+                    Request(from,destination);aim=from;return false;
+                }
                 if(resetSkirt>now){
                     // Check walkable ground rather than requiring an unobstructed
                     // view through a whole hill to an objective on its far side.
@@ -270,6 +293,8 @@ namespace AH16N.Airborne {
         float reach,best,credit;
         int length,explored,chosen;
         internal int visits,completed,blocked;
+        // Never grow a backlog of speculative work behind active searches.
+        internal bool CanPreview=>job==null&&waiting.Count<2;
         internal void Offer(Trail r){waiting.Enqueue(r);}
         V Point(int i){
             V p=source+(forward*(i/span-half)+cross*(i%span-half))*side;
@@ -329,9 +354,10 @@ namespace AH16N.Airborne {
                 b.y=p.y-source.y;
             }
             next+=Abs(p.y-at.y)*.67f;
+            if(b.seen==1&&next>=b.cost)return;
             V delta=p-at;
             if((tile[i].cost<.01f||Abs(delta.y)>.226f)&&Footing.Riser(at,delta))return;
-            if(b.seen==1&&next>=b.cost||!Footing.Sweep(at,delta.normalized,delta.magnitude,.322f,out _))return;
+            if(!Footing.Sweep(at,delta.normalized,delta.magnitude,.322f,out _))return;
             if(job.wide&&(!Footing.Ground((at+p)*.5f,1.29f,out var floor)||
                Abs(floor.y-(at.y+p.y)*.5f)>.72f))return;
             b.seen=1;b.prev=(short)i;b.cost=next;
@@ -346,7 +372,7 @@ namespace AH16N.Airborne {
             // corners across a railing, building or the edge of a pier.
             if(chosen!=origin&&best<reach-.64f&&best<Max(side*1.3f,reach*(job.wide?.71f:.62f))){
                 int v=chosen;
-                while(v!=origin&&n<path.Length){ 
+                while(v!=origin&&n<path.Length){
                     path[n++]=Point(v);
                     int prev=tile[v].prev,step=v-prev;
                     v=prev;

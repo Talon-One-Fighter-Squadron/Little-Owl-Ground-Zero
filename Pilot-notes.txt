@@ -1,8 +1,9 @@
 AH-16N LITTLE OWL
-Ground Zero + Little Owl v1.1.0.11 for Nuclear Option 0.35.4
+Ground Zero Infantry + Little Owl v1.2.0.18 for Nuclear Option 0.35.4
 
 Aircraft controls for Ground Zero Infantry + Little Owl
 See Guide.md for team orders, transport and extraction.
+Steam multiplayer is experimental. Install the same release on both PCs.
 
 LOW FLIGHT
 The Little Owl no longer plays the spoken "Pull up" warning, even on
@@ -19,13 +20,18 @@ The tip racks accept twin IRM-S1, AGM-48 or Eyeball loads. You can keep
 the inboard rotary guns.
 
 Select targets and keep them inside the ring with a clear line of sight.
-Guided launches require at least 300 m. The LASED count shows up to two
-targets ready for fire. Hold Fire and sweep the ring along the group.
+Guided launches require at least 300 m. The Owl has two onboard laser
+channels. Matching a friendly observer's code adds up to three distinct
+targets per ground designator. Your own targets stay selected.
+LASED counts ready shots. When no onboard target is ready, L1 MARK
+means a target is ready on code 1 and L1 WAIT means none is ready.
+Hold Fire and sweep the ring along the group.
 The system avoids repeated shots at the same target during a pass,
 with a second shot allowed for heavy tanks.
 
-If you lose all targets, held fire pauses. For unguided rockets, clear
-the target list, release Fire and press again when MANUAL appears.
+If you lose all targets, held fire pauses. For unguided rockets, switch
+the laser code to OFF, clear the target list, release Fire and press
+again when MANUAL appears. See Docs/Signals.md for laser codes.
 
 Rescue and transport
 
@@ -103,6 +109,17 @@ and let them hold or settle at the same Move point to regroup.
 To bind a shortcut, go to Controls > Edit Bindings and assign
 Toggle Infantry Menu. It starts unbound.
 
+Hold Backquote to give quick orders. While the wheel is open,
+scroll to select a team. Release in the center to cancel.
+With a laser-guided weapon selected, close the wheel and tap
+Semicolon to cycle through OFF and codes 1 to 4.
+
+Open Controls > Edit Bindings. Both pilot actions start unbound.
+Leave Flight · Quick orders and Flight · Laser code empty to share
+the INF shortcuts. Assign either to a free button for flight only.
+If a game action uses that input in flight, it takes priority.
+Clear the Flight assignment to return to the shared shortcut.
+
 SQUAD RESUPPLY
 Park near a friendly AMMO truck and keep passengers aboard while
 it supplies them. Launcher rounds take priority over small arms.
@@ -148,6 +165,13 @@ The two skids are fixed. The gear command swaps LAND and FLIGHT.
 Choose LAND for the downward video and skid brackets while airborne.
 The camera closes on contact. Flying low in FLIGHT leaves the
 forward page alone.
+
+Launching from a C-75
+
+Before spawning, open INF > CREW and join the C-75 / LITTLE OWL seat.
+Backspace leaves before dispatch. Let the carrier pilot launch the Owl.
+Release Fire and countermeasures during rollout. Take control once the
+Owl clears the ramp and unfolds. See Docs/Door-guns.md for launch limits.
 
 Fine control
 
@@ -255,19 +279,20 @@ Check terrain and clearance alongside the aircraft before dropping.
 Transport
 
 For a staffed flight, select Transport or 8 INF · Ground Zero in
-Cabin. Six soldiers
-sit outside and two ride in the cabin, including one in the
-observer's position. The benches take the place of the outboard
+Cabin. Six soldiers sit outside and two ride inside, including one
+in the observer's position. The benches take the place of the outboard
 stores. You can fit a GAU-19 under Left inboard, Right inboard or
 both. Each has 400 rounds. Check takeoff mass before adding fuel.
 Switch to FLIGHT and use Fire Guns to fire while SQUAD is selected.
 
 The original two rear gunners carry FIM-92 Stingers with two rounds each.
 Their launchers use the game's IRM-S2 both aboard and on foot.
-In flight each watches their own side for tracked hostile aircraft
-within 2 nautical miles. They need a clear path past the rotor and
-airframe. They fire automatically. Lock calls have a shared cooldown
-of ten seconds, so you may hear one call for several launches.
+AI gunners fire automatically at tracked hostile aircraft within 2 NM.
+In first person you can lock an identified aircraft out to 3 NM, on
+foot or from a gunner seat. Press 2, hold Aim outboard on your side
+and press Fire after lock. Press 1 to stow the launcher. Keep the
+launch path clear of the rotor and airframe. Lock calls have a shared
+cooldown of ten seconds, so you may hear one call for several launches.
 The gunners continue to provide air defense after dismounting.
 Exposed riders can be hit by enemy fire or thrown from the benches
 in a crash. Check the head count before your next deployment.

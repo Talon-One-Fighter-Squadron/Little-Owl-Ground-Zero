@@ -99,6 +99,7 @@ namespace AH16N {
         // and handles his gun at the same simulation rate. Only the final visual
         // arm and leg solves can wait for a camera.
         internal void FieldPose(ref Posture p,V position,Q facing,bool passive,PosePass work,bool workerSafe){
+            if(shelterStep!=0)Shelter(0,false);
             if(Airborne.AirNetwork.Host&&Airborne.AirNetwork.Guests!=0)broadcast=p;
             waitForSight=false;
             if((!passive&&work==null)||formation==null||!native||pendingUniform!=null||

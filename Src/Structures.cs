@@ -15,6 +15,7 @@ namespace AH16N {
             internal float side,limitUntil;
             internal MeshRenderer[] skins;
             internal Collider[] hulls;
+            internal int hullStart,hullEnd;
             internal List<(Collider x,Collider y,Panel other)> overlaps;
             internal float releaseTime;
             internal bool cleared;
@@ -26,6 +27,7 @@ namespace AH16N {
             internal MeshRenderer pane;
         }
         Panel[] panels;
+        List<Collider> activeHulls;
         Panel cabin,nose;
         MeshRenderer[] canopy;
         float fallTime,impactTime,dropRate,glassStress,side=1;
@@ -76,6 +78,7 @@ namespace AH16N {
             }
             var sections=a.GetComponentsInChildren<AeroPart>(true);
             panels=new Panel[sections.Length];
+            int hullCount=0;
             for(int i=0;i<sections.Length;i++){
                 var p=sections[i];string label=p.name;
                 var piece=panels[i]=new Panel{part=p,side=label.EndsWith("L",StringComparison.Ordinal)?-1:1,
@@ -89,6 +92,7 @@ namespace AH16N {
                 var skin=mesh==null?null:Node(mesh);
                 if(skin)piece.skins=skin.GetComponentsInChildren<MeshRenderer>(true);
                 piece.hulls=p.GetComponents<Collider>();
+                hullCount+=piece.hulls.Length;
                 piece.key=mesh;
                 Reinforce(p,mesh);
                 switch(mesh){
@@ -115,6 +119,7 @@ namespace AH16N {
                 if(glass)panes.AddRange(glass.GetComponentsInChildren<MeshRenderer>(true));
             }
             canopy=panes.ToArray();
+            activeHulls=new List<Collider>(hullCount);
             MateSkins();
             // The game reconstructs its joints on each return to detailed physics.
             a.onSetPhysicsLod+=SecureMounts;
@@ -149,15 +154,28 @@ namespace AH16N {
             // The closed volume behind a convex sheet extends into its internal
             // frames. Suppress only contact pairs within this one attached airframe.
             // No change to raycasts, incoming hits, weapons, terrain or other units.
+            // Recheck every pass, once per hull. Empty spans skip detached
+            // panels without changing the original panel and collider order.
+            activeHulls.Clear();
+            foreach(var panel in panels){
+                panel.hullStart=activeHulls.Count;
+                if(!panel.detached)
+                    foreach(var hull in panel.hulls)
+                        if(hull&&hull.enabled&&hull.gameObject.activeInHierarchy)activeHulls.Add(hull);
+                panel.hullEnd=activeHulls.Count;
+            }
             for(int i=1;i<panels.Length;i++){
-                if(panels[i].detached)continue;
+                var outer=panels[i];
+                if(outer.hullStart==outer.hullEnd)continue;
                 for(int j=0;j<i;j++){
-                    if(panels[j].detached)continue;
-                    foreach(var x in panels[i].hulls)foreach(var y in panels[j].hulls)
-                        if(x&&y&&x.enabled&&y.enabled&&x.gameObject.activeInHierarchy&&y.gameObject.activeInHierarchy)
-                            Physics.IgnoreCollision(x,y,true);
+                    var inner=panels[j];
+                    if(inner.hullStart==inner.hullEnd)continue;
+                    for(int x=outer.hullStart;x<outer.hullEnd;x++)
+                        for(int y=inner.hullStart;y<inner.hullEnd;y++)
+                            Physics.IgnoreCollision(activeHulls[x],activeHulls[y],true);
                 }
             }
+            activeHulls.Clear();
         }
         static bool StillTouching(Collider x,Collider y){
             if(!x||!y||!x.enabled||!y.enabled||!Physics.GetIgnoreCollision(x,y))return false;
@@ -173,7 +191,7 @@ namespace AH16N {
                 if(!p.detached||p.cleared||!p.part)continue;
                 if(now-p.releaseTime<.14f){newDebris=true;continue;}
                 p.cleared=true;
-                // MateSkins runs only on assembly. A pair released once stays released.
+                // MateSkins skips detached panels. A pair released once stays released.
                 // Keep the original contact test and deadline for pairs still overlapping.
                 var pending=p.overlaps;
                 bool retry=now-p.releaseTime<2;

@@ -7,13 +7,14 @@ using static UnityEngine.Mathf;
 namespace AH16N {
     internal sealed partial class Transport {
         FlightDeck deck;
-        bool walking;
+        bool walking,privateWalk;
+        float fileTime;
         bool Parked()=>deck&&air.rb.linearVelocity.sqrMagnitude<.36f&&air.rb.angularVelocity.sqrMagnitude<.04f&&
             (deck.Settled||squad&&(deck.BoardingSurface||RestingOnGround())&&Abs(air.rb.linearVelocity.y)<.12f);
 
         // Vacate the ends first. The two cabin seats use the freed port rear
         // and starboard front passages. Preserve fore/aft order at the posts.
-        static readonly float[] leaveAt={.04f,1.35f,.384f,.212f,1.49f,.525f,1.86f,1.95f};
+        static readonly float[] leaveAt={.04f,1.203f,.349f,.194f,1.342f,.473f,1.68f,1.774f};
         static V EdgeSeat(int i)=>i==6?Rider.Seat(3):i==7?new V(-1.09f,-.194f,-.145f):Rider.Seat(i);
 
         bool DryStep(int index,out V floor){
@@ -26,15 +27,16 @@ namespace AH16N {
             return !Physics.CheckCapsule(floor+V.up*.335f,floor+V.up*1.48f,.241f,
                 PhysicsLayers.StaticsMask,QueryTriggerInteraction.Ignore);
         }
-        bool PlanWalk(V origin,Q heading,out int count){
-            count=0;
+        bool PlanWalk(V origin,Q heading,out int count,Airborne.Team only){
+            count=0;fileTime=0;
             for(int i=0;i<8;i++){
                 if(riders[i]==null||!riders[i].Root)continue;
+                if(only!=null&&squad.seats[i]?.team!=only)continue;
                 int side=i<3||i==7?0:1;
                 Q look=heading*Q.Euler(0,(side==0?1:-1)*arcs[sectors[i]],0);
                 if(!DryStep(i,out var from)||!Stable(from,look)||!FindPost(i,origin,from,look,out var point))return false;
-                trips[i]=new Trip{index=i,line=side,start=leaveAt[i],step=i>=6?1.36f:0,
-                    span=.79f+.027f*(i%3),foot=from.ToGlobalPosition(),facing=look,destination=point.ToGlobalPosition()};
+                trips[i]=new Trip{index=i,line=side,start=leaveAt[i],step=i>=6?1.197f:0,
+                    span=.729f+.023f*(i%3),foot=from.ToGlobalPosition(),facing=look,destination=point.ToGlobalPosition()};
                 count++;
             }
             return true;
@@ -45,12 +47,24 @@ namespace AH16N {
             bool still=Parked()&&BenchOK(0)&&BenchOK(1)&&transform.up.y>.974f;
             excess=still?0:excess+dt;
             if(excess>.105f)cut=true;
+            // Start the ordinary bench stagger only when the last player
+            // has stepped clear. Never freeze a committed descent.
+            bool blocked=squad&&squad.PassengerBlocked;
+            int first=-1;
+            if(squad)for(int i=0;i<8;i++){
+                if(trips[i]==null||trips[i].failed||riders[i]==null||!riders[i].Root)continue;
+                if(Airborne.PassengerExit.Rider(squad.seats[i])){first=i;break;}
+            }
+            if(still&&!blocked&&first>=0&&!privateWalk&&trips[first].clock<=0)
+                blocked=Airborne.FieldPassenger.WaitForExit(squad.seats[first]);
+            if(!blocked&&first<0)fileTime+=dt;
             int waiting=0;
             engaged=0;
             for(int i=0;i<8;i++){
                 var person=riders[i];var t=trips[i];
-                if(person==null||!person.Root||t==null)continue;
-                if(t.clock<=0&&(elapsed<t.start||cut||!still||t.failed)){
+                if(person==null||!person.Root)continue;
+                if(t==null){person.Sit(i,transform,Time.time);person.Render();continue;}
+                if(t.clock<=0&&(blocked||(first<0?fileTime<t.start:first!=i)||cut||!still||t.failed)){
                     person.Sit(i,transform,Time.time);person.Render();
                     if(!cut&&!t.failed)waiting++;
                     continue;

@@ -139,6 +139,10 @@ namespace AH16N {
                 float rear=fan.isActiveAndEnabled?VisualSpeed(fan.GetRPM()*scale):0f;
                 if(rpm<=65f&&rear<=350f){Restore();return;}
                 if(!initialized){
+                    // The pilot is looking through the canopy and the native
+                    // fast blades are already running. Build the additional
+                    // exterior ribbons away from the birth and HUD frames.
+                    if(Airborne.OwlInterlock.Frame(craft)<3)return;
                     Prepare();
                 }
                 applied=true;

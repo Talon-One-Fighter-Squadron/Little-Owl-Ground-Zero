@@ -37,7 +37,7 @@ namespace AH16N {
         // Match the S2's original physics origin. ShoulderRound handles the
         // short visible round and exhaust independently of the collider.
         internal const float SpawnOffset=1.25f;
-        internal const string Description="Fit up to two pilot-fired GAU-19s inboard. Select SQUAD and press Fire while parked to dismount, or hover within 24 m of firm ground to fast-rope. Land near survivors to recover them. Two AT and two FIM-92 gunners carry two rounds each. Park near a friendly munitions truck to rearm gunners aboard. AA gunners engage aircraft out to 2 nm from their own side in flight or from formation on the ground.";
+        internal const string Description="Fit up to two pilot-fired GAU-19s inboard. Select SQUAD and press Fire while parked to dismount, or hover within 24 m of firm ground to fast-rope. Land near survivors to recover them. Two AT and two FIM-92 gunners carry two rounds each. Park near a friendly munitions truck to rearm gunners aboard. Stingers lock out to 3 NM in first person and 2 NM under AI control. Each airborne gunner covers their own side.";
         static MissileDefinition round;
         internal static MissileDefinition Round(){
             if(!round&&Encyclopedia.Lookup.TryGetValue(MissileKey,out var item))round=item as MissileDefinition;
@@ -85,10 +85,10 @@ namespace AH16N {
         bool Ready(Passenger p,float now){
             var r=riders[p.seat];
             return r!=null&&r.Root&&r.HasTube&&p.seatTime<=0&&p.rounds>0&&now>=p.reloadAt&&
-                (p.member==null||p.member.launcher==Airborne.TubeRole.Stinger)&&
+                (p.member==null||p.member.launcher==Airborne.TubeRole.Stinger&&!Airborne.FieldMedical.Wounded(p.member))&&
                 (!p.inFlight||p.inFlight.disabled)&&BenchOK(p.seat==2?0:1);
         }
-        bool InArc(int seat,V worldDelta)=>AirArc.Inside(worldDelta)&&AirArc.Side(seat,transform.InverseTransformDirection(worldDelta));
+        bool InArc(int seat,V worldDelta,bool direct=false)=>AirArc.Inside(worldDelta,direct)&&AirArc.Side(seat,transform.InverseTransformDirection(worldDelta));
         void WatchSky(){
             var left=roster[2];var right=roster[5];
             if(stowing||PickingUp||team.ammo<=0||left.rounds<=0&&right.rounds<=0||
@@ -99,7 +99,8 @@ namespace AH16N {
             float now=Time.time;
             if(now<scanAfter)return;
             scanAfter=now+.16f;
-            bool port=Ready(left,now),starboard=Ready(right,now);
+            bool port=!Airborne.FieldPassenger.Viewing(left.member)&&Ready(left,now),
+                starboard=!Airborne.FieldPassenger.Viewing(right.member)&&Ready(right,now);
             if(!port)DropTrack(left);
             if(!starboard)DropTrack(right);
             if(!(port||starboard)||!AirWatch.Round())return;
@@ -134,6 +135,8 @@ namespace AH16N {
             if(p.airDraw<=0)p.airTarget=target;
         }
         bool CoverSeat(Passenger p,Rider person){
+            var manual=Airborne.FieldPassenger.Operator(p.member,air);
+            if(manual!=null){DropTrack(p);return ManualSeat(p,person,manual);}
             var target=p.airTarget;
             if(!target&&p.airDraw<=0)return false;
             float now=Time.time,dt=Min(.08f,Time.deltaTime);
@@ -172,7 +175,10 @@ namespace AH16N {
             }
             if(p.call.Hold(radio,p.seat,target,now))return true;
             DropTrack(p);
-            var shot=AirWatch.Fire(person,air,target,air.rb.GetPointVelocity(muzzle));
+            return LaunchBench(p,person,target,now);
+        }
+        bool LaunchBench(Passenger p,Rider person,Unit target,float now){
+            var shot=AirWatch.Fire(person,air,target,air.rb.GetPointVelocity(person.TubeEnd));
             if(!shot){p.reloadAt=now+.95f;return true;}
             p.lastVictim=target;p.inFlight=shot;p.rounds--;p.airShock=1;
             p.airHeld=now+.46f;p.reloadAt=now+8;

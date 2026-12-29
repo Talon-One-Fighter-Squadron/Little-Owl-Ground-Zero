@@ -244,6 +244,7 @@ namespace AH16N.Airborne {
             if(!bodyHull)return;
             float width=Ease(prone);
             float h=Lerp(Lerp(1.29f,1.058f,knee),.501f,width);
+            if(injury!=null&&!injury.evacStep)h=Lerp(h,.908f,E(.12f,1,knee));
             bodyHull.center=new V(0,h*.5f-.645f,.029f*width);
             bodyHull.size=new V(.49f,h,Lerp(.49f,1.61f,width));
         }
