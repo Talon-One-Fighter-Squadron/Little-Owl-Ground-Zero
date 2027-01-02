@@ -2,6 +2,8 @@
 
 > **[Steam multiplayer](../Guide.md#steam-multiplayer) is experimental.** Use the same release on both PCs. Two simultaneous human gunners remain untested.
 
+For the [copilot seat and observation display](../Guide.md#pilot-and-copilot-seats), approach the cockpit on foot, choose the available role with **J** and press **F**. The instructions below cover the Ibis door guns.
+
 The **CREW** page lists player-flown **UH-90 Ibis** helicopters and [C-75s carrying a Little Owl](#little-owl-launch-from-a-c-75). A boarded infantry passenger can also press **J** to use a free fitted gun on an AI-flown Ibis. Press **J** again to return to the passenger seat. Each fitted window takes one friendly gunner without using an infantry seat.
 
 ## Pilot

@@ -1,33 +1,35 @@
 # Field signals and laser designation
 
-Park your aircraft if you have one. On the map, select one friendly team under **INF**, choose **FPS** and [take control of a soldier](First-person.md).
+Deploy as **Infantry**, step out with a pilot kit or take over an existing soldier. To take over a soldier, park your aircraft if you have one. On the map, select one friendly team under **INF**, choose **FPS** and [take control of a soldier](First-person.md).
 
 ## Equipment
 
 Hold the **right mouse button** to aim. The **left mouse button** controls **Fire / use**. Release Fire when changing tools. Let the new item come up before pressing again.
 
+Use the numbers shown on your HUD. The designator normally takes **2** without a launcher and **3** with one. The remaining gear shifts as you use it up.
+
 | Key | Equipment | How to use it |
 | --- | --- | --- |
-| **3** | Rangefinder and designator | Hold **Aim** to see distance. Hold **Fire** to illuminate the target. |
+| HUD slot | Rangefinder and designator | Hold **Aim** to see distance. Hold **Fire** to illuminate the target. |
 | **V** | Designator zoom | Switch between wide and narrow views. |
 | **Semicolon** | Laser code | Cycle through 1–4 on the designator or in a compatible aircraft. |
-| **5** | Smoke | Check the band and displayed color, then press **Fire** to throw. |
+| HUD slot | Smoke | Check the band and displayed color, then press **Fire** to throw. |
 | **V** | Smoke color | Cycle through faction default, orange, violet, green and white. The default is orange for Boscali and violet for PALA. |
-| **6** | IR strobe | Press **Fire** to throw. Use night vision to see the repeating double flash. |
-| **7** | Chem light | Press **Fire** to throw a steady green light. |
+| HUD slot | IR strobe | Press **Fire** to throw. Use night vision to see the repeating double flash. |
+| HUD slot | Chem light | Press **Fire** to throw a steady green light. |
 | **N** | Night vision | Toggle night vision. |
-| **8** | Medical kit | On a **+ MED** soldier, hold **Fire** to treat or **G** to drag. |
+| HUD slot | Medical kit | On a **+ MED** soldier, hold **Fire** to treat or **G** to drag. |
 | **1** | Primary weapon | Put the tool away. |
 
-Each soldier starts with **two smoke grenades, one strobe and four chem lights**. Players and AI draw from the same supply. Each soldier keeps what’s left when switching players or boarding a vehicle.
+Your loadout sets how many smoke grenades, IR strobes and chem lights you carry. Players and AI draw from the same supply. Each soldier keeps what’s left when switching players or boarding a vehicle.
 
 Aim toward clear, dry ground. Release Fire between throws and allow about a second before trying again. If you see **NO CLEAR THROW**, step away from walls or vehicles and try another spot. An interrupted throw before release costs nothing.
 
 ## Use the phone and tripod
 
-1. Equip **3**, stop on level ground and hold **F**. Look down slightly to see all three feet. White means the stand fits. Red means stop moving or find a clearer spot.
+1. Equip the designator, stop on level ground and hold **F**. Look down slightly to see all three feet. White means the stand fits. Red means stop moving or find a clearer spot.
 2. Release **F** to set up. Press **Aim** during the preview to cancel. The legs extend and the operator raises the phone.
-3. Move up to **120 m** away. Select **3** again if you switched to your rifle. Hold **Aim** to view the tripod camera. Turn with the mouse and press **V** for a narrower view. At the default field of view, wide gives about 5× and narrow about 14×. The handheld sight uses the same settings.
+3. Move up to **120 m** away. Select the designator again if you switched to your rifle. Hold **Aim** to view the tripod camera. Turn with the mouse and press **V** for a narrower view. At the default field of view, wide gives about 5× and narrow about 14×. The handheld sight uses the same settings.
 4. Hold **Fire** and pass the reticle over up to three targets. The sight and all beams originate at the tripod. Releasing Fire clears all marks. Releasing Aim returns to the operator. Move closer if the link drops.
 5. Return within **2.3 m** and tap **F** with the phone lowered to pack up. Leaving the soldier removes the stand.
 
@@ -35,7 +37,7 @@ The phone shows the laser code and your distance from the tripod. Follow the amb
 
 ## Share a laser code
 
-1. **On foot**, equip **3**. Press **Semicolon** to cycle through codes 1–4. Check the code at the top right of the optic or phone. AI observers use code 1.
+1. **On foot**, equip the designator. Press **Semicolon** to cycle through codes 1–4. Check the code at the top right of the optic or phone. AI observers use code 1.
 2. **In the cockpit**, select a laser-guided weapon and tap **Semicolon** until the same code appears. The pilot starts at **OFF**. After code 4, the next press restores normal targeting. A pilot with a designator can also share their own marks on that code.
 3. Keep the marks active until impact. Only friendly marks on the matching code are added to the pilot’s own designations. The pilot can still fire at onboard designations if the codes differ or the ground observer loses sight.
 

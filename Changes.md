@@ -1,5 +1,71 @@
 # Ground Zero Infantry + Little Owl
 
+## v1.2.0.26 · Crewed aircraft, ground vehicles and forward bases
+
+[Release and install ZIP](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.2.0.26) · [Player guide](Guide.md) · [Installation](README.md#install)
+
+At a friendly base, choose **Pilot**, **Infantry** or **Ground vehicles**. These changes cover the builds since v1.2.0.18. Multiplayer remains experimental. Use the same release on every client and server.
+
+### Rebuilt infantry weapons and animations
+
+- The infantry weapon models have been rebuilt from the ground up. The new first- and third-person animations cover movement, aiming and reloading. You can see the changes in your own hands and watch squadmates handle their weapons.
+- The SCAR-L keeps its chambered round when you swap magazines early. A full magazine gives you **30 + 1** on a partial reload or **30** after running empty.
+
+### Change aircraft loadouts on foot
+
+- Park your aircraft or find an unclaimed friendly one in range of a stocked friendly **munitions truck or bunker**. A standard bunker serves aircraft within **300 m**. Walk up, look at the fuselage, pylon or ramp and press **K**.
+- Compare **Fitted** and **Selected** station by station. Preview stores on the aircraft, adjust fuel and see total mass, standard munitions prices, the charge or credit and remaining stock. **Reset** restores the original fit. **Cancel** exits without applying the preview.
+- An overweight fit shows a warning. Stores that would interfere with troops on board stay unavailable. **Apply** rechecks access, clearance, stock and cost. Changing only fuel preserves the racks.
+- Little Owl **GAU-19** capacity rises from **400 to 600 rounds per gun**, or **1,200** with both fitted. The extra rounds count toward price and weight.
+
+### Move between the cockpit and the ground
+
+- Choose **Infantry kit** above Livery to set your pilot’s primary weapon, launcher, signals and smoke color. **F** lets you disembark and reboard at a parked aircraft with the same soldier and kit.
+- Crew supported two-seat aircraft together. The pilot flies and fires while the copilot tracks targets and operates the laser. **H** raises or lowers the display, **V** changes zoom, left click tracks and right click toggles the laser.
+- Little Owl skids now absorb up to **30%** of impact damage on an upright touchdown, up from 15%, and up to **45%** in a controlled slide, up from 30%. Hard or angled impacts can still break them.
+- At your Little Owl cockpit, use **J** to choose Pilot or Copilot, then **F** to enter. The copilot can use the observation display while the aircraft stays parked. Pilot reentry restores the flight controls and instrument displays.
+- The Ibis can pick up as many as four troops in the rear small cargo bay by the ramp when it is available.
+- Spawning a separate aircraft hands your previous soldier back to the squad AI. Cancelling the selection keeps that soldier under your control.
+- **Eject on foot kills your soldier** and returns you to the spawn map. After ejecting from an aircraft, selecting a base brings back Infantry, Ground vehicles and the pilot kit selector, even while the old aircraft is being removed.
+
+### Lead squads in first person
+
+- Open **Quick Orders** with **Backquote**. Scroll through available squads or press **1–5** to select a visible row. The list shows callsign, AI count and distance. A green chevron marks the squad and an edge arrow points to it off screen.
+- Issue **Follow Me** or **Hold** immediately. For **Move**, **Attack** or **Defend**, aim at a point within 400 m and confirm with left click. The wheel remembers your selection while the squad stays available.
+- The new heading tape shows azimuth. Select a unit or base on the map to see its direction and range on foot. Enemy markers use your side’s last reported track.
+- Set aim and look sensitivity separately. Gear shortcuts close gaps as equipment runs out.
+
+### Drive and crew ground vehicles
+
+- Deploy from a working, staffed depot or walk up to an available vehicle. Use **F** to enter or leave and **J** to change seats where supported.
+- Drivers can hold **right mouse** to aim a free turret while steering with **WASD**. A seated gunner has priority. **V** changes gunner zoom and **R** or **Tab** cycles available stations.
+- The JLTV accelerates faster, turns more tightly at low speed and reaches **80 mph** on flat pavement or grass. Off-road terrain alone no longer cuts acceleration, grip or top speed. A destroyed JLTV now shows a damaged body, blast, fire and smoke.
+- Updated vehicle interiors include working gauges, front and reverse views, clearer gunner symbology and steadier sights while turning. Driver impacts now credit the player correctly.
+
+### Build and supply forward bases
+
+- Press **F8** for the full Command map or use the compact **INF** panel. Preview orders, place a new FOB, manage crews and arrange freight by truck or helicopter.
+- Engineer teams can build at captured objectives. Staffed supply yards generate stock for construction, repairs, defenses and support missions. Squads can request onward transport after a capture.
+- New supply yards and motor pools allow more room around walls. Trucks can try an alternate unloading spot, yield to workers and reuse a clear return route. A destroyed or persistently stuck automatic truck releases the route. A replacement can be requested after 30 seconds of game time if supplies, crew and a route are available. Lost cargo earns no credit.
+- Call **VL-49 gunship support** from Command or Quick Orders. Mark a target area one nautical mile across. A staffed site needs a working helipad, space to launch, 72 supplies and two crew.
+
+#### Limit automatic FOB activity
+
+Hosts can set **Command → Field Support → CALL → Automatic FOB units**. On a dedicated server, run the mod once, stop the server and edit the existing section in `BepInEx/config/local.littleowl.flightdeck.cfg` before restarting. For example, to allow 16 active automatic units, use
+
+```ini
+[FOB]
+MaxAutonomousUnits = 16
+```
+
+The default `-1` leaves automatic dispatches uncapped. `0` pauses new ones. A positive limit is shared across all bases and factions. An engineer flight needs nine free slots for the aircraft and eight engineers. Lowering the cap leaves existing units in place. **Manual orders, personal deployments and player-carried or dropped troops stay exempt.**
+
+### Rendering and reliability
+
+- Improved infantry and vehicle preview lighting, restored the standard spawn circle and cleared clothing from the first-person camera when going prone or leaving the Little Owl.
+- Fixed the Little Owl’s external 7.62 mm gun detail and a missing-airbrake error on damaged aircraft. Walking into parked aircraft no longer pushes them over or damages them.
+- Distant vehicle and infantry models use less detail while close and magnified views retain higher detail. Improved dedicated server discovery and multiplayer handoffs.
+
 ## v1.2.0.18 · First-person infantry and air support
 
 > [!WARNING]

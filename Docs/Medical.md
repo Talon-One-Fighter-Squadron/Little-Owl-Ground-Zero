@@ -10,7 +10,7 @@ A severe enemy hit can wound a soldier on foot who had at least 24% health. Heav
 
 Park your aircraft. Select one friendly team in **INF**, open **FPS** and choose a soldier marked **+ MED**. Look for the subdued red cross on the upper arms. The pouch appears when the medic takes it in hand. Each team gets at most one medic from eligible non-crew roles. These are the default bindings.
 
-1. Press **8** to equip the medical kit. Approach within **1.55 m** of the nearest wounded friendly on clear, nearly level ground.
+1. Use the medical kit number shown on your HUD. It depends on your equipment. Approach within **1.55 m** of the nearest wounded friendly on clear, nearly level ground.
 2. To move them, hold **G** and back away slowly. Release **G** to let go. Obstacles, steep steps or lost contact can break the grip.
 3. Stay still and hold **Fire** (left mouse) for **4.8 seconds**. Watch the gauge until **STABLE** appears. Releasing early resets progress. **Tab** changes soldiers and **Backspace** returns control.
 

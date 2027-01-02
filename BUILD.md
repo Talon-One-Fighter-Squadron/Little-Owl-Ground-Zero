@@ -1,6 +1,9 @@
 # Build Ground Zero Infantry + Little Owl
 
-For a normal install, [download the install ZIP](README.md#install). This tree builds one BepInEx plugin. The AH-16N airframe loads through Blueprinter. All infantry gameplay runs in the same plugin as the aircraft.
+> [!IMPORTANT]
+> The public source here builds **v1.2.0.18**. To play **v1.2.0.26**, use the [install ZIP on the release page](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.2.0.26) and follow the [installation steps](README.md#install).
+
+This tree builds one BepInEx plugin. The AH-16N airframe loads through Blueprinter. All infantry gameplay runs in the same plugin as the aircraft.
 
 ## Build the plugin on Windows
 

@@ -1,5 +1,13 @@
 # Playing as infantry
 
+## Deploy with a kit
+
+Select a friendly base, choose **Infantry** and set your loadout. To fly first, select **Pilot** and enable **Infantry kit** above **Livery**. Choose your kit, fly to the destination, park and use **F** to get out. Entering the aircraft keeps that same soldier with you. Spawning a separate aircraft hands the previous soldier to the AI.
+
+On foot, use the heading tape to read your azimuth. Select a target on the map for a direction and range cue. Enemy positions follow your side’s last report. Deselect the target to clear the cue.
+
+**Eject on foot kills your soldier** and returns you to the spawn map. Choose a friendly base to see the role tabs again. Use **Backspace** to hand control back to the AI if you want the soldier to stay alive.
+
 ## Take a position
 
 1. Join a faction with troops on foot. Start from the map before spawning or park your aircraft first. Leave any door gun or close your open crew seats.
@@ -11,6 +19,8 @@
 Only one player can control each soldier. Incapacitation, a faction change or a lost connection can end control.
 
 ## Ride with the squad
+
+Use **F** for an available [cockpit](../Guide.md#pilot-and-copilot-seats) or [ground vehicle crew position](../Guide.md#drive-and-crew-ground-vehicles). **J** cycles available roles. **K** opens [Loadout](../Guide.md#rearm-an-aircraft-on-foot) near a parked aircraft in range of a stocked friendly munitions truck or bunker.
 
 Approach a stopped friendly vehicle at its door, ramp or Little Owl bench. Press **B** when **BOARD** appears within 4.5 m of the entrance. During an AI pickup, coming within 8 m can reserve a seat. Walk more than 11 m away to release the reservation. If you operate a crew weapon, pack it first and keep your assistant nearby.
 
@@ -25,11 +35,14 @@ On a full, stationary aircraft an eligible AI passenger can give up a seat. They
 
 ## Give squad orders
 
-Hold **Backquote** (the key below Esc on a US keyboard). Move toward a command and release. Release in the center to cancel. Rebind **INF · Quick orders** under Controls.
+Open **Quick Orders** with **Backquote** (below Esc on a US keyboard). Scroll or press **1–5** to choose a listed squad. Check its callsign, AI count and distance. A green chevron marks the selected squad for three seconds. An arrow points toward it when it’s off screen.
+
+Hold the key, move toward a command and release, or tap the key and click a command. Release in the center to cancel. Rebind **INF · Quick orders** under Controls.
 
 * **Follow Me** puts available squadmates on your flanks and behind you. Look around without changing their positions. They narrow into single file when there is no room to spread out.
 * **Hold** stops the squad. Leaving the soldier also ends Follow Me.
-* **Move**, **Defend** and **Attack** use the point you were looking at when you opened the wheel. Aim at dry ground within 400 m. Attack advances on an area, so you can give the order without identifying an enemy first. A translucent circle follows the ground at the destination, then fades after release.
+* For **Move**, **Defend** or **Attack**, aim at dry ground within 400 m. Check the ground marker, then left click or press the orders key to confirm. Right click or press **Esc** to cancel.
+* Select **Support → Gunship** to [request a VL-49](../Guide.md#gunship-support) over a wider area.
 
 Other players retain control of their soldiers. A new squad order replaces Follow Me.
 
@@ -45,33 +58,42 @@ While designating, night vision reveals friendly beams. See [tripod setup and th
 | --- | --- |
 | Move | **W A S D** |
 | Sprint forward | Hold **Left Shift** while moving forward |
-| Walk slowly | Hold **Space** |
+| Walk slowly | Hold **Left Ctrl** |
+| Jump | **Space** |
+| Look around | Hold **Left Alt** |
 | Crouch or go prone | **C** or **Z**. Press the same key again to stand. |
 | Lean left or right | Hold **Q** or **E** |
 | Aim | Hold right mouse button |
 | Fire or use equipped item | Left mouse button |
 | Reload primary weapon | **R** |
-| Primary weapon or shoulder launcher | **1** or **2** |
-| Rangefinder and laser designator | **3** to equip, hold **F** to preview the tripod and release to set up |
+| Primary weapon or carried launcher | **1** for primary, **2** for a carried launcher |
+| Rangefinder and laser designator | Use its displayed slot. Hold **F** to preview the tripod and release to set up. |
 | Board, dismount or fast rope | **B** |
-| Passenger or door gun | **J** |
-| Smoke, IR strobe or chem light | **5**, **6** or **7** |
+| Change seats | **J** where supported |
+| Enter or leave a crew position | **F** at the prompt |
+| Rearm an aircraft | **K** at the Loadout prompt |
+| Command map | **F8** |
+| Smoke, IR strobe or chem light | Use the number shown for the item. |
 | Change smoke color or toggle designator or Javelin zoom | **V** |
-| Medical kit | **8** on a medic. Hold **Fire** to treat or **G** to drag. |
+| Medical kit | Select the medic’s displayed kit slot. Hold **Fire** to treat or **G** to drag. |
 | Set up or pack a crew weapon | **F** |
 | Toggle night vision | **N** |
-| Deployable cover | **9** on an automatic rifleman. Press **Fire** to place it or **R** within 2.55 m to pack it. |
-| Quick orders | Hold **Backquote** |
+| Deployable cover | Select the automatic rifleman’s cover slot. Press **Fire** to place it or **R** within 2.55 m to pack it. |
+| Quick orders | Tap or hold **Backquote** |
 | Laser code | Tap **Semicolon** with the designator equipped |
 | Next soldier or leave position | **Tab** or **Backspace** |
 
-In **Controls → Edit Bindings**, assign a key or button to any of the 32 **INF ·** actions to replace its default. Clear all assignments for that action to restore its default. **INF · Set up crew weapon** also controls the designator tripod. **Toggle Infantry Menu** starts unbound.
+Equipment numbers depend on the kit. Without a launcher the designator normally takes **2**. With a launcher it takes **3**. Slots close up as supplies run out. Use the numbers on the HUD.
+
+In **Controls → Edit Bindings**, assign a key or button to an **INF ·** action to replace its default. Clear all assignments for that action to restore its default. **INF · Set up crew weapon** also controls the designator tripod. **Toggle Infantry Menu** starts unbound.
 
 **INF · Quick orders** also opens the order wheel on the INF map. Pilots can [set separate flight shortcuts](../Guide.md#choose-your-bindings) for quick orders and laser codes without changing the controls here.
 
-Looking uses **Pan View**, **Tilt View** and the game’s sensitivity and pitch inversion. The plugin’s **Infantry** settings include **VerticalFOV** (48–100°, default 72°) and **LookSensitivity** (0.1–4, default 1).
+Adjust **Infantry View Sensitivity** and **Infantry Aim Sensitivity** separately under **Settings → Controls**. The game’s pitch inversion applies to infantry too.
 
 ## Weapons and equipment
+
+The rebuilt infantry weapons have new first- and third-person animations for movement, aiming and reloading. With the SCAR-L, swapping a magazine before it runs dry leaves a round in the chamber for **30 + 1**. Reloading from empty gives **30**.
 
 If **Release Fire to resume** appears, let go and press again. Release Fire whenever you switch soldiers, change items or open the map, chat or a menu. Wait for reloads to finish before switching equipment.
 

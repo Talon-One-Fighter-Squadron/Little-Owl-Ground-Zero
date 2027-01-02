@@ -11,7 +11,7 @@ body:
     attributes:
       label: Versions
       description: Include the mod release, Nuclear Option, Blueprinter and BepInEx versions.
-      placeholder: "1.2.0.18 / 0.35.4 / 2.2.1 / 5.4.23.5"
+      placeholder: "1.2.0.26 / 0.35.4 / 2.2.1 / 5.4.23.5"
     validations:
       required: true
   - type: dropdown
@@ -24,6 +24,8 @@ body:
         - Multiplayer host
         - Multiplayer guest
         - Both players
+        - Dedicated server
+        - Dedicated server client
         - Download or installation
         - Other
     validations:
@@ -51,4 +53,4 @@ body:
     id: details
     attributes:
       label: Optional diagnostics
-      description: For frame drops include CPU, GPU, graphics settings, unit count and camera distance. For errors paste a short, redacted log excerpt.
+      description: For frame drops include CPU, GPU, graphics settings, unit count, automatic FOB limit and camera distance. For errors paste a short, redacted log excerpt.

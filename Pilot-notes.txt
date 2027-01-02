@@ -1,9 +1,23 @@
 AH-16N LITTLE OWL
-Ground Zero Infantry + Little Owl v1.2.0.18 for Nuclear Option 0.35.4
+Ground Zero Infantry + Little Owl v1.2.0.26 for Nuclear Option 0.35.4
 
 Aircraft controls for Ground Zero Infantry + Little Owl
 See Guide.md for team orders, transport and extraction.
 Steam multiplayer is experimental. Install the same release on both PCs.
+
+COCKPIT AND GROUND CREW
+On the Pilot screen, enable Infantry kit above Livery before flying.
+Park and press F to disembark. Approach the cockpit, use J to choose
+an available seat and press F to enter. You can use your own parked
+Owl's copilot seat. Return to Pilot to fly.
+
+The copilot can raise or lower the display with H. Press V for zoom,
+left click to track or release, and right click to toggle the laser.
+Hold Left Alt to look around. The pilot controls the weapons.
+
+Park in range of a stocked friendly munitions truck or bunker. On foot,
+face the aircraft and press K. Preview the stations, set fuel and check
+weight and cost before applying. Occupied benches restrict some stores.
 
 LOW FLIGHT
 The Little Owl no longer plays the spoken "Pull up" warning, even on
@@ -85,7 +99,7 @@ removes the benches. The Rescue basket is a separate loadout.
 
 Land level and stop. Keep the sides clear. With nobody aboard,
 select SQUAD, check safety and tap Fire to call eligible friendly
-teams within 100 m. A fresh empty aircraft waits for this command.
+teams within 25 m. A fresh empty aircraft waits for this command.
 The team can come from another transport or the mission editor.
 
 For a specific pickup, open INF on the map and select friendly teams
@@ -114,7 +128,7 @@ scroll to select a team. Release in the center to cancel.
 With a laser-guided weapon selected, close the wheel and tap
 Semicolon to cycle through OFF and codes 1 to 4.
 
-Open Controls > Edit Bindings. Both pilot actions start unbound.
+Open Controls > Edit Bindings. The two pilot shortcuts below start unbound.
 Leave Flight · Quick orders and Flight · Laser code empty to share
 the INF shortcuts. Assign either to a free button for flight only.
 If a game action uses that input in flight, it takes priority.
@@ -132,7 +146,9 @@ Replace the two Little Owl files together. This uses the same aircraft
 ID as your existing Owl. Keep just one version in the game folder.
 The metallic scrape fades after the skids leave the surface.
 Upright sliding landings on ground and ship decks are more forgiving.
-Keep the aircraft level. Hard or sideways impacts can still break a skid.
+On upright touchdowns the skids absorb up to 30% of impact damage,
+or up to 45% in a controlled slide. Keep the aircraft level.
+Hard or sideways impacts can still break a skid.
 After startup, BepInEx/LogOutput.log should show these three messages.
 
   Adaptive cyclic and pedal response enabled.
@@ -240,9 +256,9 @@ contacts. You can also use the game's night vision.
 Loadout
 
 Choose a gun separately under Left inboard and Right inboard.
-The default 7.62 mm gun has 800 rounds. Each GAU-19 has 400 rounds
+The default 7.62 mm gun has 800 rounds. Each GAU-19 has 600 rounds
 of 12.7 mm ammunition with red tracers. You can mix the two types.
-A loaded GAU-19 weighs 96 kg, about 55 kg more than the 7.62.
+Loaded mass and cost include every round. Check the loadout panel.
 
 Lift off and switch to FLIGHT with the gear control to arm the guns.
 Use Fire Guns to fire both, even with another weapon selected.
@@ -282,7 +298,7 @@ For a staffed flight, select Transport or 8 INF · Ground Zero in
 Cabin. Six soldiers sit outside and two ride inside, including one
 in the observer's position. The benches take the place of the outboard
 stores. You can fit a GAU-19 under Left inboard, Right inboard or
-both. Each has 400 rounds. Check takeoff mass before adding fuel.
+both. Each has 600 rounds. Check takeoff mass before adding fuel.
 Switch to FLIGHT and use Fire Guns to fire while SQUAD is selected.
 
 The original two rear gunners carry FIM-92 Stingers with two rounds each.
