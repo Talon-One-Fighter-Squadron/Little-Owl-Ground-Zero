@@ -1,5 +1,5 @@
 AH-16N LITTLE OWL
-Ground Zero Infantry + Little Owl v1.2.0.27 for Nuclear Option 0.35.4
+Ground Zero Infantry + Little Owl v1.2.0.28 for Nuclear Option 0.35.4
 
 Aircraft controls for Ground Zero Infantry + Little Owl
 See Guide.md for team orders, transport and extraction.
@@ -10,6 +10,14 @@ On the Pilot screen, enable Infantry kit above Livery before flying.
 Park and press F to disembark. Approach the cockpit, use J to choose
 an available seat and press F to enter. You can use your own parked
 Owl's copilot seat. Return to Pilot to fly.
+
+After a rollover, wait for the helicopter to stop. With an infantry kit,
+press F at DISEMBARK to step onto clear ground. Use the aircraft's
+Eject control if you cannot disembark. Eject on foot kills your soldier.
+
+On foot, open the full map with the INF orders panel closed. Click a
+marked unit again to remove it. Shift-click adds or removes one unit.
+Use Cancel on the full map to clear all targets.
 
 The copilot can raise or lower the display with H. Press V for zoom,
 left click to track or release, and right click to toggle the laser.

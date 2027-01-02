@@ -1,5 +1,13 @@
 # Ground Zero Infantry + Little Owl
 
+## v1.2.0.28 · Helicopter exits and map markers
+
+[Release and install ZIP](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.2.0.28) · [Install both files](README.md#install)
+
+- **Helicopter rollover** — If you spawned with an infantry kit and survive a crash on your side or upside down, wait for the helicopter to settle on dry ground. Press **F** at **DISEMBARK**. The game checks both sides for clear footing and keeps your soldier and gear.
+- **Eject** — If there’s no safe exit, the aircraft’s **Eject** control still works after a rollover. This starts the normal ejection sequence. Use **F** to continue on foot with your kit.
+- **Infantry map markers** — Open the full map with the **INF** orders panel closed. Click a marked unit again to remove its marker. **Shift-click** adds or removes one unit at a time. Use **Cancel** on the full map to clear all selected targets. With the map closed, **Backspace** still leaves your soldier by default.
+
 ## v1.2.0.27 · Deployment and JLTV hotfix
 
 [Release and install ZIP](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.2.0.27) · [Install both files](README.md#install)

@@ -1,9 +1,9 @@
 # Ground Zero Infantry + Little Owl
 
-**v1.2.0.27 · Single-player and experimental Steam multiplayer** · [Installation and rollback](README.md#install) · [Little Owl pilot notes](Pilot-notes.txt)
+**v1.2.0.28 · Single-player and experimental Steam multiplayer** · [Installation and rollback](README.md#install) · [Little Owl pilot notes](Pilot-notes.txt)
 
 > [!WARNING]
-> **Steam multiplayer is experimental.** Expect bugs and possible disconnects. Back up your missions and start with two players. Everyone needs the **exact same Ground Zero build**, even if both copies say v1.2.0.27. [Check your builds before joining](#steam-multiplayer).
+> **Steam multiplayer is experimental.** Expect bugs and possible disconnects. Back up your missions and start with two players. Everyone needs the **exact same Ground Zero build**, even if both copies say v1.2.0.28. [Check your builds before joining](#steam-multiplayer).
 
 The Little Owl, Ibis, Tarantula and C-75 Mercator all carry Ground Zero troops. The same people can leave an aircraft, fight, board a ground vehicle and return to a helicopter. Ordinary AI traffic and vehicles leaving a depot start without these passengers. Your existing player loadout controls still apply.
 
@@ -17,6 +17,8 @@ Select a friendly base on the spawn map. **Pilot** opens the aircraft loadout. *
 
 On the Pilot screen, enable **Infantry kit** above **Livery**. Select your weapon, launcher, signals and smoke color. Once landed and stopped, press **F** at the disembark prompt. You keep the same soldier and gear when you get back in and step out again.
 
+- **After a rollover**, wait until the helicopter stops sliding and rotating. A surviving pilot with an infantry kit can press **F** to step onto clear, dry ground. Boarding and rearming still require a normally parked aircraft. If the way out is blocked, use the aircraft’s **Eject** control.
+- **Clearing a target on foot** — Open the full map with the **INF** orders panel closed. Click the marked unit again to remove its marker. **Shift-click** adds or removes one unit at a time. Use **Cancel** on the full map to clear the selection. With the map closed, **Backspace** leaves your soldier by default.
 - **Spawning another aircraft** returns your previous soldier to the original squad under AI control. Cancelling the spawn leaves you in control.
 - **Eject on foot** kills your soldier. Select a friendly base on the map to choose a new role. After aircraft ejection, all three role tabs and the pilot’s kit selector are available again.
 
@@ -145,7 +147,7 @@ Each player controls their own aircraft and map selection. Teammates can command
 
 If the guest disconnects, keep the host running. Rejoin the same mission and wait for the faction, roster and aircraft to appear. Reselect a reunited team if its highlight disappears. Enemy contacts can disappear when your faction loses sight of them.
 
-Two-player tests on earlier builds covered hosted lobbies and private dedicated sessions. The final v1.2.0.27 checks were single-player. Larger groups, direct IP and high latency remain unverified. When [reporting an issue](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml), include who hosted, the factions and what each player saw. Omit passwords, Steam IDs and personal file paths.
+Two-player tests on earlier builds covered hosted lobbies and private dedicated sessions. The final v1.2.0.28 checks were single-player. Larger groups, direct IP and high latency remain unverified. When [reporting an issue](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml), include who hosted, the factions and what each player saw. Omit passwords, Steam IDs and personal file paths.
 
 ## First flight
 

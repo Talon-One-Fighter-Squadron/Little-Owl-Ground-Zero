@@ -1,6 +1,6 @@
 # Ground Zero Infantry + Little Owl
 
-**[Download v1.2.0.27 for Windows x64](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.27/Little-Owl-Ground-Zero-v1.2.0.27.zip)** · [Install or upgrade](#install) · [Player guide](Guide.md) · [Patch notes](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.2.0.27) · [SHA-256](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.27/SHA256SUMS.txt)
+**[Download v1.2.0.28 for Windows x64](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.28/Little-Owl-Ground-Zero-v1.2.0.28.zip)** · [Install or upgrade](#install) · [Player guide](Guide.md) · [Patch notes](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.2.0.28) · [SHA-256](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.28/SHA256SUMS.txt)
 
 **Nuclear Option 0.35.4** · **BepInEx 5.4.23.5** · **Blueprinter 2.2.2**
 
@@ -8,13 +8,13 @@ Fly a squad in, step out of the Little Owl with your kit and lead the assault on
 
 ![Ground Zero infantry and the AH-16N Little Owl](Docs/Ground-Zero.jpg)
 
-## Deployment and JLTV hotfix · v1.2.0.27
+## Helicopter exits and map markers · v1.2.0.28
 
-Switching from Pilot to Infantry or Ground vehicles now checks that the soldier files loaded before closing the aircraft picker. An interrupted switch releases the map. This update also fixes a turret patch conflict that could hide both buttons at startup.
+**Survived a rollover?** If you flew with an infantry kit, wait for the helicopter to settle. Press **F** at **DISEMBARK** to climb out on clear ground with your gear. If there’s no safe exit, you can still use the aircraft’s **Eject** control.
 
-**JLTV drivers** can check the attached sight while the gun is damaged. The dashboard shows **GUN DAMAGED**, and a fully repaired gun can respond again without changing seats.
+**Clearing a marker on foot** — Open the full map, close the **INF** orders panel and click the marked unit again. **Shift-click** adds or removes individual units. Use **Cancel** with the map open to clear all targets.
 
-**Keep the Little Owl blueprint installed.** Infantry uses it too. The [install ZIP](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.27/Little-Owl-Ground-Zero-v1.2.0.27.zip) includes both required files. [See the folder layout](#install).
+**Keep the Little Owl blueprint installed.** Infantry uses it too. The [install ZIP](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.28/Little-Owl-Ground-Zero-v1.2.0.28.zip) includes both required files. [See the folder layout](#install).
 
 ## New in v1.2.0.26
 
@@ -48,8 +48,8 @@ Select a friendly base and choose **Pilot**, **Infantry** or **Ground vehicles**
 1. Back up your missions and close Nuclear Option. In Steam, choose **Nuclear Option → Manage → Browse local files**. This opens the folder containing `NuclearOption.exe`.
 2. Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) if needed. Start the game once, then close it. Put [Blueprinter 2.2.2](https://github.com/nikkorap/NOBlueprinter-Releases/releases/tag/2.2.2) in `BepInEx/plugins`. These are the versions used for testing.
 3. **Upgrading from an older version or standalone Little Owl?** Move the old `Little Owl` folder outside `BepInEx`. Check all plugin subfolders for older copies of `LittleOwl.dll`, `Ground_Zero_Infantry_Little_Owl.dll` and the AH-16N blueprint. Disable the separate Little Owl package in your mod manager if you use one.
-4. Extract [**Little-Owl-Ground-Zero-v1.2.0.27.zip**](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.27/Little-Owl-Ground-Zero-v1.2.0.27.zip) into the game folder. Merge the `BepInEx` folders. The two files should sit together as shown below.
-5. Start a single-player mission. Check for **AH-16N Little Owl** in the aircraft list and **Empty troop benches** under **Cabin**. The BepInEx log should show one copy of **AH-16N Little Owl • Flight deck 1.2.0.27**.
+4. Extract [**Little-Owl-Ground-Zero-v1.2.0.28.zip**](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.28/Little-Owl-Ground-Zero-v1.2.0.28.zip) into the game folder. Merge the `BepInEx` folders. The two files should sit together as shown below.
+5. Start a single-player mission. Check for **AH-16N Little Owl** in the aircraft list and **Empty troop benches** under **Cabin**. The BepInEx log should show one copy of **AH-16N Little Owl • Flight deck 1.2.0.28**.
 
 ```text
 BepInEx/
@@ -61,7 +61,7 @@ BepInEx/
 
 If the picker reports a missing file, extract the complete ZIP again and restart. In `BepInEx/LogOutput.log`, look for Blueprinter loading `kestrellittleowl`, `AH16N_Squad` and `AH16N_Dismount`.
 
-The aircraft blueprint keeps its existing filename. The plugin carries the release version. Check the install ZIP against [SHA256SUMS.txt](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.27/SHA256SUMS.txt). GitHub’s automatic source archives contain the earlier public source snapshot. Use the install ZIP for v1.2.0.27.
+The aircraft blueprint keeps its existing filename. The plugin carries the release version. Check the install ZIP against [SHA256SUMS.txt](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.28/SHA256SUMS.txt). GitHub’s automatic source archives contain the earlier public source snapshot. Use the install ZIP for v1.2.0.28.
 
 If security software flags a download, leave it blocked. [Report the warning](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml) with the exact filename, release link, security product and detection name. Redact personal information. Do not disable protection or add an exclusion.
 
@@ -72,7 +72,7 @@ If security software flags a download, leave it blocked. [Report the warning](ht
 
 For a player-hosted game, open **Multiplayer → Create New Lobby**. Choose a multiplayer mission and set a password if needed. Have your teammate search under **Hosted → Global** with **Hide Requires Password** off. Private lobbies stay out of search.
 
-Earlier builds in this update were tested with two players in hosted and dedicated sessions. The final build passed six focused single-player checks under Direct3D 12 for cockpit seats, ejection and rearming. Full multiplayer testing was not repeated on this exact build. Direct IP, large groups and high latency remain unverified.
+Earlier builds in this update were tested with two players in hosted and dedicated sessions. The v1.2.0.28 hotfix was checked in single-player under Direct3D 11 for rollover exits, ejection and infantry map controls. Full multiplayer testing was not repeated on this exact build. Direct IP, large groups and high latency remain unverified.
 
 [Hosting and joining](Guide.md#steam-multiplayer) · [Dedicated server settings](Guide.md#automatic-fob-units) · [Shared orders and reconnects](Guide.md#shared-orders-and-reconnects)
 
