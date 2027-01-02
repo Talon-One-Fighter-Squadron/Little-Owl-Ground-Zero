@@ -1,5 +1,5 @@
 AH-16N LITTLE OWL
-Ground Zero Infantry + Little Owl v1.2.0.26 for Nuclear Option 0.35.4
+Ground Zero Infantry + Little Owl v1.2.0.27 for Nuclear Option 0.35.4
 
 Aircraft controls for Ground Zero Infantry + Little Owl
 See Guide.md for team orders, transport and extraction.

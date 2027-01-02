@@ -1,12 +1,20 @@
 # Ground Zero Infantry + Little Owl
 
-**[Download v1.2.0.26 for Windows x64](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.26/Little-Owl-Ground-Zero-v1.2.0.26.zip)** · [Install or upgrade](#install) · [Player guide](Guide.md) · [Patch notes](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.2.0.26) · [SHA-256](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.26/SHA256SUMS.txt)
+**[Download v1.2.0.27 for Windows x64](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.27/Little-Owl-Ground-Zero-v1.2.0.27.zip)** · [Install or upgrade](#install) · [Player guide](Guide.md) · [Patch notes](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.2.0.27) · [SHA-256](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.27/SHA256SUMS.txt)
 
-**Nuclear Option 0.35.4** · **BepInEx 5.4.23.5** · **Blueprinter 2.2.1**
+**Nuclear Option 0.35.4** · **BepInEx 5.4.23.5** · **Blueprinter 2.2.2**
 
 Fly a squad in, step out of the Little Owl with your kit and lead the assault on foot. Bring up a JLTV, call a Tarantula gunship or put engineers to work turning a captured objective into a forward base.
 
 ![Ground Zero infantry and the AH-16N Little Owl](Docs/Ground-Zero.jpg)
+
+## Deployment and JLTV hotfix · v1.2.0.27
+
+Switching from Pilot to Infantry or Ground vehicles now checks that the soldier files loaded before closing the aircraft picker. An interrupted switch releases the map. This update also fixes a turret patch conflict that could hide both buttons at startup.
+
+**JLTV drivers** can check the attached sight while the gun is damaged. The dashboard shows **GUN DAMAGED**, and a fully repaired gun can respond again without changing seats.
+
+**Keep the Little Owl blueprint installed.** Infantry uses it too. The [install ZIP](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.27/Little-Owl-Ground-Zero-v1.2.0.27.zip) includes both required files. [See the folder layout](#install).
 
 ## New in v1.2.0.26
 
@@ -30,7 +38,7 @@ Select a friendly base and choose **Pilot**, **Infantry** or **Ground vehicles**
 | [Rearm an aircraft](Guide.md#rearm-an-aircraft-on-foot) | Park in range of a stocked friendly munitions truck or bunker. Approach the aircraft and press **K** to preview pylons, fuel, mass and cost. |
 | Aim a turret while driving | Hold **right mouse** with the gunner seat free, steer with **WASD** and fire with **left mouse**. Release to return to the road. |
 | [Lead a squad](Docs/First-person.md#give-squad-orders) | Open **Quick Orders** with **Backquote**. Scroll or press **1–5** to select a squad. Look for its green marker or edge arrow. |
-| [Plan an operation](Guide.md#forward-bases-and-supply) | **F8** opens Command. Use the roster, preview orders, place a base or [call a gunship](Guide.md#gunship-support). The compact **INF** panel is still available. |
+| [Plan an operation](Guide.md#forward-bases-and-supply) | **F8** opens Command. Rebind it under **Controls → Edit Bindings → INF · Command map**. Use the roster, preview orders, place a base or [call a gunship](Guide.md#gunship-support). The compact **INF** panel is still available. |
 
 > [!TIP]
 > **F** gets you out at a safe stop with the same soldier and gear. **Eject on foot kills your soldier** and returns you to the spawn map. Choose a base again to see all three roles.
@@ -38,10 +46,10 @@ Select a friendly base and choose **Pilot**, **Infantry** or **Ground vehicles**
 ## Install
 
 1. Back up your missions and close Nuclear Option. In Steam, choose **Nuclear Option → Manage → Browse local files**. This opens the folder containing `NuclearOption.exe`.
-2. Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) if needed. Start the game once, then close it. Put [Blueprinter 2.2.1](https://github.com/nikkorap/NOBlueprinter-Releases/releases/tag/2.2.1) in `BepInEx/plugins`. These are the versions used for testing.
+2. Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) if needed. Start the game once, then close it. Put [Blueprinter 2.2.2](https://github.com/nikkorap/NOBlueprinter-Releases/releases/tag/2.2.2) in `BepInEx/plugins`. These are the versions used for testing.
 3. **Upgrading from an older version or standalone Little Owl?** Move the old `Little Owl` folder outside `BepInEx`. Check all plugin subfolders for older copies of `LittleOwl.dll`, `Ground_Zero_Infantry_Little_Owl.dll` and the AH-16N blueprint. Disable the separate Little Owl package in your mod manager if you use one.
-4. Extract [**Little-Owl-Ground-Zero-v1.2.0.26.zip**](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.26/Little-Owl-Ground-Zero-v1.2.0.26.zip) into the game folder. Merge the `BepInEx` folders. The two files should sit together as shown below.
-5. Start a single-player mission. Check for **AH-16N Little Owl** in the aircraft list and **Empty troop benches** under **Cabin**. The BepInEx log should show one copy of **AH-16N Little Owl • Flight deck 1.2.0.26**.
+4. Extract [**Little-Owl-Ground-Zero-v1.2.0.27.zip**](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.27/Little-Owl-Ground-Zero-v1.2.0.27.zip) into the game folder. Merge the `BepInEx` folders. The two files should sit together as shown below.
+5. Start a single-player mission. Check for **AH-16N Little Owl** in the aircraft list and **Empty troop benches** under **Cabin**. The BepInEx log should show one copy of **AH-16N Little Owl • Flight deck 1.2.0.27**.
 
 ```text
 BepInEx/
@@ -51,7 +59,9 @@ BepInEx/
         └── Ground_Zero_Infantry_Little_Owl.dll
 ```
 
-The aircraft blueprint keeps its existing filename. The plugin carries the release version. Check the install ZIP against [SHA256SUMS.txt](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.26/SHA256SUMS.txt). GitHub’s automatic source archives contain the earlier public source snapshot. Use the install ZIP for v1.2.0.26.
+If the picker reports a missing file, extract the complete ZIP again and restart. In `BepInEx/LogOutput.log`, look for Blueprinter loading `kestrellittleowl`, `AH16N_Squad` and `AH16N_Dismount`.
+
+The aircraft blueprint keeps its existing filename. The plugin carries the release version. Check the install ZIP against [SHA256SUMS.txt](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.27/SHA256SUMS.txt). GitHub’s automatic source archives contain the earlier public source snapshot. Use the install ZIP for v1.2.0.27.
 
 If security software flags a download, leave it blocked. [Report the warning](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml) with the exact filename, release link, security product and detection name. Redact personal information. Do not disable protection or add an exclusion.
 
@@ -96,7 +106,7 @@ To roll back, close the game, move the new plugin folder outside `BepInEx` and r
 
 ## Source and support
 
-[Previous release for rollback · v1.2.0.18](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.2.0.18) · [Build the v1.2.0.18 source snapshot](BUILD.md) · [Credits](CREDITS.md) · [Issue tracker](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues)
+[Previous release for rollback · v1.2.0.26](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.2.0.26) · [Build the v1.2.0.18 source snapshot](BUILD.md) · [Credits](CREDITS.md) · [Issue tracker](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues)
 
 [Report a bug](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml) and include the map, vehicle, loadout, orders and steps to reproduce it. Remove player names, IDs, private server details and personal paths from attachments.
 

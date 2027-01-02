@@ -1,5 +1,14 @@
 # Ground Zero Infantry + Little Owl
 
+## v1.2.0.27 · Deployment and JLTV hotfix
+
+[Release and install ZIP](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.2.0.27) · [Install both files](README.md#install)
+
+- Fixed a blank screen when switching from **Pilot** to **Infantry** or **Ground vehicles** with the Little Owl blueprint missing. The aircraft picker stays open and shows which file to restore. **Back** still returns to the map.
+- If a role switch is interrupted, the temporary overlay clears so you can use the map again.
+- Fixed a startup conflict that could hide both deployment buttons. Ground Zero now handles turret control without reapplying other plugins’ patches to the main turret update.
+- **JLTV drivers** can check an attached gun sight with right-click even when the gun is damaged. The dashboard and sight show the damage. A fully repaired gun can respond again without a seat swap. Release and press Fire again to resume shooting.
+
 ## v1.2.0.26 · Crewed aircraft, ground vehicles and forward bases
 
 [Release and install ZIP](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/tag/v1.2.0.26) · [Player guide](Guide.md) · [Installation](README.md#install)

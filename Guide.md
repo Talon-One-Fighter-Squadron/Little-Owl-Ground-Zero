@@ -1,9 +1,9 @@
 # Ground Zero Infantry + Little Owl
 
-**v1.2.0.26 · Single-player and experimental Steam multiplayer** · [Installation and rollback](README.md#install) · [Little Owl pilot notes](Pilot-notes.txt)
+**v1.2.0.27 · Single-player and experimental Steam multiplayer** · [Installation and rollback](README.md#install) · [Little Owl pilot notes](Pilot-notes.txt)
 
 > [!WARNING]
-> **Steam multiplayer is experimental.** Expect bugs and possible disconnects. Back up your missions and start with two players. Everyone needs the **exact same Ground Zero build**, even if both copies say v1.2.0.26. [Check your builds before joining](#steam-multiplayer).
+> **Steam multiplayer is experimental.** Expect bugs and possible disconnects. Back up your missions and start with two players. Everyone needs the **exact same Ground Zero build**, even if both copies say v1.2.0.27. [Check your builds before joining](#steam-multiplayer).
 
 The Little Owl, Ibis, Tarantula and C-75 Mercator all carry Ground Zero troops. The same people can leave an aircraft, fight, board a ground vehicle and return to a helicopter. Ordinary AI traffic and vehicles leaving a depot start without these passengers. Your existing player loadout controls still apply.
 
@@ -51,7 +51,7 @@ The Little Owl’s GAU-19 carries **600 rounds per gun**, or **1,200** for both.
 
 Face the door and check the prompt. Use **F** to enter or leave a crew position and **J** to change seats when available. A vehicle’s layout determines whether you can take a driver, gunner, observer or passenger position.
 
-- **Driver.** Steer with **WASD**. If the turret is free, hold **right mouse** to aim it while driving and use **left mouse** to fire. Release right mouse to return to the road. A seated gunner has priority.
+- **Driver.** Steer with **WASD**. If the turret is free, hold **right mouse** to aim it while driving and use **left mouse** to fire. Release right mouse to return to the road. Press **V** in the sight to cycle zoom. A seated gunner has priority. If the JLTV shows **GUN DAMAGED**, you can still check an attached sight. The gun cannot fire while disabled. After a full repair, release and press Fire again.
 - **Gunner.** Aim with the mouse or use **W/S** for elevation and **A/D** to traverse. Press **V** for zoom and **R** or **Tab** to change weapon stations where available. Switching seats preserves reload time.
 - **JLTV.** The truck can reach **80 mph** on level pavement and grass. It turns more tightly at low speed. Slopes, obstacles, braking and loss of wheel contact still affect speed.
 
@@ -119,7 +119,7 @@ For [remote designation](Docs/Signals.md#use-the-phone-and-tripod), equip the de
 
 ## Choose your bindings
 
-Open **Controls → Edit Bindings** to change **INF** actions. **Flight · Raise / lower copilot MFD** defaults to **H**. The two pilot overrides below start unbound. Leave them empty to share your infantry shortcuts, or assign a separate key or controller button for either action.
+Open **Controls → Edit Bindings** to change **INF** actions. Choose **INF · Command map** to rebind **F8** or **INF · Quick orders** for the squad wheel. **Flight · Raise / lower copilot MFD** defaults to **H**. The two pilot overrides below start unbound. Leave them empty to share your infantry shortcuts, or assign a separate key or controller button for either action.
 
 | Action | Default key | Shared binding | Pilot override |
 | --- | --- | --- | --- |
@@ -145,7 +145,7 @@ Each player controls their own aircraft and map selection. Teammates can command
 
 If the guest disconnects, keep the host running. Rejoin the same mission and wait for the faction, roster and aircraft to appear. Reselect a reunited team if its highlight disappears. Enemy contacts can disappear when your faction loses sight of them.
 
-Two-player tests on earlier builds covered hosted lobbies and private dedicated sessions. The final v1.2.0.26 checks were single-player. Larger groups, direct IP and high latency remain unverified. When [reporting an issue](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml), include who hosted, the factions and what each player saw. Omit passwords, Steam IDs and personal file paths.
+Two-player tests on earlier builds covered hosted lobbies and private dedicated sessions. The final v1.2.0.27 checks were single-player. Larger groups, direct IP and high latency remain unverified. When [reporting an issue](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/issues/new?template=bug-report.yml), include who hosted, the factions and what each player saw. Omit passwords, Steam IDs and personal file paths.
 
 ## First flight
 
